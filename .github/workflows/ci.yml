@@ -36,8 +36,11 @@ jobs:
   ci:
     uses: cosyte/.github/.github/workflows/ci.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
-      # `verify` runs on Node 22, 24, and 26 on each of these systems.
-      os: '["ubuntu-latest", "macos-latest", "windows-latest"]'
+      # `verify` runs on Node 22, 24, and 26 on each of these systems. Windows is not in the list
+      # yet: seven PHI scanner tests put a POSIX shell `git` ahead of the real one on PATH, which
+      # Windows cannot start, and one docs check test makes a file unreadable with `chmod`, which
+      # has no effect there.
+      os: '["ubuntu-latest", "macos-latest"]'
       run-phi-scan: true
       run-coverage-ratchet: true
       run-mutation: true

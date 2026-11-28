@@ -155,6 +155,13 @@ function writePkg(dir: string, pkg: Record<string, unknown>, files: Record<strin
   writeFileSync(join(dir, "node_modules", ".bin", "attw"), `#!/bin/sh\nexec "${ATTW_BIN}" "$@"\n`, {
     mode: 0o755,
   });
+  // On Windows the gate starts `attw.cmd`, the shim an install writes there, so the throwaway
+  // package gets one too: it runs this repository's attw script with the running Node.
+  const attwScript = requireBinScript(REPO_ROOT, "attw");
+  writeFileSync(
+    join(dir, "node_modules", ".bin", "attw.cmd"),
+    `@"${process.execPath}" "${attwScript}" %*\r\n`,
+  );
 }
 
 const DUAL_EXPORTS = {
