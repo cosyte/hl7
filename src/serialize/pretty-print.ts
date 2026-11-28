@@ -80,7 +80,7 @@ function buildHeaderLine(msg: Hl7Message): string {
  *   `<seg.name>  [N]=<emittedFieldValue>  [M]=<emittedFieldValue>  ...`
  * - Non-MSH: start at fields[1] with HL7 index 1.
  * - MSH: start at fields[2] with HL7 index 3 (MSH-1/MSH-2 are the
- *   delimiters themselves and are not labelled: their content is
+ *   delimiters themselves and are not labeled: their content is
  *   implicit in the header).
  * - Field rendered via `emitField` (depth stops at the field; raw escapes).
  * - Empty-emitted values are SUPPRESSED (no `[N]=` entry) so sparse

@@ -11,7 +11,7 @@
  * Decisions:
  * - Top-level named export from `src/index.ts`.
  * - `BuildMessageInit` shape below.
- * - Internally synthesises a complete MSH `RawSegment` and hands to
+ * - Internally synthesizes a complete MSH `RawSegment` and hands to
  *   `new Hl7Message({...})`.
  * - ControlId auto-gen: YYYYMMDDHHmmssSSS + 6 alnum = 23 chars.
  * - `timestamp` accepts `Date | string`; `Date` formats to
@@ -106,7 +106,7 @@ export interface BuildMessageInit {
 
 /**
  * Construct an outbound `Hl7Message` from semantic MSH fields.
- * Synthesises a complete MSH `RawSegment` and hands it to
+ * Synthesizes a complete MSH `RawSegment` and hands it to
  * `new Hl7Message({...})`. Callers chain `.addSegment(name, fields)`
  * (mutation method) to append PID, OBX, etc.
  *
@@ -118,7 +118,7 @@ export interface BuildMessageInit {
  * - `sendingApp`/`sendingFacility`/`receivingApp`/`receivingFacility` → empty
  *
  * Encoding characters are always `DEFAULT_ENCODING_CHARACTERS`; no
- * option to customise in v1.
+ * option to customize in v1.
  *
  * **Empty string vs. omitted field:** at the HL7 wire level, passing
  * `sendingApp: ""` and omitting `sendingApp` produce IDENTICAL output
@@ -236,7 +236,7 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
     fields: mshFields,
   };
 
-  // Construct the Hl7Message with the synthesised MSH as the sole
+  // Construct the Hl7Message with the synthesized MSH as the sole
   // initial segment. Subsequent .addSegment() calls append PID/OBX/etc.
   return new Hl7Message({
     segments: [mshSegment],

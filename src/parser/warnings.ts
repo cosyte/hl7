@@ -22,7 +22,7 @@ import type { Hl7Position } from "./types.js";
  * label is absent from it, so at the moment of the warning there is no
  * spec-defined spelling left to test against: `UNICODE UTF-8` and a patient
  * name are shape-siblings. The bound is therefore **membership**, not
- * spelling. A label is echoed only when the registry recognises it.
+ * spelling. A label is echoed only when the registry recognizes it.
  *
  * This is not hypothetical. `extractMsh18FromTentativeDecode` reads MSH-18 as
  * the 18th `|`-token of the text before the first `\r`/`\n`; on a message

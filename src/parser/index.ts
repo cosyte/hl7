@@ -257,7 +257,7 @@ export function extractMsh18FromTentativeDecode(tentativeText: string): string |
  *
  *   1. If `options.charset` is supplied AND MSH-18 is declared, emit
  *      `ENCODING_MISMATCH` when they disagree after canonicalization;
- *      always honour the override.
+ *      always honor the override.
  *   2. Else if `options.charset` is supplied, use it.
  *   3. Else if MSH-18 is declared, use it (a recognized-but-undecoded set
  *      trips `UNSUPPORTED_CHARSET`, an unrecognized label `UNKNOWN_CHARSET`,
@@ -807,7 +807,7 @@ function parseInput(
   // options.dateFormats precede profile.dateFormats in the try-order.
   // Dedupe preserving first occurrence. `mergedDateFormats` stays undefined
   // when neither source supplied any formats so the Hl7MessageInit omission
-  // discipline (exactOptionalPropertyTypes) is honoured.
+  // discipline (exactOptionalPropertyTypes) is honored.
   const mergedDateFormats = mergeDateFormats(options, effectiveProfile);
 
   const mergedCustomSegments = effectiveProfile?.customSegments;

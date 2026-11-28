@@ -51,11 +51,11 @@
  *   Present → {@link FINDING_CODES.PROFILE_NOT_PERMITTED}.
  * - **`B`**: Backward Compatible. Presence is **not evaluated**, exactly as for
  *   `C`; the element's length / value-set / cardinality rules still apply when
- *   it IS present. See the note below on where that behaviour comes from.
+ *   it IS present. See the note below on where that behavior comes from.
  *
  * **Two bounded decisions this library makes rather than inherits.**
  *
- * **`B`'s presence behaviour is this library's decision, not a sourced
+ * **`B`'s presence behavior is this library's decision, not a sourced
  * requirement.** The HL7 conformance methodology's table of usage indicators
  * allowable in a message profile lists `B` among them and carries no definition
  * text for it, so no source settles what a validator should do with a `B`
@@ -623,7 +623,7 @@ export interface Cardinality {
  * `[1..1]` reduces to "present with a value exactly once" and `[0..0]` to
  * "absent or empty": the observable is a presence finding, never a count
  * finding. Declaring a `cardinality` here is
- * {@link FINDING_CODES.PROFILE_MALFORMED}, not a silently-honoured extra
+ * {@link FINDING_CODES.PROFILE_MALFORMED}, not a silently-honored extra
  * constraint.
  *
  * **Declaring component rules CLOSES the field's component set.** A field rule
@@ -764,7 +764,7 @@ export interface FieldRule {
    * coding-system identifier this library recognizes, or any alias it
    * recognizes for one. Declaring it turns "the code must be one of these"
    * into "and it must
-   * be drawn from THIS system", so a feed sending a plausible code labelled
+   * be drawn from THIS system", so a feed sending a plausible code labeled
    * with the wrong system stops validating clean.
    *
    * The message's own coding-system component is compared by RESOLVED

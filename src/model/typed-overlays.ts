@@ -255,7 +255,7 @@ export type TypedMeta<K extends OverlayKey> = Omit<Meta, "messageCode" | "trigge
  * structure marks required.
  *
  * It is a view, not a subclass: `msg.is(key)` narrows the message you already
- * have, allocates nothing, and changes no runtime behaviour. Nothing here is
+ * have, allocates nothing, and changes no runtime behavior. Nothing here is
  * typed as guaranteed-present, because the parser tolerates a message that
  * omits a required segment (and warns); `part` returns `Segment | undefined`
  * and `parts` a possibly-empty list, exactly as `segments` does.

@@ -23,7 +23,7 @@
  *
  * Conforming tokens are returned unchanged, so `PID`, `ZZZ`, `2.5.1` and every
  * legitimate Z-segment name are untouched and well-formed input sees no
- * behaviour change.
+ * behavior change.
  *
  * ## Where a shape test bottoms out, stated rather than papered over
  *

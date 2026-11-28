@@ -85,7 +85,7 @@ export const SEGMENT_INTRODUCED_IN: ReadonlyMap<string, SegmentIntroducedIn> = n
 );
 
 /**
- * Names recognised although neither source lists them, each kept because
+ * Names recognized although neither source lists them, each kept because
  * removing it would start warning on messages that parse quietly today.
  *
  * - `FAM`: in this registry before it was derived from a source; no HL7 v2
@@ -96,7 +96,7 @@ export const SEGMENT_INTRODUCED_IN: ReadonlyMap<string, SegmentIntroducedIn> = n
 export const RETAINED_UNLISTED_SEGMENTS: readonly string[] = ["FAM"];
 
 /**
- * Frozen set of every standard HL7 v2 segment name the library recognises.
+ * Frozen set of every standard HL7 v2 segment name the library recognizes.
  * Consumers parsing any segment whose name is neither in this set nor
  * declared by the active profile will see `UNKNOWN_SEGMENT` in
  * `msg.warnings`.
@@ -154,7 +154,7 @@ const SEGMENT_NAME_LENGTH = 3;
  * character is O(len) work that a sender controls the size of, on a path that
  * runs once per segment per lookup: a 100 KB forged name cost 1.5 ms per
  * comparison, turning a `msg.get()` loop into an availability problem. Nothing
- * of that length can match a segment anyway, so the bound costs no behaviour.
+ * of that length can match a segment anyway, so the bound costs no behavior.
  *
  * Returns the input unchanged when it holds no ASCII lowercase letter, so the
  * overwhelmingly common spec-clean case allocates nothing.

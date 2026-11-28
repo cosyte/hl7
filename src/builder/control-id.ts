@@ -1,5 +1,5 @@
 /**
- * `generateControlId`: synthesise an HL7 message control ID for outbound
+ * `generateControlId`: synthesize an HL7 message control ID for outbound
  * messages. Shape: 17-char UTC timestamp `YYYYMMDDHHmmssSSS` + 6 random
  * alphanumeric chars = 23 chars total.
  *

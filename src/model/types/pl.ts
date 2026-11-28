@@ -10,7 +10,7 @@
  * parser: its subcomponents form a 3-field HD (namespaceId, universalId,
  * universalIdType): same synthesis pattern used in `parseCx` for
  * `assigningAuthority`. To reuse `parseHd` without duplicating logic, the
- * parser synthesises a `RawRepetition` whose components wrap the
+ * parser synthesizes a `RawRepetition` whose components wrap the
  * subcomponents of PL component 4.
  *
  * Zero runtime deps: pure function over the raw positional tree + `unescape`.

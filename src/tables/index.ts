@@ -6,7 +6,7 @@
  * sets and 0357 Message error condition codes. Each carries its codes, display text, status and
  * the version a code was deprecated in, with the versions it covers.
  *
- * Source and licence: HL7 Terminology 7.5.0 (https://terminology.hl7.org/7.5.0/), published by
+ * Source and license: HL7 Terminology 7.5.0 (https://terminology.hl7.org/7.5.0/), published by
  * Health Level Seven International under the CC0 designation. These tables are derived from it and
  * altered: each keeps only its codes, display text, status and deprecation version, the
  * per-version lists are rebuilt from the deprecation versions, and a long dash in display text is
@@ -70,7 +70,7 @@ export const V2_VERSIONS: readonly string[] = Object.freeze([...GENERATED_VERSIO
 const NEWEST = V2_VERSIONS[V2_VERSIONS.length - 1] as string;
 
 /**
- * Where the tables came from: HL7 Terminology 7.5.0, its CC0 licence, the commit the files were
+ * Where the tables came from: HL7 Terminology 7.5.0, its CC0 license, the commit the files were
  * read at, every file's sha256, and the notice that travels with the data.
  *
  * @example

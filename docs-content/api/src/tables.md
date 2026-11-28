@@ -7,7 +7,7 @@ The tables are 0003 Event type, 0008 Acknowledgment code, 0076 Message type, 010
 sets and 0357 Message error condition codes. Each carries its codes, display text, status and
 the version a code was deprecated in, with the versions it covers.
 
-Source and licence: HL7 Terminology 7.5.0 (https://terminology.hl7.org/7.5.0/), published by
+Source and license: HL7 Terminology 7.5.0 (https://terminology.hl7.org/7.5.0/), published by
 Health Level Seven International under the CC0 designation. These tables are derived from it and
 altered: each keeps only its codes, display text, status and deprecation version, the
 per-version lists are rebuilt from the deprecation versions, and a long dash in display text is
@@ -135,7 +135,7 @@ through unchanged rather than guessed at.
 
 ### V2TableSource
 
-Where the tables came from: the publication, its licence and the notice that travels with it.
+Where the tables came from: the publication, its license and the notice that travels with it.
 
 #### Properties
 
@@ -157,13 +157,13 @@ range's.
 
 > `readonly` **license**: `string`
 
-The SPDX identifier of the publication's licence, `"CC0-1.0"`.
+The SPDX identifier of the publication's license, `"CC0-1.0"`.
 
 ##### licenseUrl
 
 > `readonly` **licenseUrl**: `string`
 
-The licence page the source's own copyright statement names.
+The license page the source's own copyright statement names.
 
 ##### name
 
@@ -378,7 +378,7 @@ V2_TABLE_IDS.length; // 8
 
 > `const` **V2\_TABLE\_SOURCE**: [`V2TableSource`](#v2tablesource)
 
-Where the tables came from: HL7 Terminology 7.5.0, its CC0 licence, the commit the files were
+Where the tables came from: HL7 Terminology 7.5.0, its CC0 license, the commit the files were
 read at, every file's sha256, and the notice that travels with the data.
 
 #### Example

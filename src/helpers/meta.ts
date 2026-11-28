@@ -79,7 +79,7 @@ export function buildMeta(msg: Hl7Message): Meta {
   if (controlId !== undefined && controlId !== "") out.controlId = controlId;
 
   // ─── MSH-7 timestamp (fidelity TS + the merged dateFormats) ───
-  // Call parseDtmCascade DIRECTLY rather than via .asTs(). Both honour the merged
+  // Call parseDtmCascade DIRECTLY rather than via .asTs(). Both honor the merged
   // `options.dateFormats ++ profile.dateFormats`, so that is no longer the
   // reason; what the cascade adds is BUILTIN_DATE_FALLBACKS, and MSH-7 is the
   // one value that still reaches them. A typed datetime field must not: the

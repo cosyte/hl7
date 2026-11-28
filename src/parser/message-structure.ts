@@ -132,7 +132,7 @@ export const STRUCTURE_REGISTRY_PROVENANCE = Object.freeze({
 
 /**
  * Find the structure definition for a (messageCode, triggerEvent) pair, or
- * `undefined` when the type is not modelled. A definition with an empty
+ * `undefined` when the type is not modeled. A definition with an empty
  * `triggerEvents` list matches on message code alone.
  *
  * @internal
@@ -236,7 +236,7 @@ export function analyzeMessageStructure(
 
 /**
  * The registry entry behind a recognized (message code, trigger event) pair, or
- * `undefined` when the pair is not modelled. Exposed so a consumer reading a
+ * `undefined` when the pair is not modeled. Exposed so a consumer reading a
  * structural warning can reach the published structure it came from.
  *
  * @example

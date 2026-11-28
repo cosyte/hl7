@@ -167,7 +167,7 @@ export interface Hl7MessageInit {
   /**
    * Merged `dateFormats` list: `options.dateFormats ++ profile.dateFormats`
    * deduped first-occurrence. Handed to every `Segment`, and through
-   * it to every `Field`, so a typed `TS` coercion honours it; also read
+   * it to every `Field`, so a typed `TS` coercion honors it; also read
    * directly by `msg.meta.timestamp`. Absent when neither
    * `options.dateFormats` nor `profile.dateFormats` was supplied.
    */
@@ -245,7 +245,7 @@ export class Hl7Message {
    * Same reasoning as {@link Segment.type}: it presents as an identifier and
    * consumers label with it. `meta.version` keeps MSH-12 exactly as it
    * arrived, and is what version-scoped field selection reads, so this bound
-   * changes no parsing behaviour.
+   * changes no parsing behavior.
    */
   public readonly version: string;
   public readonly warnings: readonly Hl7ParseWarning[];
@@ -256,7 +256,7 @@ export class Hl7Message {
    * Merged `dateFormats` list: `options.dateFormats ++ profile.dateFormats`
    * deduped first-occurrence. Empty array when neither source
    * supplied any formats. This is the list every datetime in the message
-   * honours, from `meta.timestamp` to any `field.asTs()`, in exactly this
+   * honors, from `meta.timestamp` to any `field.asTs()`, in exactly this
    * order; exposed so a caller can introspect what their options and profile
    * added up to.
    */
@@ -306,7 +306,7 @@ export class Hl7Message {
   /**
    * Lazily built `MessageStructure` view. Dropped wholesale by
    * `invalidateCaches`. Always defined: `analyzeMessageStructure` returns an
-   * `recognized: false` summary for unmodelled types rather than absence.
+   * `recognized: false` summary for unmodeled types rather than absence.
    * @internal
    */
   private _structure: MessageStructure | undefined;
@@ -345,7 +345,7 @@ export class Hl7Message {
     // Bounded for the same reason as `Segment.type`: this is the version the
     // model ASSERTS, and consumers label with it. `meta.version` keeps MSH-12
     // exactly as it arrived, and is what the v2.7 MRG scoping reads, so this
-    // bound cannot change any clinical field-selection behaviour.
+    // bound cannot change any clinical field-selection behavior.
     this.version = boundedIdentifier(init.version, "version");
     // Freeze the warnings array at the model boundary so downstream phases
     // cannot mutate parser output after handoff. `slice()` first to avoid
@@ -547,7 +547,7 @@ export class Hl7Message {
         segmentFieldMap(this._customSegments, raw.name) ??
         segmentFieldMap(this._segmentOverrides, raw.name);
       // Every Segment also carries the merged dateFormats, so a typed
-      // `TS` coercion anywhere in the message honours what the caller declared.
+      // `TS` coercion anywhere in the message honors what the caller declared.
       // `customFields` rides along positionally and may be undefined: an
       // optional PARAMETER accepts undefined (unlike an optional property
       // under exactOptionalPropertyTypes), and `Segment` assigns it to a
@@ -664,7 +664,7 @@ export class Hl7Message {
    * Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
    * Required segment groups are present and which are entirely absent
    * (`missingGroups`: the same set the parser flags as
-   * `MISSING_EXPECTED_GROUP` warnings). For an unmodelled type, `recognized`
+   * `MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
    * is `false` and `missingGroups` is empty. Memoized.
    *
    * @example
@@ -770,7 +770,7 @@ export class Hl7Message {
   /**
    * Every recognized ADT patient-identity event (merge / move / change /
    * link / unlink / person add/update), with the MRG-sourced
-   * `prior` and PID/PV1-sourced `surviving` parties labelled by role and the
+   * `prior` and PID/PV1-sourced `surviving` parties labeled by role and the
    * spec-constant `direction: "MRG_TO_PID"` on merge/move/change events.
    * Returns `[]` when the trigger event is not in the identity family. The
    * recognized set is floored by the published message structures: every ADT

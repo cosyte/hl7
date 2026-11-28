@@ -117,7 +117,7 @@ function finalizeAppointment(sch: Segment, resources: readonly AppointmentResour
   // SCH-11 appointment timing quantity (TQ): TQ.4 start / TQ.5 end (DTM).
   // Read out of a subcomponent rather than through `field.asTs()`, so the
   // message's declared `dateFormats` are passed explicitly: an appointment
-  // time must honour the caller's vendor formats like every other datetime.
+  // time must honor the caller's vendor formats like every other datetime.
   const timing = sch.field(11);
   const startRaw = fieldSub(timing, 3, 0);
   if (startRaw !== undefined) out.startDateTime = parseDtmDeclared(startRaw, timing.dateFormats);

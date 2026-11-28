@@ -1,12 +1,12 @@
 /**
  * The date-format token grammar: one statement of what a `dateFormats` entry
  * may contain, shared by the `defineProfile()` validator that refuses a bad
- * format at definition time and the matcher that honours a good one at parse
+ * format at definition time and the matcher that honors a good one at parse
  * time. Publishing the vocabulary from a single table is what keeps
  * {@link SUPPORTED_DATE_TOKENS} honest: a token in that list has a spec here,
  * and a token with a spec here is matched.
  *
- * The narrative version, with the tokenisation, escaping, pairing and
+ * The narrative version, with the tokenization, escaping, pairing and
  * adjacency rules and the two deliberate exclusions, is `Date token grammar`
  * in the published documentation.
  *
@@ -55,7 +55,7 @@ export type DateFormatToken = (typeof TOKEN_ORDER)[number];
  * `defineProfile()` `dateFormats` validator recognize. Re-exported so profile
  * authors can introspect the valid token set.
  *
- * Every token listed here is honoured by the matcher: none is silently
+ * Every token listed here is honored by the matcher: none is silently
  * accepted at definition time and then treated as literal characters. The
  * vocabulary carries **no two-digit-year token** (no century window is
  * applied, so a two-digit year cannot be resolved) and **no timezone token**
@@ -159,7 +159,7 @@ export const DATE_TOKEN_SPECS: Readonly<Record<DateFormatToken, DateTokenSpec>> 
 };
 
 /**
- * Tokens ordered longest first, which is what makes tokenisation a longest
+ * Tokens ordered longest first, which is what makes tokenization a longest
  * match (`MMMM` before `MMM` before `MM` before `M`). Derived from
  * `TOKEN_ORDER` by a stable sort, so declaration order breaks ties.
  *
@@ -170,7 +170,7 @@ const TOKENS_LONGEST_FIRST: readonly DateFormatToken[] = [...TOKEN_ORDER].sort(
 );
 
 /**
- * One element of a tokenised format. A literal records HOW it was written:
+ * One element of a tokenized format. A literal records HOW it was written:
  * `escaped` came from `[...]`, `bare` is a single character taken verbatim,
  * and `unterminated` is a `[` with no closing `]`. The validator refuses two
  * of those three; the matcher treats all three as text to match.
@@ -320,7 +320,7 @@ export function ambiguousAdjacency(
  *
  * @internal
  */
-export function tokeniseDateFormat(format: string): readonly DateFormatPart[] {
+export function tokenizeDateFormat(format: string): readonly DateFormatPart[] {
   const parts: DateFormatPart[] = [];
   let i = 0;
   while (i < format.length) {
@@ -367,7 +367,7 @@ interface MatchedFields {
 }
 
 /**
- * Match `input` against a tokenised format, returning the harvested fields or
+ * Match `input` against a tokenized format, returning the harvested fields or
  * `undefined` on any mismatch.
  *
  * A variable-width token takes the longest digit run that stays in range AND
@@ -390,7 +390,7 @@ function matchFields(input: string, parts: readonly DateFormatPart[]): MatchedFi
     const key = p * stride + j;
     if (failed.has(key)) return false;
     const part = parts[p];
-    /* v8 ignore next -- walk reads parts[p] only for p below parts.length, and the tokeniser builds a dense list */
+    /* v8 ignore next -- walk reads parts[p] only for p below parts.length, and the tokenizer builds a dense list */
     if (part === undefined) return false;
 
     if (part.kind === "literal") {
@@ -500,9 +500,9 @@ export interface MatchedDateFields {
  * carrying no year cannot become {@link DtmParts}.
  *
  * The matcher is deliberately more tolerant than the definition-time
- * validator about TEXT: a character it does not recognise is matched verbatim,
+ * validator about TEXT: a character it does not recognize is matched verbatim,
  * so a format supplied through the parse options (which nothing validates)
- * keeps the behaviour it had. What it will NOT do is invent a value. An
+ * keeps the behavior it had. What it will NOT do is invent a value. An
  * unpaired 12-hour token or meridiem, a fraction with no seconds, an
  * out-of-range field, and two numeric tokens that meet with nothing between
  * them where either is variable width each report no match rather than a
@@ -513,7 +513,7 @@ export interface MatchedDateFields {
  * @internal
  */
 export function matchDateFormat(input: string, format: string): MatchedDateFields | undefined {
-  const parts = tokeniseDateFormat(format);
+  const parts = tokenizeDateFormat(format);
   if (ambiguousAdjacency(parts) !== undefined) return undefined;
 
   const fields = matchFields(input, parts);

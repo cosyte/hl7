@@ -2,7 +2,7 @@
  * `identityEvents`: read-side helper that recognizes the ADT
  * patient-identity management trigger events and surfaces the MRG segment's
  * *prior* (non-surviving) identifiers alongside the PID/PV1 *surviving*
- * identifiers, each labelled by role.
+ * identifiers, each labeled by role.
  *
  * Spec traceability (HL7 v2 Ch. 3, Patient Administration):
  * - A18 "The PID segment contains the surviving patient ID information. The
@@ -25,7 +25,7 @@
  * - MRG field map is **version-scoped** (v2.5.1 §3.4.10): MRG-1 prior patient
  *   identifier list (CX, repeating), MRG-3 prior patient account number (CX),
  *   MRG-4 prior patient ID (CX, backward-compat only: **withdrawn as of
- *   v2.7** in favour of MRG-1), MRG-5 prior visit number (CX), MRG-7 prior
+ *   v2.7** in favor of MRG-1), MRG-5 prior visit number (CX), MRG-7 prior
  *   patient name (XPN). MRG-2 / MRG-6 (prior *alternate* patient/visit IDs,
  *   also withdrawn v2.7) are deliberately not surfaced. On a v2.7+ message
  *   (MSH-12) the withdrawn MRG-4 (and the symmetric withdrawn PID-2) are
@@ -79,7 +79,7 @@ export type IdentityEventKind = "merge" | "move" | "change" | "link" | "unlink" 
 /**
  * Role of one party in an identity event. `surviving` / `subject` / `linked`
  * parties are ONLY ever sourced from PID (+ PV1); `prior` parties are ONLY
- * ever sourced from MRG. That is the role-labelling invariant.
+ * ever sourced from MRG. That is the role-labeling invariant.
  *
  * @example
  * ```ts
@@ -90,7 +90,7 @@ export type IdentityEventKind = "merge" | "move" | "change" | "link" | "unlink" 
 export type IdentityRole = "surviving" | "prior" | "linked" | "subject";
 
 /**
- * One party (one patient identity) in an identity event, labelled by role
+ * One party (one patient identity) in an identity event, labeled by role
  * with its source segment recorded as provenance. Absent fields are OMITTED
  * (exactOptionalPropertyTypes). All arrays and the object itself are frozen.
  *
@@ -137,10 +137,10 @@ export interface IdentityParty {
  * One recognized patient-identity event. For `merge` / `move` / `change` kinds
  * the `surviving` (PID/PV1-sourced) and `prior` (MRG-sourced) parties are also
  * exposed directly, with the spec-constant `direction: "MRG_TO_PID"`: the
- * prior identifiers are the ones being retired in favour of the surviving
+ * prior identifiers are the ones being retired in favor of the surviving
  * ones, never the reverse (HL7 v2 Ch. 3, A18/A39/A40).
  *
- * `parties` is the complete role-labelled surface in document order: nothing
+ * `parties` is the complete role-labeled surface in document order: nothing
  * present in the message is dropped, including a nonconforming MRG in a
  * link/add message (surfaced as a `prior`-role party).
  *
@@ -166,7 +166,7 @@ export interface IdentityEvent {
   readonly eventType: string;
   /** Classification of the trigger event. */
   readonly kind: IdentityEventKind;
-  /** Every party in document order, role-labelled: the complete surface. */
+  /** Every party in document order, role-labeled: the complete surface. */
   readonly parties: readonly IdentityParty[];
   /** The surviving party (merge/move/change): ONLY ever sourced from PID/PV1. */
   readonly surviving?: IdentityParty;
@@ -187,7 +187,7 @@ export interface IdentityEvent {
 
 /**
  * Trigger-event → kind map, hand-classified from HL7 v2 Ch. 3. The kind is a
- * clinical-safety judgement the published structures do not encode (they say
+ * clinical-safety judgment the published structures do not encode (they say
  * only which segments a structure requires), so it is curated here and the
  * registry is applied as a floor on membership, not as the source of kinds.
  * @internal
@@ -470,7 +470,7 @@ function buildMergeEvent(
 
 /**
  * Recognize the message's identity trigger event and surface every party
- * labelled by role. Returns `[]` when the trigger (MSH-9.2, falling back to
+ * labeled by role. Returns `[]` when the trigger (MSH-9.2, falling back to
  * EVN-1) is not in the identity family. Never throws; the result and every
  * nested view are deeply frozen. NOT memoized: each call re-walks the
  * message (mirrors `orders()`).

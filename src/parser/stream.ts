@@ -93,7 +93,7 @@ export type Hl7StreamSource =
  * `raw` is the message's verbatim source (re-parseable by {@link parseHL7});
  * `position.segmentIndex` is the message's `MSH` (or, for stray pre-`MSH`
  * content, its first) segment index in the overall stream: the streaming
- * analogue of {@link splitBatch}'s message position. `streamWarnings` holds
+ * analog of {@link splitBatch}'s message position. `streamWarnings` holds
  * **stream-level** diagnostics that are not per-message parse warnings: today
  * only {@link unterminatedStreamMessage} on a final message that lacked a
  * terminator. It is kept separate from `message.warnings` (which stays exactly

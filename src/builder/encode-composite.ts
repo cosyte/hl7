@@ -14,11 +14,11 @@
  *   `Smith\S\Jr` (one component) and re-parses to the exact string `"Smith^Jr"`,
  *   never forging a component boundary. The caller never hand-assembles
  *   `^`/`&`/`~`.
- * - **`emit ∘ parse` identity on the modelled fields.** Interior empty
+ * - **`emit ∘ parse` identity on the modeled fields.** Interior empty
  *   components are preserved (so component positions stay aligned) and only
  *   trailing empties are trimmed (matching the serializer's trailing-empty strip and the
  *   parser's omit-on-absent), so `parseXxx(encodeXxx(v)) ` reproduces `v` on
- *   every modelled field.
+ *   every modeled field.
  * - **Never fabricate.** An omitted optional field encodes to an empty /
  *   absent component: never a defaulted value. An all-empty composite encodes
  *   to an absent field (`repetitions: []`).
@@ -120,7 +120,7 @@ function sc(value: string | undefined): RawComponent {
 
 /**
  * A component whose subcomponents form a nested HD (namespaceId & universalId &
- * universalIdType): the shape `parseHd` reads from a synthesised repetition
+ * universalIdType): the shape `parseHd` reads from a synthesized repetition
  * inside CX-4 / PL-4 / XCN-9. Trailing-empty subcomponents are trimmed so the
  * emitted `&`-run matches what the parser produced. Absent HD → empty component.
  * @internal
@@ -308,7 +308,7 @@ export function encodeCne(v: CNE): RawField {
 }
 
 /**
- * Encode a CE (coded element, 6 modelled + preserved `extraComponents`).
+ * Encode a CE (coded element, 6 modeled + preserved `extraComponents`).
  *
  * @example
  * ```ts

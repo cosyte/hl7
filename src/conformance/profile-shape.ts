@@ -336,7 +336,7 @@ function checkImplementableUsage(usage: unknown, locus: FindingLocus, out: Profi
  * segments and field elements and states that component and sub-component
  * elements do not include one: the range is implicitly associated with the
  * element and follows from its usage code. So a `cardinality` here is a defect
- * rather than an extra constraint the engine quietly honours, because honouring
+ * rather than an extra constraint the engine quietly honors, because honoring
  * it would let a profile declare a component range the methodology says a
  * component cannot have.
  *

@@ -19,7 +19,7 @@ const EMPTY_DATE_FORMATS: readonly string[] = Object.freeze([]);
 
 /**
  * The key Node's `util.inspect` looks up for a custom view, from the global symbol registry, so the
- * library imports nothing from Node to honour it.
+ * library imports nothing from Node to honor it.
  * @internal
  */
 export const INSPECT = Symbol.for("nodejs.util.inspect.custom");
@@ -116,7 +116,7 @@ export class Segment<FieldName extends string = string> {
 
   /**
    * The message's merged `dateFormats`, handed to every `Field` this
-   * segment builds so a typed `TS` coercion honours what the caller declared.
+   * segment builds so a typed `TS` coercion honors what the caller declared.
    * Empty when neither `ParseOptions.dateFormats` nor the applied profile
    * declared any.
    * @internal

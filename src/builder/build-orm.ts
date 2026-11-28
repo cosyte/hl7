@@ -165,7 +165,7 @@ function obrSegment(order: OrmOrder): RawSegment {
 /**
  * Build a spec-clean `ORM^O01` general-order message from typed inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and `msg.orders()`
  * reads back the orders supplied, in the order supplied.
  *
