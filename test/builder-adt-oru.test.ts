@@ -309,7 +309,7 @@ describe("Phase T: every typed input field is emitted (full population)", () => 
         birthDateTime: "19700101",
         administrativeSex: "F",
         address: { street: "123 Main St", city: "Boston" },
-        phoneHome: { telephoneNumber: "555-0000", telecommunicationUseCode: "PRN" },
+        phoneHome: { telephoneNumber: "555-0100", telecommunicationUseCode: "PRN" },
         accountNumber: { idNumber: "ACCT-1", identifierTypeCode: "AN" },
       },
       visit: {
@@ -343,7 +343,7 @@ describe("Phase T: every typed input field is emitted (full population)", () => 
         birthDateTime: "19700101",
         administrativeSex: "F",
         address: { street: "123 Main St", city: "Boston" },
-        phoneHome: { telephoneNumber: "555-0000" },
+        phoneHome: { telephoneNumber: "555-0100" },
         accountNumber: { idNumber: "ACCT-1", identifierTypeCode: "AN" },
       },
       order: {

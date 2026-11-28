@@ -187,7 +187,7 @@ describe("phi-scan: synthetic / allow-listed content passes (exit 0)", () => {
       "clean.hl7",
       msg(
         MSH,
-        "PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5551212",
+        "PID|1||MRN12345^^^HOSP^MR||Doe^John^Q||19800115|M|||123 Main St^^Boston^MA^02101||^PRN^PH^^^617^5550112",
       ),
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);

@@ -39,7 +39,7 @@ import { readComponent } from "./_shared.js";
  * ```ts
  * import type { XTN } from "@cosyte/hl7";
  * const phone: XTN = {
- *   telephoneNumber: "(555) 555-1234",
+ *   telephoneNumber: "(555) 555-0134",
  *   telecommunicationUseCode: "WPN",
  *   telecommunicationEquipmentType: "PH",
  * };
@@ -71,12 +71,12 @@ export interface XTN {
  * ```ts
  * import { parseXtn, DEFAULT_ENCODING_CHARACTERS } from "@cosyte/hl7";
  * const rep = { components: [
- *   { subcomponents: ["555-1234"] },
+ *   { subcomponents: ["555-0134"] },
  *   { subcomponents: ["PRN"] },
  *   { subcomponents: ["PH"] },
  * ] };
  * const xtn = parseXtn(rep, DEFAULT_ENCODING_CHARACTERS);
- * const phone = xtn.telephoneNumber; // "555-1234", synthetic
+ * const phone = xtn.telephoneNumber; // "555-0134", synthetic
  * ```
  */
 export function parseXtn(rep: RawRepetition, enc: EncodingCharacters): XTN {

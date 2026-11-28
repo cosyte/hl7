@@ -58,7 +58,7 @@ const PHI_MARKERS = [
   // written-out sentinel here is a permanent red, and there is no third option.
   ["987", "65", "4321"].join("-"),
   "TESTMRN-901234", // MRN shape
-  "555-867-5309", // phone shape
+  "617-555-0199", // phone shape
   "TESTBLOB-XYZ123", // generic identifier shape
 ] as const;
 

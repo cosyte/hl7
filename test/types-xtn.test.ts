@@ -13,9 +13,9 @@ function rep(components: string[][]): RawRepetition {
 
 describe("model/types/xtn: parseXtn", () => {
   it("extracts telephoneNumber + use code + equipment type", () => {
-    const out = parseXtn(rep([["555-1234"], ["PRN"], ["PH"]]), enc);
+    const out = parseXtn(rep([["555-0134"], ["PRN"], ["PH"]]), enc);
     expect(out).toStrictEqual({
-      telephoneNumber: "555-1234",
+      telephoneNumber: "555-0134",
       telecommunicationUseCode: "PRN",
       telecommunicationEquipmentType: "PH",
     });
@@ -38,45 +38,45 @@ describe("model/types/xtn: parseXtn", () => {
   it("populates all 12 v1 components", () => {
     const out = parseXtn(
       rep([
-        ["(555) 555-1234"],
+        ["(555) 555-0134"],
         ["WPN"],
         ["PH"],
         ["jane@example.com"],
         ["+1"],
         ["555"],
-        ["5551234"],
+        ["5550134"],
         ["4567"],
         ["after 5pm"],
         ["x"],
         ["42"],
-        ["5551234"],
+        ["5550134"],
       ]),
       enc,
     );
     expect(out).toStrictEqual({
-      telephoneNumber: "(555) 555-1234",
+      telephoneNumber: "(555) 555-0134",
       telecommunicationUseCode: "WPN",
       telecommunicationEquipmentType: "PH",
       emailAddress: "jane@example.com",
       countryCode: "+1",
       areaCityCode: "555",
-      localNumber: "5551234",
+      localNumber: "5550134",
       extension: "4567",
       anyText: "after 5pm",
       extensionPrefix: "x",
       speedDialCode: "42",
-      unformattedTelephoneNumber: "5551234",
+      unformattedTelephoneNumber: "5550134",
     });
   });
 
   it("returns subcomponent content verbatim (no double-decode)", () => {
-    const out = parseXtn(rep([["\\F\\555-1234"]]), enc);
-    expect(out.telephoneNumber).toBe("\\F\\555-1234");
+    const out = parseXtn(rep([["\\F\\555-0134"]]), enc);
+    expect(out.telephoneNumber).toBe("\\F\\555-0134");
   });
 
   it("omits empty-string components (exactOptionalPropertyTypes)", () => {
-    const out = parseXtn(rep([["555-1234"], [""], [""]]), enc);
-    expect(out.telephoneNumber).toBe("555-1234");
+    const out = parseXtn(rep([["555-0134"], [""], [""]]), enc);
+    expect(out.telephoneNumber).toBe("555-0134");
     expect("telecommunicationUseCode" in out).toBe(false);
     expect("telecommunicationEquipmentType" in out).toBe(false);
   });

@@ -28,4 +28,8 @@ jobs:
     uses: cosyte/.github/.github/workflows/release.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       package-name: "@cosyte/hl7"
+      # Before the publish, the version job packs the package and checks the tarball: every file
+      # the manifest declares and every `exports` target is in it, it installs into a clean
+      # directory, and each entry point loads. The weekly mutation gate keeps its defaults.
+      run-package-checks: true
     secrets: inherit
