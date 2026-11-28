@@ -258,7 +258,7 @@ describe("patient", () => {
   it("reads PID-14 phones after PID-13 and skips empty repetitions in both", () => {
     const patient = message(
       "ADT^A01",
-      "PID|1||~MRN1^^^H^MR||Doe^Jane||19800101|F|||||~5551234|~5559876",
+      "PID|1||~MRN1^^^H^MR||Doe^Jane||19800101|F|||||~5550134|~5550176",
     ).patient;
     expect(patient?.identifiers.map((cx) => cx.idNumber)).toEqual(["MRN1"]);
     expect(patient?.phoneNumbers).toHaveLength(2);

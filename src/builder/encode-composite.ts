@@ -335,7 +335,7 @@ export function encodeCe(v: CE): RawField {
  * @example
  * ```ts
  * import { encodeXtn } from "@cosyte/hl7";
- * encodeXtn({ telephoneNumber: "555-1234", telecommunicationUseCode: "PRN" });
+ * encodeXtn({ telephoneNumber: "555-0134", telecommunicationUseCode: "PRN" });
  * ```
  */
 export function encodeXtn(v: XTN): RawField {
