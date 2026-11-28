@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.17
+
+### Patch Changes
+
+- 7542d6d: The source comments, and the one doc comment in the type declarations that carried one, no longer cite internal work item, decision, or stage names; each says in words what the code does.
+
+  No code changed.
+
+- ff47b8f: The doc comment of `OnWarningCallback` now says what the parser does: the callback runs once per warning, after the warning is recorded for `Hl7Message.warnings`, with a profile's `onWarning` first, and a handler that throws cannot fail the parse. It used to say the callback fired before the warning was recorded.
+
+  The typed builders (`buildAdt`, `buildOru`, `buildOrm`, `buildSiu`, `buildMdm`, `buildDft` and `buildVxu`) now name the error they throw as `@throws {TypeError}`, the modules behind `readMessages`, `readSegments`, `toBytes` and the conformance profile functions are no longer marked internal, and no doc comment example imports a name the package root does not export.
+
+- 05daefc: The phone numbers in the README and in the doc comment examples of `Field`, `XTN` parsing, `patient()`, and `encodeXtn` now use the reserved fictional range 555-0100 to 555-0199.
+
+  No code changed.
+
+- bc32c0b: The README now names the warning codes by their registry, `WARNING_CODES`, rather than by a count, describes three tolerance tiers, and no longer calls the parser robust.
+- 3c46a1d: The README's "What stays yours" paragraph now lists only what the consuming application owns (transport security, storage, retention and audit, redaction, and access control), without a sentence about regulatory status.
+- 544b84c: The doc comments in the type declarations and `THIRD-PARTY-NOTICES.md` now use US spelling ("behavior", "license", "serializes", "recognizes"). No exported name changes.
+
 ## 0.1.16
 
 ### Patch Changes
