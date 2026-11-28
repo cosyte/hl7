@@ -44,8 +44,8 @@ known/justified-divergence list documented below if it's ever added.
 
 **Licensing bound.** Both oracles are permissive (BSD / MIT) and used exclusively as external,
 dev-only test tooling, never imported, vendored, or shipped inside the published `@cosyte/hl7`
-package. This is the same bound the umbrella's conventions apply to HAPI/nHapi elsewhere in the
-ecosystem: external-only, never bundled.
+package. This is the same bound we apply to HAPI and nHapi elsewhere: external only, never
+bundled.
 
 ## How to run it
 
