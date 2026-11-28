@@ -216,12 +216,12 @@ export function resolvePath(
   const { seg } = found;
 
   // MSH indexing is offset by -1 relative to the internal `fields[]` array:
-  // Phase 2 tokenize placed the field-separator char at `fields[0]` and the
+  // The tokenizer placed the field-separator char at `fields[0]` and the
   // encoding-chars string at `fields[1]`, so MSH-1 → fields[0], MSH-2 →
   // fields[1], MSH-3 → fields[2], ..., MSH-12 → fields[11]. All other
   // segments use a straight 1:1 mapping (PID.5 → fields[5]) because
-  // `fields[0]` is the segment-name placeholder (D-02, D-05 in
-  // 03-CONTEXT.md; verified by test/parser-tokenize.test.ts:29-36).
+  // `fields[0]` is the segment-name placeholder (verified by
+  // test/parser-tokenize.test.ts).
   const rawFieldIndex = parsed.segmentType === "MSH" ? parsed.fieldIndex - 1 : parsed.fieldIndex;
   const field = seg.fields[rawFieldIndex];
   if (field === undefined) return undefined;
@@ -242,15 +242,15 @@ export function resolvePath(
     subIndex >= 0 && subIndex < subcomponents.length ? (subcomponents[subIndex] ?? "") : undefined;
 
   if (sub !== undefined) {
-    // The tokenizer already unescaped every subcomponent on parse (parser-02),
+    // The tokenizer already unescaped every subcomponent on parse,
     // so the stored value is decoded: return it directly. A second unescape
     // would double-decode a value whose own bytes look like an escape (wire
     // `\E\F\E\` → decoded `\F\`, which a second pass would wrongly turn into
-    // `|`). Emit fidelity is handled separately by the raw overlay (HL7-ESC).
+    // `|`). Emit fidelity is handled separately by the raw overlay.
     return sub;
   }
 
-  // D-04 depth-collapse: when the caller asked for subcomponent 1 and
+  // Depth-collapse: when the caller asked for subcomponent 1 and
   // the component has exactly one subcomponent, returning
   // `comp.subcomponents[0]` already covered that case above. The edge
   // case here is when `subIndex > subcomponents.length - 1`: we fall

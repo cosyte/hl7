@@ -90,7 +90,7 @@ function finalizeOrder(
     resultStatus: classifyOrderStatus(obr),
   };
 
-  // Phase P: every order-level note (ORC-region + OBR-region) is keyed on the
+  // Every order-level note (ORC-region + OBR-region) is keyed on the
   // OBR in document order by `groupNotes`: the ORC region is flushed onto the
   // OBR when the order opens, so this is a single already-ordered lookup. The
   // array is already frozen by `groupNotes`.
@@ -112,11 +112,11 @@ function finalizeOrder(
   const usvc: CWE = obr.field(4).asCwe();
   if (Object.keys(usvc).length > 0) out.universalServiceId = usvc;
 
-  // D-16: orderStatus from OBR-25 (resultStatus) for v1; Phase 7 may revisit.
+  // orderStatus from OBR-25 (resultStatus).
   const status = stringOrUndefined(obr.field(25).value);
   if (status !== undefined) out.orderStatus = status;
 
-  // D-16: orderControl from the attached ORC-1 (when an ORC preceded this OBR).
+  // orderControl from the attached ORC-1 (when an ORC preceded this OBR).
   if (attachedOrc !== undefined) {
     const oc = stringOrUndefined(attachedOrc.field(1).value);
     if (oc !== undefined) out.orderControl = oc;
@@ -127,7 +127,7 @@ function finalizeOrder(
     if (orcFiller !== undefined) out.orcFillerOrderId = orcFiller;
   }
 
-  // D-24 (a): orderedBy is an XCN composite read from OBR-16.
+  // orderedBy is an XCN composite read from OBR-16.
   const orderedBy: XCN = obr.field(16).asXcn();
   if (Object.keys(orderedBy).length > 0) out.orderedBy = orderedBy;
 
@@ -157,15 +157,15 @@ function finalizeOrder(
  * @internal
  */
 export function orders(msg: Hl7Message): readonly Order[] {
-  const noteIndex = groupNotes(msg); // Phase P: positional NTE grouping (by Segment ref)
+  const noteIndex = groupNotes(msg); // positional NTE grouping (by Segment ref)
   const out: Order[] = [];
   let pendingOrc: Segment | undefined; // accumulates ORCs since last OBR
-  let pendingTq1: Segment[] = []; // TQ1 seen before the next OBR opens (Phase M)
-  let awaitingObr = false; // an ORC has opened a new group still awaiting its OBR (Phase M)
+  let pendingTq1: Segment[] = []; // TQ1 seen before the next OBR opens
+  let awaitingObr = false; // an ORC has opened a new group still awaiting its OBR
   let currentObr: Segment | undefined;
   let currentOrc: Segment | undefined; // ORC attached to the open OBR group
   let currentObservations: Observation[] = [];
-  let currentTq1: Segment[] = []; // TQ1 grouped under the open OBR (Phase M)
+  let currentTq1: Segment[] = []; // TQ1 grouped under the open OBR
 
   for (const seg of msg.allSegments()) {
     if (seg.type === "ORC") {

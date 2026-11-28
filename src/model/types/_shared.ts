@@ -38,11 +38,11 @@ export function readSubcomponent(
   // in place of a component or a subcomponent, as absent.
   const sub = component?.subcomponents[index] ?? "";
   if (sub === "") return undefined;
-  // The tokenizer already unescaped every subcomponent on parse (parser-02), so
+  // The tokenizer already unescaped every subcomponent on parse, so
   // the stored value is decoded: return it directly. A second unescape would
   // double-decode a value whose own bytes look like an escape (wire `\E\F\E\` →
   // decoded `\F\`, which a second pass would wrongly turn into `|`). Emit
-  // fidelity is handled separately by the raw overlay (HL7-ESC). `_enc` is
+  // fidelity is handled separately by the raw overlay. `_enc` is
   // retained for signature uniformity across the composite read helpers.
   return sub;
 }

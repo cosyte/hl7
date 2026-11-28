@@ -151,7 +151,7 @@ export interface BuildMessageInit {
  * ```
  */
 export function buildMessage(init: BuildMessageInit): Hl7Message {
-  // D-16 validation: type must be a non-empty, non-whitespace string.
+  // Validation: type must be a non-empty, non-whitespace string.
   // `init` may be `null`/`undefined` at runtime if a JS caller bypasses the
   // type: guard defensively.
   if (
@@ -167,7 +167,7 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
     );
   }
 
-  // WR-04: tighten D-16: split on `^` and reject a string whose every
+  // Tighter still: split on `^` and reject a string whose every
   // component is empty/whitespace (e.g. `"^"`, `"   ^   "`, `"^^"`). The
   // outer `.trim().length === 0` check above catches `""` and `"   "`, but
   // passes `"^"` (split → `["",""]` → MSH-9 emits as `^` which round-trips
@@ -182,12 +182,12 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
     );
   }
 
-  const enc = DEFAULT_ENCODING_CHARACTERS; // D-14
+  const enc = DEFAULT_ENCODING_CHARACTERS; // a built message uses the default delimiters
 
-  // Resolve timestamp per D-13.
+  // Resolve timestamp.
   const tsString: string = resolveTimestamp(init.timestamp);
 
-  // Resolve controlId per D-12.
+  // Resolve controlId.
   const controlId = init.controlId ?? generateControlId();
 
   // Resolve version + processingId defaults.
@@ -195,7 +195,7 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
   const processingId = init.processingId ?? "P";
 
   // Build MSH fields[0..11] per the positional mapping documented in
-  // `RawSegment.fields` JSDoc + CONTEXT.md D-11.
+  // the `RawSegment.fields` doc comment.
   //
   //   fields[0]  = field-separator placeholder  (content: "|")
   //   fields[1]  = MSH-2 encoding chars          (content: "^~\\&")
@@ -236,7 +236,7 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
     fields: mshFields,
   };
 
-  // D-11: construct the Hl7Message with the synthesised MSH as the sole
+  // Construct the Hl7Message with the synthesised MSH as the sole
   // initial segment. Subsequent .addSegment() calls append PID/OBX/etc.
   return new Hl7Message({
     segments: [mshSegment],

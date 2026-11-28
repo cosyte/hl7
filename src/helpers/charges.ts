@@ -70,7 +70,7 @@ function finalizeCharge(ft1: Segment): Charge {
   type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
   const out: Mutable<Charge> = { diagnoses: Object.freeze(repeatingCwe(ft1.field(19))) };
 
-  // FT1-4 transaction date (fidelity TS, Phase N).
+  // FT1-4 transaction date (fidelity TS).
   const transactionDate = ft1.field(4).asTs();
   if (transactionDate.raw !== "") out.transactionDate = transactionDate;
 

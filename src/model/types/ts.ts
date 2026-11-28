@@ -78,7 +78,7 @@ export function parseTs(
   dateFormats?: readonly string[],
 ): TS {
   const comp = rep.components[0];
-  // The tokenizer already unescaped every subcomponent on parse (parser-02), so
+  // The tokenizer already unescaped every subcomponent on parse, so
   // the stored value is decoded: use it directly, never a second unescape (that
   // would double-decode a value whose bytes look like an escape). `_enc` is kept
   // for composite-parser signature uniformity.

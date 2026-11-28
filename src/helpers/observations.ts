@@ -53,7 +53,7 @@ function cweOrUndefined(field: Field): CWE | undefined {
  */
 function buildCommon(obx: Segment): ObservationBase {
   type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
-  // `identifier` is always present (D-15): always parse OBX-3, even if empty.
+  // `identifier` is always present: always parse OBX-3, even if empty.
   // `resultStatus` is always present too: this OBX's own OBX-11, classified.
   const base: Mutable<ObservationBase> = {
     identifier: obx.field(3).asCwe(),
@@ -105,9 +105,9 @@ function dispatchValue(valueType: string, valueField: Field, common: Observation
     }
     case "SN": {
       // Structured numeric: preserve the comparator/range/ratio as typed data
-      // instead of letting `<10` collapse to the bare string "<" (D-13). The
+      // instead of letting `<10` collapse to the bare string "<". The
       // inner SN object is frozen too so the whole Observation is deeply
-      // immutable at the boundary (D-01).
+      // immutable at the boundary.
       const sn = valueField.asSn();
       return Object.freeze({
         ...common,
@@ -174,7 +174,7 @@ function dispatchValue(valueType: string, valueField: Field, common: Observation
  */
 export function buildObservation(obx: Segment, notes?: readonly string[]): Observation {
   const base = buildCommon(obx);
-  // Phase P: attach positionally-grouped NTE note lines when present. The
+  // Attach positionally-grouped NTE note lines when present. The
   // `notes` array is already frozen by `groupNotes`; omit the key when empty so
   // the shape stays `exactOptionalPropertyTypes`-clean.
   const common: ObservationBase =

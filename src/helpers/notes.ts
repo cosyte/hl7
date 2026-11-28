@@ -100,7 +100,7 @@ export function extractNoteLines(nte: Segment): string[] {
   const lines: string[] = [];
   for (const rep of field.repetitions) {
     // Subcomponents are already decoded by the tokenizer: join them verbatim,
-    // never a second `unescape` (HL7-VALUE-REDECODE).
+    // never a second `unescape`.
     const text = rep.components
       .map((c) => c.subcomponents.join(enc.subcomponent))
       .join(enc.component);

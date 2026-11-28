@@ -56,7 +56,7 @@ function nonEmptyXcn(xcn: XCN): XCN | undefined {
  */
 export function buildVisit(msg: Hl7Message): Visit | undefined {
   const pv1 = msg.segments("PV1")[0];
-  if (pv1 === undefined) return undefined; // HELPERS-03 nullable
+  if (pv1 === undefined) return undefined; // no PV1, no visit view
 
   type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
   const out: Mutable<Visit> = {};
@@ -69,7 +69,7 @@ export function buildVisit(msg: Hl7Message): Visit | undefined {
   const location = nonEmptyPl(pv1.field(3).asPl());
   if (location !== undefined) out.location = location;
 
-  // PV1-7: attendingDoctor (XCN: D-24 option (a))
+  // PV1-7: attendingDoctor (the whole XCN composite)
   const attending = nonEmptyXcn(pv1.field(7).asXcn());
   if (attending !== undefined) out.attendingDoctor = attending;
 
@@ -83,11 +83,11 @@ export function buildVisit(msg: Hl7Message): Visit | undefined {
   const visitNumber = pv1.field(19).value;
   if (visitNumber !== "") out.visitNumber = visitNumber;
 
-  // PV1-44: admitDateTime (fidelity TS, Phase N)
+  // PV1-44: admitDateTime (fidelity TS)
   const admit = pv1.field(44).asTs();
   if (admit.valid) out.admitDateTime = admit;
 
-  // PV1-45: dischargeDateTime (fidelity TS, Phase N)
+  // PV1-45: dischargeDateTime (fidelity TS)
   const discharge = pv1.field(45).asTs();
   if (discharge.valid) out.dischargeDateTime = discharge;
 
