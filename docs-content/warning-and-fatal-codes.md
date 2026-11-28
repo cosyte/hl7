@@ -34,7 +34,7 @@ msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT); // => true
 
 ## Warnings
 
-Emitted by the parser unless the row says otherwise. Under `{ strict: true }` every one of them is
+Emitted by the parser unless the row or the notes below say otherwise. Under `{ strict: true }` every one of them is
 promoted to a thrown `Hl7ParseError` instead, whose `code` is the warning's own code
 ([When a warning becomes a throw](./tolerance-and-errors.md#when-a-warning-becomes-a-throw)).
 
@@ -67,6 +67,12 @@ result rather than on `msg.warnings`: `ACK_NO_CORRELATION_ID` from the acknowled
 `MERGE_MISSING_PRIOR_OR_SURVIVOR` from `identityEvents()`, the two batch codes plus
 `UNTERMINATED_STREAM_MESSAGE` from `splitBatch()` and `parseStream()`, and
 `NON_REPEATING_FIELD_REPEATED` from `msg.patient`, on `patient.warnings`.
+
+Five codes are published and exported, but nothing in the library emits them yet: `EXTRA_FIELDS`,
+`DUPLICATE_REQUIRED_SEGMENT`, `MISSING_REQUIRED_FIELD`, `OUT_OF_ORDER_SEGMENT` and
+`VERSION_MISMATCH`. Each has a factory function, so the code and its message shape are fixed, but
+no parse, profile or helper raises one today. They are listed so `WARNING_CODES` has no
+undocumented member; do not write a check that waits for one to arrive.
 
 `TIMESTAMP_FALLBACK_FORMAT` is another exception, of a different kind: it is a published, stable
 code with no emit site a parse reaches, so it does not appear on `msg.warnings` at all. Read

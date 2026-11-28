@@ -2,7 +2,7 @@
 id: tolerance-and-errors
 title: "Tolerance and error handling"
 sidebar_label: "Tolerance and errors"
-description: "How the parser tolerates real-world deviations in four tiers, and the error and warning types it reports them with."
+description: "How the parser tolerates real-world deviations in three tiers, and the error and warning types it reports them with."
 ---
 
 # Tolerance and error handling
@@ -11,14 +11,16 @@ description: "How the parser tolerates real-world deviations in four tiers, and 
 
 Production HL7 traffic routinely violates the published spec: trailing whitespace, MLLP framing, mixed-case segment names, unknown escape sequences, non-canonical timestamps. A parser that rejects those messages is useless on real integrations. Postel's Law applies: the parser is liberal, the emitter is conservative.
 
-Every deviation the parser encounters is classified into one of four tiers:
+Every input the parser reads falls into one of three tiers:
 
-| Tier | Behavior       | When                           | Example codes            |
-| ---- | -------------- | ------------------------------ | ------------------------ |
-| 0    | Silent         | Spec-compliant input           | (none)                   |
-| 1    | Auto-handled   | Trivial deviation, no warning  | Trailing whitespace tidy |
-| 2    | Warning        | Recoverable deviation          | `MLLP_FRAMING_STRIPPED`  |
-| 3    | Fatal (always) | Unrecoverable structural error | `NO_MSH_SEGMENT`         |
+| Tier | Behavior       | When                           | Example codes           |
+| ---- | -------------- | ------------------------------ | ----------------------- |
+| 1    | Accepted       | Spec-clean input               | (none)                  |
+| 2    | Warning        | Recoverable deviation          | `MLLP_FRAMING_STRIPPED` |
+| 3    | Fatal (always) | Unrecoverable structural error | `NO_MSH_SEGMENT`        |
+
+Outside the tiers, a few trivial deviations are normalized silently, with no warning: a segment
+ended by LF or CRLF instead of CR reads as one ended by CR.
 
 Tier-2 warnings are plain data attached to `msg.warnings`. Every warning carries a stable string `code`, a human-readable `message`, and a `position` so you can programmatically react to specific deviations. In `position`, `segmentIndex` counts the message's segments from 0 (MSH is segment 0), while `fieldIndex`, `repetitionIndex`, `componentIndex`, and `subcomponentIndex` are 1-indexed HL7 positions:
 
@@ -41,13 +43,15 @@ The 4 Tier-3 fatal codes (`NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_C
 
 ## Error handling
 
-Four kinds of error are thrown, and each is a top-level export or a built-in:
+Six kinds of error are thrown, and each is a top-level export or a built-in:
 
 | Error                    | Thrown by                                                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Hl7ParseError`          | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                                                                               |
 | `ProfileDefinitionError` | `defineProfile` and `defineConformanceProfile`, for a declaration they refuse                                                                                                        |
 | `SchemaTargetError`      | `emitMessageSchema`, for a target it does not support                                                                                                                                |
+| `Hl7EncodeError`         | `msg.toBytes`, for a character its character set has no byte for, or a set it has no encoder for                                                                                     |
+| `Hl7XmlError`            | `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml`, for a document or message they refuse                                                                                                  |
 | `TypeError`              | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
 
 `Hl7ParseWarning` is not thrown: it is the data on `msg.warnings`.
@@ -156,7 +160,7 @@ The cases that make `defineProfile()` throw:
 3. **Unsupported `dateFormats` tokens**: tokens must be drawn from `SUPPORTED_DATE_TOKENS` (re-exported from the package barrel for introspection).
 4. **Unknown option keys**: the options bag is closed; typos throw with "did you mean" hints.
 
-The three error classes, the `FATAL_CODES` and `WARNING_CODES` registries and the `SUPPORTED_DATE_TOKENS` set are all top-level exports.
+The five error classes, the `FATAL_CODES`, `WARNING_CODES` and `XML_ERROR_CODES` registries and the `SUPPORTED_DATE_TOKENS` set are all top-level exports.
 
 ## Put it to use
 

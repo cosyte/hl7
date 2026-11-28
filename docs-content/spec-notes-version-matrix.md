@@ -9,9 +9,9 @@ sidebar_label: Version-sensitivity (v2.1 to v2.9)
 
 `@cosyte/hl7` parses HL7 v2 messages **structurally across v2.1 to v2.9**. It does
 **not** transform a message between versions, and it is not a version validator.
-It reads what the sender sent, tolerantly (Postel's Law), and surfaces a
-single `VERSION_MISMATCH` warning only when MSH-12 disagrees with an explicitly
-expected version (profile / `ParseOptions`).
+It reads what the sender sent, tolerantly (Postel's Law). The published
+`VERSION_MISMATCH` code, for an MSH-12 that disagrees with an explicitly expected
+version, has no emit site yet: a parse does not raise it.
 
 The HL7 v2 wire format is deliberately backward-friendly: segments and
 composites grow **append-only** (new trailing fields / components), delimiters
@@ -100,8 +100,8 @@ information.
 - **Structural parse, not transformation.** The library reads v2.1 to v2.9
   messages; it does not up-/down-convert between versions.
 - **Not a conformance validator.** `VERSION_MISMATCH` is the only
-  version-related warning; the parser does not assert that a message conforms to
-  its declared version's segment/field rules.
+  version-related warning code, and no parse raises it yet; the parser does not
+  assert that a message conforms to its declared version's segment/field rules.
 
 ## Put it to use
 

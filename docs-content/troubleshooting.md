@@ -8,7 +8,7 @@ description: "Common surprises when parsing vendor-quirky HL7 v2: warnings versu
 # Troubleshooting
 
 `@cosyte/hl7` follows Postel's Law: the parser is **liberal** (tolerate and warn), the serializer is
-**conservative** (always spec-clean). Most surprises come from that split. This page covers the
+**faithful** (it writes back what the parse read). Most surprises come from that split. This page covers the
 common ones, then the [Known Limitations](#known-limitations) you should design around.
 
 ## "I got warnings, not an error"
@@ -27,7 +27,7 @@ const msg = parseHL7(raw);
 msg.warnings.some((w) => w.code === "UNKNOWN_SEGMENT"); // => true
 ```
 
-The 21 warning codes are a **public, versioned contract**. They won't be renamed under you without a
+The warning codes in `WARNING_CODES` are a **public, versioned contract**. They won't be renamed under you without a
 breaking change. See [Warning and fatal codes](./warning-and-fatal-codes.md) for what each one
 means.
 
@@ -138,7 +138,7 @@ Design around these. They're deliberate scope choices, not bugs:
   carry a field's value, but it can carry a residue of up to three characters when a malformed line
   happens to look like a segment identifier, so prefer logging `w.code` and `w.position` over
   `w.message` if your posture is strict.
-- **Below 1.0.** The 21 warning codes are a stable contract, and so are the exported functions and
+- **Below 1.0.** The warning codes in `WARNING_CODES` are a stable contract, and so are the exported functions and
   the message and helper surfaces. Below 1.0 a breaking change can ship in a patch release, and
   the changelog says how to migrate, so pin the exact version rather than a caret range. For the
   published version, ask the registry (`npm view @cosyte/hl7 version`) rather than a doc page.

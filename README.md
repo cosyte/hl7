@@ -41,7 +41,7 @@ HL7 v2 is the format hospital systems actually speak, and reading one field out 
 
 ## Status
 
-The 0.1 line. The public API is settled and safe to depend on: the exported functions, the message and helper surfaces, and the 20 stable warning codes are what the version claims, and renaming a warning code counts as a breaking change here.
+The 0.1 line. The public API is settled and safe to depend on: the exported functions, the message and helper surfaces, and the stable warning codes in `WARNING_CODES` are what the version claims, and renaming a warning code counts as a breaking change here.
 
 Nothing is queued as forthcoming. `parseStream` parses multi-GB batch files incrementally and yields the messages as an async iterable, and `emitMessageSchema` produces JSON Schema and Zod descriptions of what `toJSON()` returns. Both are exported, so both are covered by the stability claim above.
 
@@ -126,7 +126,7 @@ The full reference lives at [docs.cosyte.com/hl7](https://docs.cosyte.com/hl7), 
 - [The three ways to read a message](https://github.com/cosyte/hl7/blob/main/docs-content/access-patterns.md): a 90-second HL7 v2 primer, then named helpers, dot-paths, and the segment tree.
 - The how-to guides: [patient and visit](https://github.com/cosyte/hl7/blob/main/docs-content/read-patient-and-visit.md), [lab results](https://github.com/cosyte/hl7/blob/main/docs-content/read-lab-results.md), [clinical lists](https://github.com/cosyte/hl7/blob/main/docs-content/read-clinical-lists.md), [merges](https://github.com/cosyte/hl7/blob/main/docs-content/handle-patient-merges.md), [dates](https://github.com/cosyte/hl7/blob/main/docs-content/read-dates-and-times.md), [edits](https://github.com/cosyte/hl7/blob/main/docs-content/modify-and-resend.md), [building](https://github.com/cosyte/hl7/blob/main/docs-content/build-messages.md), [ACKs](https://github.com/cosyte/hl7/blob/main/docs-content/acknowledge-messages.md), [batches and streams](https://github.com/cosyte/hl7/blob/main/docs-content/split-batches-and-streams.md) and [validation](https://github.com/cosyte/hl7/blob/main/docs-content/validate-messages.md).
 - [Use and write vendor profiles](https://github.com/cosyte/hl7/blob/main/docs-content/profiles.md): built-in profiles, your own, layering, and publishing one.
-- [Tolerance and error handling](https://github.com/cosyte/hl7/blob/main/docs-content/tolerance-and-errors.md): the four tolerance tiers and the errors the library throws.
+- [Tolerance and error handling](https://github.com/cosyte/hl7/blob/main/docs-content/tolerance-and-errors.md): the three tolerance tiers and the errors the library throws.
 - [Warning and fatal codes](https://github.com/cosyte/hl7/blob/main/docs-content/warning-and-fatal-codes.md): every stable code and what it means.
 - The spec notes: what the standard says and how we read it, from [the HL7 v2 primer](https://github.com/cosyte/hl7/blob/main/docs-content/spec-notes-primer.md) and [message structure](https://github.com/cosyte/hl7/blob/main/docs-content/spec-notes-structure.md) to [escape sequences](https://github.com/cosyte/hl7/blob/main/docs-content/spec-notes-escapes.md), [datetime precision](https://github.com/cosyte/hl7/blob/main/docs-content/spec-notes-datetime-precision.md) and [the version matrix](https://github.com/cosyte/hl7/blob/main/docs-content/spec-notes-version-matrix.md); the docs site lists all eighteen under Explanation.
 - [Testing and quality](https://github.com/cosyte/hl7/blob/main/docs-content/testing-and-quality.md): how we test this library, with what each kind of test catches and misses.
@@ -166,7 +166,7 @@ HL7 v2 messages carry patient data, so what this library does with the bytes you
 
 ## Contributing
 
-Vendor-quirk fixtures, profile improvements, and standalone profile packages are all welcome. The more real-world edge cases the test suite covers, the more robust the parser gets. Every published profile package is a signal of adoption and a contribution back.
+Vendor-quirk fixtures, profile improvements, and standalone profile packages are all welcome. Each real-world edge case the test suite covers is one more input shape the parser is checked against. Every published profile package is a signal of adoption and a contribution back.
 
 The organization's [contributing guide](https://github.com/cosyte/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/cosyte/.github/blob/main/CODE_OF_CONDUCT.md) apply here. [CONTRIBUTING.md](https://github.com/cosyte/hl7/blob/main/CONTRIBUTING.md) adds what is specific to this repository: dev setup, the gate, and how to submit a PR.
 
