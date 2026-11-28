@@ -18,9 +18,14 @@ pnpm test
 
 ## The gate
 
-Run all of these from the repository root, in this order, before you push. CI runs the same checks.
+CI runs these checks on every pull request, and you run them from the repository root, in this
+order, before you push. Use the pnpm that `packageManager` pins (pnpm 10): a newer pnpm refuses the
+frozen install, and some tests spawn a bare `pnpm`. The comment above each group names the CI job
+that runs it. CI also runs `verify` on Node 22, 24, and 26, the suite under Bun and Deno, a dual
+ESM and CJS smoke of the build, and an install of the packed tarball into a clean directory.
 
 ```sh
+# verify
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
@@ -28,33 +33,50 @@ pnpm format:check
 pnpm phi-scan
 pnpm test
 pnpm test:coverage
-pnpm quality:check --base origin/main
-pnpm test:perf
 pnpm build
 pnpm attw
+# coverage-ratchet (after test:coverage)
+pnpm quality:check --base origin/main
+# mutation (pull requests only)
+pnpm mutate changed --base origin/main
+pnpm quality:mutation --base origin/main
+# scaling-gate
+pnpm test:perf
+# extras
+pnpm check:process
+pnpm test:eager
+pnpm build
+pnpm check:cold-import
 pnpm examples
-pnpm check:docs
-pnpm check:no-emdash
-pnpm check:no-internal-refs
-pnpm check:documents
+(cd examples/profile-starter-kit && pnpm install --no-frozen-lockfile && pnpm typecheck \
+  && pnpm lint && pnpm test && pnpm build)
+# documents
+pnpm check:readme
+pnpm check:claude-card
+pnpm check:catalog
 pnpm check:docs-content
 pnpm check:docs-reference
-pnpm check:process
-cd examples/profile-starter-kit && pnpm install --no-frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build
+# check-docs
+pnpm check:docs
+# no-emdash and no-internal-refs (run the dash gate after git add: it reads tracked files)
+pnpm check:no-emdash
+pnpm check:no-internal-refs
 ```
 
 ## Rules
 
 - Synthetic data only. Real patient data never enters this repository: not in a fixture, a test, a
   log, an issue, or a commit. `pnpm phi-scan` runs on every commit.
-- `docs-content/api/` is generated from the TSDoc of both entry points, `@cosyte/hl7` and
-  `@cosyte/hl7/arbitraries`: after a change to an export or its comment, run
-  `pnpm docs:reference` and commit the pages. `pnpm check:docs-reference` fails on a stale page or
-  an export with no TSDoc summary.
-- `release/public-api.json` and `release/public-api-arbitraries.json` record the two entry points'
-  type surfaces, and `test/scripts/api-surface.test.ts` fails when a fresh build differs. After an
-  intended change, regenerate with `pnpm build`, then `pnpm api-surface --write` and
-  `pnpm api-surface --entry arbitraries --write`, and review the diff.
+- `docs-content/api/` is generated from the TSDoc of the three entry points: after a change to an
+  export or its comment, run `pnpm docs:reference` and commit the pages.
+  `pnpm check:docs-reference` fails on a stale page or an export with no TSDoc summary.
+- `release/public-api.json`, `release/public-api-arbitraries.json`, and
+  `release/public-api-tables.json` record the type surfaces of the three entry points
+  (`@cosyte/hl7`, `@cosyte/hl7/arbitraries`, and `@cosyte/hl7/tables`), and
+  `test/scripts/api-surface.test.ts` fails when a fresh build differs. After an intended change,
+  regenerate with `pnpm build`, then `pnpm api-surface --write`,
+  `pnpm api-surface --entry arbitraries --write`, and `pnpm api-surface --entry tables --write`,
+  and review the diff.
 - A change under `src/` carries a changeset (`pnpm changeset`); `.changeset/README.md` says which
   bump to pick.
 - No em or en dashes anywhere, commit messages included.
@@ -63,6 +85,11 @@ cd examples/profile-starter-kit && pnpm install --no-frozen-lockfile && pnpm typ
   import it; `typescript`, because `scripts/api-surface.ts` uses the compiler API; and `prettier`,
   because Changesets formats `CHANGELOG.md` with the Prettier it finds at the repository root and
   otherwise falls back to its own bundled Prettier 2.
+
+- Explanation of how something works belongs in `docs-content/`, not in this file or in
+  `CLAUDE.md`: they hold commands and rules.
+
+## Contributing
 
 `CLAUDE.md` holds the rules that bind changes here and the failure behind each.
 [CONTRIBUTING.md](CONTRIBUTING.md) adds this repository's specifics to the organization's

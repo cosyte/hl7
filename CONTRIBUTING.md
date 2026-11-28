@@ -16,7 +16,7 @@ only (fixtures live in this public repository), and include the exact `parseHL7`
 
 ## The gate
 
-Run every command `CLAUDE.md` lists under "Gate", from the repository root and in that order,
+Run every command `AGENTS.md` lists under "The gate", from the repository root and in that order,
 with the pnpm that `packageManager` pins. CI runs the same checks on Node 22, 24, and 26. The dash
 gate also reads your pull request title, body, and commit messages, because this repository
 squash-merges and those become the message that lands on `main`.
