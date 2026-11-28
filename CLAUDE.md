@@ -2,7 +2,8 @@
 
 Our HL7 v2 parser and utility library for Node.js and TypeScript, public on npm under MIT with zero
 runtime dependencies. It reads vendor-quirky messages leniently (a warning, not a throw, short of
-structural corruption) and serializes spec-clean HL7, with builders, validation and vendor profiles.
+structural corruption) and writes a parsed message back as it was read; its builders write
+spec-clean HL7, and it carries validation and vendor profiles.
 
 @AGENTS.md
 
