@@ -143,8 +143,7 @@ describe("property: readMessages agrees with splitBatch and parseHL7", () => {
             (await drain(readMessages(chunks, { strict: true }))).map(itemView),
           );
         }),
-        // property-depth: 30 cases on a pull request, as this test ran before the shared runner.
-        { numRuns: 30 },
+        RUN_CONFIG,
         READ_ENV,
       );
     },

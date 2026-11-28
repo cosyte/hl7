@@ -67,17 +67,17 @@ describe("checkProperty", () => {
     cases = 0;
     checkProperty(
       fc.property(fc.nat(), () => void cases++),
-      { numRuns: 7 },
+      { numRuns: 150 },
       {},
     );
-    expect(cases).toBe(7);
+    expect(cases).toBe(150);
   });
 
   it("runs the depth COSYTE_PROPERTY_RUNS asks for, over the file's own count", () => {
     let cases = 0;
     checkProperty(
       fc.property(fc.nat(), () => void cases++),
-      { numRuns: 7 },
+      { numRuns: 150 },
       { COSYTE_PROPERTY_RUNS: "250" },
     );
     expect(cases).toBe(250);
@@ -174,7 +174,7 @@ describe("checkAsyncProperty", () => {
         await Promise.resolve();
         cases++;
       }),
-      { numRuns: 7 },
+      { numRuns: 150 },
       { COSYTE_PROPERTY_RUNS: "120" },
     );
     expect(cases).toBe(120);
@@ -248,9 +248,10 @@ describe("propertyTimeout", () => {
 });
 
 describe("the streaming reader properties", () => {
-  it("run at their own 25 on a pull request, and at a quarter of a deeper run", () => {
+  it("run at the pull request depth, and at a quarter of a deeper run, never below it", () => {
     expect(quarterDepth({})).toEqual({});
-    expect(quarterDepth({ COSYTE_PROPERTY_RUNS: "60" })).toEqual({ COSYTE_PROPERTY_RUNS: "25" });
+    expect(quarterDepth({ COSYTE_PROPERTY_RUNS: "200" })).toEqual({ COSYTE_PROPERTY_RUNS: "100" });
+    expect(quarterDepth({ COSYTE_PROPERTY_RUNS: "1000" })).toEqual({ COSYTE_PROPERTY_RUNS: "250" });
     expect(quarterDepth({ COSYTE_PROPERTY_RUNS: "10000" })).toEqual({
       COSYTE_PROPERTY_RUNS: "2500",
     });

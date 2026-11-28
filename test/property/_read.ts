@@ -4,23 +4,22 @@
  * readers' properties sit in two files so a deep run takes them in parallel.
  */
 
-import { PROPERTY_ENV, resolvePropertyRun } from "@cosyte/test-utils";
+import { DEFAULT_NUM_RUNS, PROPERTY_ENV, resolvePropertyRun } from "@cosyte/test-utils";
 import { expect } from "vitest";
 
 import { Hl7ParseError } from "../../src/index.js";
 import { propertyTimeout } from "../_helpers/property.js";
 
 /**
- * Each case reads its input once for every position it can be cut at, so a pull request runs fewer
- * cases than elsewhere and inputs are kept short.
+ * The shared pull request depth. Each case reads its input once for every position it can be cut
+ * at, so inputs are kept short.
  */
-// property-depth: 25 cases on a pull request, since each case reads its input once per cut point.
-export const RUN_CONFIG = { numRuns: 25 } as const;
+export const RUN_CONFIG = { numRuns: DEFAULT_NUM_RUNS } as const;
 
 /**
  * The environment these properties run in: `COSYTE_PROPERTY_RUNS` sets their depth as it does
- * everywhere, but a deeper run takes them at a quarter of it, never below their own 25 (2,500
- * cases at the nightly 10,000, a hundred times a pull request's). A case here reads its input
+ * everywhere, but a deeper run takes them at a quarter of it, never below the pull request
+ * depth (2,500 cases at the nightly 10,000, 25 times a pull request's). A case here reads its input
  * once for every position it can be cut at, as text and as bytes: up to 1,200 streamed reads of a
  * 600-character message. At the full depth these four would take longer than every other property
  * together and could run past the nightly job's one-hour limit, which ends the run with no seed
@@ -30,7 +29,8 @@ export const RUN_CONFIG = { numRuns: 25 } as const;
 export const READ_ENV: Readonly<Record<string, string | undefined>> = quarterDepth(process.env);
 
 /**
- * `env` with `COSYTE_PROPERTY_RUNS` set to a quarter of the depth it resolves to, never below 25.
+ * `env` with `COSYTE_PROPERTY_RUNS` set to a quarter of the depth it resolves to, never below the
+ * pull request depth.
  *
  * @param env The environment.
  * @returns The environment these properties run in.
