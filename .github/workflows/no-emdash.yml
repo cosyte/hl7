@@ -1,9 +1,8 @@
 name: Em-dash gate
 
-# The brand rule (knowledgebase 06-brand/voice-and-tone.md, widened on 2026-11-07) bans the em
-# dash (U+2014) and the en dash (U+2013) outright across every Cosyte surface, in every encoded
-# form and in file names, and names commit messages explicitly. This repository is clean, so the
-# gate exists to keep it that way.
+# Our writing rule (widened on 2026-11-07) bans the em dash (U+2014) and the en dash (U+2013)
+# outright across everything we write, in every encoded form and in file names, commit messages
+# included. This repository is clean, so the gate exists to keep it that way.
 #
 # WHAT ACTUALLY SCANS. `pnpm check:no-emdash`, which is `cosyte-no-emdash`, the one dash gate
 # `@cosyte/script-utils` publishes. This repository tracks no implementation of its own and

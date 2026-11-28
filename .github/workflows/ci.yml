@@ -79,8 +79,7 @@ jobs:
         run: pnpm check:cold-import
       - name: Examples (smoke)
         run: pnpm examples
-      # The operator, 2026-11-08: "proceed with hl7 past the wave 2. Do not wait for the 24 hours
-      # this time". So CI's install of the kit takes the root's @cosyte exemption from pnpm's
+      # Since 2026-11-08, CI's install of the kit takes the root's @cosyte exemption from pnpm's
       # 24-hour minimumReleaseAge, appended to the runner's copy of the kit's pnpm-workspace.yaml,
       # and the kit installs a @cosyte/script-utils release on the day it publishes. The tracked
       # file, the one a consumer copies, keeps the floor for every package.
@@ -96,7 +95,7 @@ jobs:
           pnpm test
           pnpm build
       # The kit's workflows are linted by the same actionlint the shared CI's `actionlint` job runs
-      # over this repository's own (EN6), installed by that job's steps: rhysd/actionlint's release
+      # over this repository's own, installed by that job's steps: rhysd/actionlint's release
       # binary at the version and SHA-256 below, checked before it is unpacked. Never
       # reviewdog/action-actionlint, which from v1.75.0 installs actionlint by piping a fork's
       # script to bash. A new version changes both values together, with the shared job's.
