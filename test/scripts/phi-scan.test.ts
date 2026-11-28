@@ -67,6 +67,9 @@ import { pathToFileURL } from "node:url";
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 const OVERRIDES_PATH = join(REPO_ROOT, "phi-scan-overrides.md");
+
+/** A case that scans this whole repository: on Windows one run takes longer than the default. */
+const WHOLE_REPO = 60_000;
 // Spawned with the running Node rather than through `node_modules/.bin`, whose entry Node cannot
 // start on Windows.
 const TSX_CLI = requireBinScript(REPO_ROOT, "tsx");
@@ -198,14 +201,18 @@ describe("phi-scan: synthetic / allow-listed content passes (exit 0)", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
   });
 
-  it("the committed corpus (all-mode) is clean", () => {
-    const r = runScanner([]);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    // Exact, not a substring: the clean line carries a "(N ... skipped)" tail
-    // whenever the sweep did not observe everything it enumerated, and a clean
-    // sweep of the committed corpus must never print that tail.
-    expect(r.stdout).toBe("[phi-scan] OK: no hits\n");
-  });
+  it(
+    "the committed corpus (all-mode) is clean",
+    () => {
+      const r = runScanner([]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+      // Exact, not a substring: the clean line carries a "(N ... skipped)" tail
+      // whenever the sweep did not observe everything it enumerated, and a clean
+      // sweep of the committed corpus must never print that tail.
+      expect(r.stdout).toBe("[phi-scan] OK: no hits\n");
+    },
+    WHOLE_REPO,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -431,50 +438,54 @@ describe("phi-scan: --allow-fixture override gate", () => {
     expect(r2.stderr).toMatch(/phi-scan-overrides\.md/);
   });
 
-  it("admits --allow-fixture PAST the log gate, and then refuses it (exit 2) [AC-35]", () => {
-    // AC-35, the second branch: WITH the entry present the run still refuses
-    // rather than reaching the clean code, so a whole-file bypass cannot reach
-    // exit 0 in any mode, and that survived the port.
-    //
-    // THIS CASE IS INVERTED FROM WHAT IT PINNED, DELIBERATELY. It used to assert
-    // exit 0: "the override log is what flips a violator to clean". The
-    // completeness rule made that assertion false and it is the assertion that
-    // was wrong, not the rule: a whole-file bypass withdraws a file from the
-    // read set, and a scan that never opened a file has no clean verdict to give
-    // about it. What the log gate is FOR is unchanged and is what this still
-    // pins: it decides whether the flag is admitted at all, which is a different
-    // question from what the run then exits with, and the two codes prove the
-    // difference (2 with a `phi-scan-overrides.md` message vs 2 with an
-    // enumerated-and-never-read message).
-    const path = join(dir, "override-me.hl7");
-    writeFileSync(path, msg(MSH, `PID|1||MRN1^^^HOSP^MR||${V.fam}^${V.giv}||${V.dob}|M`));
-    const rel = relative(REPO_ROOT, path).split(sep).join("/");
-    // Sanity: scanned on its own it is a genuine violator.
-    expect(runScanner([path]).code).toBe(1);
+  it(
+    "admits --allow-fixture PAST the log gate, and then refuses it (exit 2) [AC-35]",
+    () => {
+      // AC-35, the second branch: WITH the entry present the run still refuses
+      // rather than reaching the clean code, so a whole-file bypass cannot reach
+      // exit 0 in any mode, and that survived the port.
+      //
+      // THIS CASE IS INVERTED FROM WHAT IT PINNED, DELIBERATELY. It used to assert
+      // exit 0: "the override log is what flips a violator to clean". The
+      // completeness rule made that assertion false and it is the assertion that
+      // was wrong, not the rule: a whole-file bypass withdraws a file from the
+      // read set, and a scan that never opened a file has no clean verdict to give
+      // about it. What the log gate is FOR is unchanged and is what this still
+      // pins: it decides whether the flag is admitted at all, which is a different
+      // question from what the run then exits with, and the two codes prove the
+      // difference (2 with a `phi-scan-overrides.md` message vs 2 with an
+      // enumerated-and-never-read message).
+      const path = join(dir, "override-me.hl7");
+      writeFileSync(path, msg(MSH, `PID|1||MRN1^^^HOSP^MR||${V.fam}^${V.giv}||${V.dob}|M`));
+      const rel = relative(REPO_ROOT, path).split(sep).join("/");
+      // Sanity: scanned on its own it is a genuine violator.
+      expect(runScanner([path]).code).toBe(1);
 
-    // Without the log entry the flag never gets past the gate.
-    const ungated = runScanner(["--allow-fixture", path]);
-    expect(ungated.code).toBe(2);
-    expect(ungated.stderr).toMatch(/phi-scan-overrides\.md/);
+      // Without the log entry the flag never gets past the gate.
+      const ungated = runScanner(["--allow-fixture", path]);
+      expect(ungated.code).toBe(2);
+      expect(ungated.stderr).toMatch(/phi-scan-overrides\.md/);
 
-    const original = readFileSync(OVERRIDES_PATH, "utf8");
-    try {
-      appendFileSync(
-        OVERRIDES_PATH,
-        `\n### ${rel}\n\n- **Date:** 2026-08-11\n- **Reason:** unit test\n- **Approved by:** vitest\n- **Expires:** permanent\n`,
-      );
-      const r = runScanner(["--allow-fixture", path]);
-      expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-      // The gate ADMITTED it (no override-log complaint), and the completeness
-      // rule is what refused. Asserted as the ABSENCE of the gate's message plus
-      // the presence of the rule's, so the two refusals cannot be confused.
-      expect(r.stderr).not.toMatch(/--allow-fixture rejected/);
-      expect(r.stderr).toContain("enumerated and never read");
-      expect(r.stderr).toContain(rel);
-    } finally {
-      writeFileSync(OVERRIDES_PATH, original);
-    }
-  });
+      const original = readFileSync(OVERRIDES_PATH, "utf8");
+      try {
+        appendFileSync(
+          OVERRIDES_PATH,
+          `\n### ${rel}\n\n- **Date:** 2026-08-11\n- **Reason:** unit test\n- **Approved by:** vitest\n- **Expires:** permanent\n`,
+        );
+        const r = runScanner(["--allow-fixture", path]);
+        expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+        // The gate ADMITTED it (no override-log complaint), and the completeness
+        // rule is what refused. Asserted as the ABSENCE of the gate's message plus
+        // the presence of the rule's, so the two refusals cannot be confused.
+        expect(r.stderr).not.toMatch(/--allow-fixture rejected/);
+        expect(r.stderr).toContain("enumerated and never read");
+        expect(r.stderr).toContain(rel);
+      } finally {
+        writeFileSync(OVERRIDES_PATH, original);
+      }
+    },
+    WHOLE_REPO,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -634,13 +645,14 @@ interface GitShim {
  * `check-ignore` is therefore the default, because it is the one call inside the
  * window. Every step is idempotent: git may call a matching subcommand more than once.
  *
- * THE SHIM IS NODE, ON EVERY SYSTEM, BECAUSE THE ENGINE STARTS `git` WITHOUT A SHELL. On Linux
- * and macOS the shim is a file named `git` whose first line runs this Node. Windows starts only a
- * `.exe` or `.com` for a bare `git`, so there the shim is this Node's own executable linked in as
- * `git.exe`, and `NODE_OPTIONS` preloads the shim into every Node process the scanner starts; the
- * preload acts only in the process whose executable is that `git.exe`. Node resolves the first
- * argument of such a process against the working directory, as if it were a script, so the
- * preload reads the subcommand back from that path.
+ * THE SHIM IS STARTED WITHOUT A SHELL, because the engine starts `git` that way. On Linux and
+ * macOS it is a `sh` script named `git`, which needs no runtime on PATH, so it works the same when
+ * the suite runs under Bun or Deno. Windows starts only a `.exe` or `.com` for a bare `git`, so
+ * there the shim is this Node's own executable linked in as `git.exe`, and `NODE_OPTIONS` preloads
+ * the shim into every Node process the scanner starts; the preload acts only in the process whose
+ * executable is that `git.exe`. Node resolves the first argument of such a process against the
+ * working directory, as if it were a script, so the preload reads the subcommand back from that
+ * path.
  */
 function gitShim(steps: readonly ShimStep[], match = "check-ignore"): GitShim {
   const dir = tempDir("hl7-phi-shim-");
@@ -669,9 +681,15 @@ function gitShim(steps: readonly ShimStep[], match = "check-ignore"): GitShim {
     ].join("\n"),
   );
   if (process.platform !== "win32") {
+    const quote = (path: string): string => `'${path.replace(/'/g, `'\\''`)}'`;
+    const pre = steps
+      .map((step) =>
+        "remove" in step ? `rm -f ${quote(step.remove)}` : `mkdir -p ${quote(step.makeDir)}`,
+      )
+      .join("\n");
     writeFileSync(
       join(dir, "git"),
-      `#!${process.execPath}\nrequire(${JSON.stringify(logic)}).run(process.argv.slice(2));\n`,
+      `#!/bin/sh\ncase " $* " in\n  *" ${match} "*)\n${pre}\n;;\nesac\nexec ${quote(real)} "$@"\n`,
       { mode: 0o755 },
     );
     return { dir, env: {} };
