@@ -15,7 +15,7 @@ is written down in the performance standard in
 The numbers for the current release are in [Current numbers](#current-numbers) below.
 
 Four things run today: the benchmarks, which time base against head on every pull request; a
-regression guard that fails a pull request when parsing cost grows faster than its input; a gate on
+scaling gate that fails a pull request when parsing cost grows faster than its input; a gate on
 how much memory the streaming readers hold; and a budget for how long the package takes to import.
 
 What a parsed message holds depends on what you read. `parseHL7` builds a segment's tree the first
@@ -273,32 +273,23 @@ These are ratios, not absolute budgets. The parse benchmarks' absolute budgets b
 `@cosyte/bench`'s budgets file, which we have not written yet; when we do, the numbers here feed it
 rather than a second format.
 
-## The regression guard
+## The scaling gate
 
-`test/perf/perf-regression.test.ts` runs in CI with the test suite and fails when a change makes
-the parser slower in a way that grows with input, or makes streaming buffer the file. It compares
-two measurements taken in the same process, so the speed of the runner and coverage
-instrumentation cancel out, instead of holding a fixed floor that would either catch nothing or
-fail on a slow runner.
+`pnpm test:perf` runs `test/perf/scaling-gate.perf.ts`, the shared scaling gate from
+`@cosyte/test-utils/perf`, in a run of its own and never under coverage instrumentation, which
+compiles a counter into every measured function at a cost that does not cancel in a ratio. CI runs
+it on every pull request as the `scaling-gate` job.
 
-| Guard                   | Fails when                                                                       | Why this form                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linear in message count | parsing 4 times the messages takes more than 10 times as long                    | 10 is 2.5 times the linear ideal of 4, room for warm-up and scheduler noise, and well under the 16 a quadratic regression gives                       |
-| Linear in message size  | one message with 4 times the OBX lines takes more than 10 times as long to parse | the count guard holds size fixed, so it cannot see a tokenizer that is quadratic in message length; this one can                                      |
-| Streaming read-ahead    | `parseStream` pulls more than 2 chunks ahead of what it has yielded              | a count, so it does not depend on garbage collection timing or the runner's memory; a stream that buffered the file would read ahead toward all of it |
-| Liveness                | parsing falls below 40 messages a second                                         | far below real throughput even under coverage instrumentation, so it trips only on a hang                                                             |
+It asks one question: does the cost of `parseHL7` grow faster than its input? On the count axis it
+parses 4 times the messages; on the size axis, messages 4 times longer. Each ratio must stay inside
+the band the shared gate fixes. A self-check parses the same fixtures through a deliberately
+quadratic path and requires the gate to fail on it, so the fixtures are proven large enough to
+catch a regression. The gate does not see a constant-factor slowdown: a parser 10% slower
+everywhere passes. The base against head benchmark comparison is the instrument for that.
 
-Both linear guards take the minimum of several passes after a warm-up (noise only ever adds time),
-interleave the small and large passes so a change in load lands on both sides, and subtract the
-time spent in garbage-collection pauses. That last step matters: on hosted CI runners a pass over
-the large messages spent 14 to 37 times the collection time of a pass over the small ones for 4
-times the bytes, enough on its own to push an unchanged parser past the limit. A quadratic
-tokenizer still trips the guard, because its extra work is parser time.
-
-The guard does not assert a retained-heap ratio. A `heapUsed` change read without a forced
-collection measures garbage not yet collected, which varies with the runner's settings and would
-fail with no regression. The absolute memory numbers come from the benchmark, which forces a
-collection.
+That `parseStream` pulls its source lazily is held by a property test in `pnpm test`: across 4,000
+messages it never reads more than 2 ahead of what it has yielded. It is a count, so it does not
+depend on the runner's clock, its memory, or garbage collection timing.
 
 ## The cold import budget
 
