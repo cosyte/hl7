@@ -24,12 +24,12 @@ by Phase 2 / Phase 5 D-27/D-28 / Phase 6 D-31: no new fatal codes in v1.
 
 ## Fixtures
 
-| Filename                        | Fatal Code                  | Trigger                                                                                  |
-| ------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------- |
-| empty-input.hl7                 | EMPTY_INPUT                 | 0-byte file                                                                              |
-| no-msh-segment.hl7              | NO_MSH_SEGMENT              | File starts with `EVN` (no MSH anywhere)                                                 |
+| Filename                        | Fatal Code                  | Trigger                                                                                   |
+| ------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| empty-input.hl7                 | EMPTY_INPUT                 | 0-byte file                                                                               |
+| no-msh-segment.hl7              | NO_MSH_SEGMENT              | File starts with `EVN` (no MSH anywhere)                                                  |
 | msh-too-short.hl7               | MSH_TOO_SHORT               | `MSH\|^~` (6 bytes; `readDelimiters` requires ≥ 8 chars to read MSH-1 + 4 encoding chars) |
-| invalid-encoding-characters.hl7 | INVALID_ENCODING_CHARACTERS | MSH-2 has `^~\|S` after MSH-1: field separator `\|` reappears among the 4 encoding chars |
+| invalid-encoding-characters.hl7 | INVALID_ENCODING_CHARACTERS | MSH-2 has `^~\|S` after MSH-1: field separator `\|` reappears among the 4 encoding chars  |
 
 ## Co-trigger policy
 

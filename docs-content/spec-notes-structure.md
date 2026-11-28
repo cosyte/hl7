@@ -75,64 +75,64 @@ each recognized (message code, trigger event) pair.
 `msg.structure.missingSegments` lists the ones the message does not carry.
 `missingGroups` is the same list under its older name.
 
-| Message | Trigger events | Expected segments | Published structure |
-| --- | --- | --- | --- |
-| ACK | (message code alone) | `MSA`, `MSH` | `ACK` |
-| ADT | A01, A04, A08, A13 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A01` |
-| ADT | A02 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A02` |
-| ADT | A03 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A03` |
-| ADT | A05, A14, A28, A31 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A05` |
-| ADT | A06, A07 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A06` |
-| ADT | A09, A10, A11 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A09` |
-| ADT | A12 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A12` |
-| ADT | A15 | `EVN`, `MSH`, `PID`, `PRT`, `PV1` | `ADT_A15` |
-| ADT | A16 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A16` |
-| ADT | A17 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A17` |
-| ADT | A20 | `EVN`, `MSH`, `NPU` | `ADT_A20` |
-| ADT | A21, A22, A23, A25, A26, A27, A29, A32, A33 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A21` |
-| ADT | A24 | `EVN`, `MSH`, `PID` | `ADT_A24` |
-| ADT | A37 | `EVN`, `MSH`, `PID` | `ADT_A37` |
-| ADT | A38 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A38` |
-| ADT | A40, A41, A42 | `EVN`, `MRG`, `MSH`, `PID` | `ADT_A39` |
-| ADT | A43, A49 | `EVN`, `MRG`, `MSH`, `PID` | `ADT_A43` |
-| ADT | A44, A47 | `EVN`, `MRG`, `MSH`, `PID` | `ADT_A44` |
-| ADT | A45 | `EVN`, `MRG`, `MSH`, `PID`, `PV1` | `ADT_A45` |
-| ADT | A50, A51 | `EVN`, `MRG`, `MSH`, `PID`, `PV1` | `ADT_A50` |
-| ADT | A52, A53 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A52` |
-| ADT | A54, A55 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A54` |
-| ADT | A60 | `EVN`, `MSH`, `PID` | `ADT_A60` |
-| ADT | A61, A62 | `EVN`, `MSH`, `PID`, `PV1` | `ADT_A61` |
-| DFT | P03 | `EVN`, `FT1`, `MSH`, `PID` | `DFT_P03` |
-| DFT | P11 | `EVN`, `FT1`, `MSH`, `PID` | `DFT_P11` |
-| MDM | T01, T03, T05, T07, T09, T11 | `EVN`, `MSH`, `PID`, `PV1`, `TXA` | `MDM_T01` |
-| MDM | T02, T04, T06, T08, T10 | `EVN`, `MSH`, `OBX`, `PID`, `PV1`, `TXA` | `MDM_T02` |
-| OMG | O19 | `MSH`, `OBR`, `ORC` | `OMG_O19` |
-| OMI | O23 | `IPC`, `MSH`, `OBR`, `ORC` | `OMI_O23` |
-| OML | O21 | `MSH`, `ORC` | `OML_O21` |
-| OML | O33 | `MSH`, `ORC`, `SPM` | `OML_O33` |
-| OML | O35 | `MSH`, `ORC`, `SAC`, `SPM` | `OML_O35` |
-| OML | O39 | `MSH`, `ORC` | `OML_O39` |
-| OML | O59_A | `MSH`, `ORC` | `OML_O59` |
-| OMP | O09 | `MSH`, `ORC`, `RXO`, `RXR` | `OMP_O09` |
-| ORL | O22 | `MSA`, `MSH` | `ORL_O22` |
-| ORL | O34 | `MSA`, `MSH` | `ORL_O34` |
-| ORL | O36 | `MSA`, `MSH` | `ORL_O36` |
-| ORL | O40 | `MSA`, `MSH` | `ORL_O40` |
-| ORL | O53 | `MSA`, `MSH` | `ORL_O53` |
-| ORL | O54 | `MSA`, `MSH` | `ORL_O54` |
-| ORL | O55 | `MSA`, `MSH` | `ORL_O55` |
-| ORL | O56 | `MSA`, `MSH` | `ORL_O56` |
-| ORM | O01 | `ORC` | (retained transcription) |
-| ORU | R01, R40, R42, R43 | `MSH`, `OBR` | `ORU_R01` |
-| ORU | R30, R31, R32 | `MSH`, `OBR`, `OBX`, `ORC`, `PID` | `ORU_R30` |
-| OUL | R22 | `MSH`, `OBR`, `SPM` | `OUL_R22` |
-| OUL | R23 | `MSH`, `OBR`, `SAC`, `SPM` | `OUL_R23` |
-| OUL | R24 | `MSH`, `OBR` | `OUL_R24` |
-| RAS | O17 | `MSH`, `ORC`, `RXA`, `RXR` | `RAS_O17` |
-| RDE | O11, O25 | `MSH`, `ORC`, `RXE`, `RXR`, `TQ1` | `RDE_O11` |
-| RDE | O49 | `MSH`, `ORC`, `RXE`, `RXR`, `TQ1` | `RDE_O49` |
-| SIU | S12 to S24, S26, S27 | `MSH`, `RGS`, `SCH` | `SIU_S12` |
-| VXU | V04 | `MSH`, `PID` | `VXU_V04` |
+| Message | Trigger events                              | Expected segments                        | Published structure      |
+| ------- | ------------------------------------------- | ---------------------------------------- | ------------------------ |
+| ACK     | (message code alone)                        | `MSA`, `MSH`                             | `ACK`                    |
+| ADT     | A01, A04, A08, A13                          | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A01`                |
+| ADT     | A02                                         | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A02`                |
+| ADT     | A03                                         | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A03`                |
+| ADT     | A05, A14, A28, A31                          | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A05`                |
+| ADT     | A06, A07                                    | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A06`                |
+| ADT     | A09, A10, A11                               | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A09`                |
+| ADT     | A12                                         | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A12`                |
+| ADT     | A15                                         | `EVN`, `MSH`, `PID`, `PRT`, `PV1`        | `ADT_A15`                |
+| ADT     | A16                                         | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A16`                |
+| ADT     | A17                                         | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A17`                |
+| ADT     | A20                                         | `EVN`, `MSH`, `NPU`                      | `ADT_A20`                |
+| ADT     | A21, A22, A23, A25, A26, A27, A29, A32, A33 | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A21`                |
+| ADT     | A24                                         | `EVN`, `MSH`, `PID`                      | `ADT_A24`                |
+| ADT     | A37                                         | `EVN`, `MSH`, `PID`                      | `ADT_A37`                |
+| ADT     | A38                                         | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A38`                |
+| ADT     | A40, A41, A42                               | `EVN`, `MRG`, `MSH`, `PID`               | `ADT_A39`                |
+| ADT     | A43, A49                                    | `EVN`, `MRG`, `MSH`, `PID`               | `ADT_A43`                |
+| ADT     | A44, A47                                    | `EVN`, `MRG`, `MSH`, `PID`               | `ADT_A44`                |
+| ADT     | A45                                         | `EVN`, `MRG`, `MSH`, `PID`, `PV1`        | `ADT_A45`                |
+| ADT     | A50, A51                                    | `EVN`, `MRG`, `MSH`, `PID`, `PV1`        | `ADT_A50`                |
+| ADT     | A52, A53                                    | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A52`                |
+| ADT     | A54, A55                                    | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A54`                |
+| ADT     | A60                                         | `EVN`, `MSH`, `PID`                      | `ADT_A60`                |
+| ADT     | A61, A62                                    | `EVN`, `MSH`, `PID`, `PV1`               | `ADT_A61`                |
+| DFT     | P03                                         | `EVN`, `FT1`, `MSH`, `PID`               | `DFT_P03`                |
+| DFT     | P11                                         | `EVN`, `FT1`, `MSH`, `PID`               | `DFT_P11`                |
+| MDM     | T01, T03, T05, T07, T09, T11                | `EVN`, `MSH`, `PID`, `PV1`, `TXA`        | `MDM_T01`                |
+| MDM     | T02, T04, T06, T08, T10                     | `EVN`, `MSH`, `OBX`, `PID`, `PV1`, `TXA` | `MDM_T02`                |
+| OMG     | O19                                         | `MSH`, `OBR`, `ORC`                      | `OMG_O19`                |
+| OMI     | O23                                         | `IPC`, `MSH`, `OBR`, `ORC`               | `OMI_O23`                |
+| OML     | O21                                         | `MSH`, `ORC`                             | `OML_O21`                |
+| OML     | O33                                         | `MSH`, `ORC`, `SPM`                      | `OML_O33`                |
+| OML     | O35                                         | `MSH`, `ORC`, `SAC`, `SPM`               | `OML_O35`                |
+| OML     | O39                                         | `MSH`, `ORC`                             | `OML_O39`                |
+| OML     | O59_A                                       | `MSH`, `ORC`                             | `OML_O59`                |
+| OMP     | O09                                         | `MSH`, `ORC`, `RXO`, `RXR`               | `OMP_O09`                |
+| ORL     | O22                                         | `MSA`, `MSH`                             | `ORL_O22`                |
+| ORL     | O34                                         | `MSA`, `MSH`                             | `ORL_O34`                |
+| ORL     | O36                                         | `MSA`, `MSH`                             | `ORL_O36`                |
+| ORL     | O40                                         | `MSA`, `MSH`                             | `ORL_O40`                |
+| ORL     | O53                                         | `MSA`, `MSH`                             | `ORL_O53`                |
+| ORL     | O54                                         | `MSA`, `MSH`                             | `ORL_O54`                |
+| ORL     | O55                                         | `MSA`, `MSH`                             | `ORL_O55`                |
+| ORL     | O56                                         | `MSA`, `MSH`                             | `ORL_O56`                |
+| ORM     | O01                                         | `ORC`                                    | (retained transcription) |
+| ORU     | R01, R40, R42, R43                          | `MSH`, `OBR`                             | `ORU_R01`                |
+| ORU     | R30, R31, R32                               | `MSH`, `OBR`, `OBX`, `ORC`, `PID`        | `ORU_R30`                |
+| OUL     | R22                                         | `MSH`, `OBR`, `SPM`                      | `OUL_R22`                |
+| OUL     | R23                                         | `MSH`, `OBR`, `SAC`, `SPM`               | `OUL_R23`                |
+| OUL     | R24                                         | `MSH`, `OBR`                             | `OUL_R24`                |
+| RAS     | O17                                         | `MSH`, `ORC`, `RXA`, `RXR`               | `RAS_O17`                |
+| RDE     | O11, O25                                    | `MSH`, `ORC`, `RXE`, `RXR`, `TQ1`        | `RDE_O11`                |
+| RDE     | O49                                         | `MSH`, `ORC`, `RXE`, `RXR`, `TQ1`        | `RDE_O49`                |
+| SIU     | S12 to S24, S26, S27                        | `MSH`, `RGS`, `SCH`                      | `SIU_S12`                |
+| VXU     | V04                                         | `MSH`, `PID`                             | `VXU_V04`                |
 
 `MSH` appears throughout because the publication requires it. It can never
 produce this warning in practice: a message with no `MSH` fails earlier, with
@@ -147,11 +147,11 @@ publication allows?** You ask for it explicitly; nothing calls it for you.
 
 It reports three things, each under its own stable code:
 
-| Code | What it means |
-| --- | --- |
-| `STRUCTURE_SEGMENT_OUT_OF_ORDER` | The message's segment sequence stops being a beginning the published order allows, reading that order with every published bound honored. |
-| `STRUCTURE_SEGMENT_CARDINALITY` | The segment occurs fewer times than the published minimum along the path from the structure root, or more times than the published maximum. |
-| `STRUCTURE_SEGMENT_UNEXPECTED` | The published structure does not name this segment anywhere, a `Z` segment included. It carries `severity: "warning"` rather than `"error"`, because HL7 reserves `Z` segments for exactly this. |
+| Code                             | What it means                                                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `STRUCTURE_SEGMENT_OUT_OF_ORDER` | The message's segment sequence stops being a beginning the published order allows, reading that order with every published bound honored.                                                        |
+| `STRUCTURE_SEGMENT_CARDINALITY`  | The segment occurs fewer times than the published minimum along the path from the structure root, or more times than the published maximum.                                                      |
+| `STRUCTURE_SEGMENT_UNEXPECTED`   | The published structure does not name this segment anywhere, a `Z` segment included. It carries `severity: "warning"` rather than `"error"`, because HL7 reserves `Z` segments for exactly this. |
 
 A finding carries the code, a severity, a **PHI-free locus** (segment name,
 0-indexed occurrence, published structure id) and a human-readable message. No
@@ -272,17 +272,18 @@ conformant, and it is not a certificate anybody issued:
 is a different answer from "no findings". `reason` says which case it is, and
 `reasonMessage` says it in prose:
 
-| `reason` | When |
-| --- | --- |
-| `NO_MESSAGE_TYPE` | MSH-9.1 is absent or blank. |
-| `UNRECOGNIZED_MESSAGE_TYPE` | The registry models no published structure for this message type. |
-| `RETAINED_TRANSCRIPTION` | The type is recognized only through the one retained transcription (`ORM^O01`), which has no published order or maximum behind it. |
-| `EMPTY_EXPECTATION` | The published structure resolves to no ordered expectation at all. A structure that says nothing is not a structure that forbids everything. |
+| `reason`                    | When                                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NO_MESSAGE_TYPE`           | MSH-9.1 is absent or blank.                                                                                                                  |
+| `UNRECOGNIZED_MESSAGE_TYPE` | The registry models no published structure for this message type.                                                                            |
+| `RETAINED_TRANSCRIPTION`    | The type is recognized only through the one retained transcription (`ORM^O01`), which has no published order or maximum behind it.           |
+| `EMPTY_EXPECTATION`         | The published structure resolves to no ordered expectation at all. A structure that says nothing is not a structure that forbids everything. |
 
 ```ts runnable
 import { parseHL7, validateMessageStructure } from "@cosyte/hl7";
 
-const raw = "MSH|^~\\&|SEND|FAC|RECV|FAC|20260419101500||QRY^A19|EX00002|P|2.5.1\rQRD|20260419101500";
+const raw =
+  "MSH|^~\\&|SEND|FAC|RECV|FAC|20260419101500||QRY^A19|EX00002|P|2.5.1\rQRD|20260419101500";
 const result = validateMessageStructure(parseHL7(raw));
 
 result.validated; // => false
@@ -293,11 +294,11 @@ result.structureId; // => ""
 
 ### How it differs from the other two structural surfaces
 
-| | What it checks | Who wrote the rules | When it runs |
-| --- | --- | --- | --- |
-| `msg.structure` | Whether a segment the publication gives a minimum of one is **present at all** | HL7's publication | Every parse, and it is what emits `MISSING_EXPECTED_GROUP` |
-| `validateMessageStructure` | Segment **order**, **occurrence counts**, and **unnamed segments** against the published structure | HL7's publication | Only when you call it |
-| `validateAgainstProfile` | Usage, cardinality, length, value sets, and coding systems, down to the component | **You**, in a profile you author | Only when you call it |
+|                            | What it checks                                                                                     | Who wrote the rules              | When it runs                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
+| `msg.structure`            | Whether a segment the publication gives a minimum of one is **present at all**                     | HL7's publication                | Every parse, and it is what emits `MISSING_EXPECTED_GROUP` |
+| `validateMessageStructure` | Segment **order**, **occurrence counts**, and **unnamed segments** against the published structure | HL7's publication                | Only when you call it                                      |
+| `validateAgainstProfile`   | Usage, cardinality, length, value sets, and coding systems, down to the component                  | **You**, in a profile you author | Only when you call it                                      |
 
 The two opt-in checks are complementary rather than alternatives: the published
 structure knows nothing about your interface spec, and your interface spec
@@ -326,28 +327,28 @@ it did not see before. Read the "before you upgrade" section at the end.
 
 ### Expectations added to a pair that was already recognized
 
-| Pair | Segment | Published minimum | Adjudication |
-| --- | --- | --- | --- |
-| ADT^A01, A02, A03, A04, A05, A08, A11, A13 | `EVN` | 1 | Intended correction. The previous table excluded `EVN` deliberately, reasoning that "real senders omit it freely". That is a statement about senders, not about the standard, and it is exactly what stopped the library telling you an `ADT^A01` was missing a segment the standard marks required. All four published `ADT_A01` variants give `EVN` a minimum of one. |
-| every recognized pair | `MSH` | 1 | Intended correction. Required in every published structure. Unreachable in practice: an `MSH`-less message is a Tier-3 parse error before this check runs. |
-| ORU^R01 | `OBR` | 1 | Intended correction. `OBR` sits inside `ORDER_OBSERVATION`, which the publication gives a minimum of one inside `PATIENT_RESULT`, which it also gives a minimum of one. The previous table accepted `OBR` **or** `OBX`, so a report carrying only `OBX` was silent; it now warns. |
-| OMG^O19 | `OBR` | 1 | Intended correction. The previous table excluded `OBR` from every order message on the reasoning that it is optional in some of them. It is optional in `OML_O21`, `OML_O39`, and `OML_O59`, and required in `OMG_O19` and `OMI_O23`. Deriving per structure resolves what one hand-picked rule could not. |
-| OMI^O23 | `OBR`, `IPC` | 1 | Intended correction. Same reasoning as `OMG^O19`; `IPC` (imaging procedure control) is required in the published imaging order. |
-| OMP^O09 | `RXO`, `RXR` | 1 | Intended correction. The published pharmacy order requires the order and route segments. |
-| SIU^S12 through S24, S26 | `RGS` | 1 | Intended correction. The published scheduling structure requires at least one resource group. |
-| MDM^T02, T06 | `EVN`, `PV1`, `OBX` | 1 | Intended correction. All three sit at a minimum of one along the whole path from the root in all five published `MDM_T02` variants, which is the structure both trigger events reference: `EVN` and `PV1` directly at the top level, `OBX` inside a document content group that is itself required. `EVN` was absent from the old table for every message code, not just for ADT, on the same reasoning that "real senders omit it freely"; a document notification is no more exempt from the published minimum than an admit is. Note that this repo's own document fixtures carry `EVN` but no `PV1`, and so now warn on `PV1`: a true positive against the publication, and the clearest single illustration of the volume change. |
-| DFT^P03 | `EVN` | 1 | Intended correction. |
-| ACK | `MSH` | 1 | Intended correction. |
+| Pair                                       | Segment             | Published minimum | Adjudication                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------ | ------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ADT^A01, A02, A03, A04, A05, A08, A11, A13 | `EVN`               | 1                 | Intended correction. The previous table excluded `EVN` deliberately, reasoning that "real senders omit it freely". That is a statement about senders, not about the standard, and it is exactly what stopped the library telling you an `ADT^A01` was missing a segment the standard marks required. All four published `ADT_A01` variants give `EVN` a minimum of one.                                                                                                                                                                                                                                                                                                                                                                |
+| every recognized pair                      | `MSH`               | 1                 | Intended correction. Required in every published structure. Unreachable in practice: an `MSH`-less message is a Tier-3 parse error before this check runs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ORU^R01                                    | `OBR`               | 1                 | Intended correction. `OBR` sits inside `ORDER_OBSERVATION`, which the publication gives a minimum of one inside `PATIENT_RESULT`, which it also gives a minimum of one. The previous table accepted `OBR` **or** `OBX`, so a report carrying only `OBX` was silent; it now warns.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| OMG^O19                                    | `OBR`               | 1                 | Intended correction. The previous table excluded `OBR` from every order message on the reasoning that it is optional in some of them. It is optional in `OML_O21`, `OML_O39`, and `OML_O59`, and required in `OMG_O19` and `OMI_O23`. Deriving per structure resolves what one hand-picked rule could not.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| OMI^O23                                    | `OBR`, `IPC`        | 1                 | Intended correction. Same reasoning as `OMG^O19`; `IPC` (imaging procedure control) is required in the published imaging order.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| OMP^O09                                    | `RXO`, `RXR`        | 1                 | Intended correction. The published pharmacy order requires the order and route segments.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| SIU^S12 through S24, S26                   | `RGS`               | 1                 | Intended correction. The published scheduling structure requires at least one resource group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| MDM^T02, T06                               | `EVN`, `PV1`, `OBX` | 1                 | Intended correction. All three sit at a minimum of one along the whole path from the root in all five published `MDM_T02` variants, which is the structure both trigger events reference: `EVN` and `PV1` directly at the top level, `OBX` inside a document content group that is itself required. `EVN` was absent from the old table for every message code, not just for ADT, on the same reasoning that "real senders omit it freely"; a document notification is no more exempt from the published minimum than an admit is. Note that this repo's own document fixtures carry `EVN` but no `PV1`, and so now warn on `PV1`: a true positive against the publication, and the clearest single illustration of the volume change. |
+| DFT^P03                                    | `EVN`               | 1                 | Intended correction.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ACK                                        | `MSH`               | 1                 | Intended correction.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### Expectations removed or narrowed
 
-| Pair | Segment | Published minimum | Adjudication |
-| --- | --- | --- | --- |
-| ORU^R01 | `OBX` | 0 | Intended correction. Every `OBX` in the published `ORU_R01` sits inside a group with a minimum of zero, so a conformant report can carry none. It used to be accepted as a substitute for `OBR`; it is now neither expected nor a substitute. |
-| ORU^R01 | `NTE` | 0 (family disagreement) | Intended correction. Variants `ORU_R01-C` and `ORU_R01-D` give the order-observation `NTE` a minimum of one; `ORU_R01-A` and `ORU_R01-B` give it zero. Under the family rule the segment is not expected. |
-| ADT^A20 | `PID`, `PV1` | 0 | Intended correction. A bed-status update carries no patient: the published `ADT_A20` requires `NPU` and neither `PID` nor `PV1`. The previous table applied one ADT shape to all eight of its trigger events, which is the failure mode that motivated deriving per structure. |
-| ADT^A24, A37, A60 | `PV1` | 0 | Intended correction. These link, unlink, and adverse-reaction events carry no visit in the publication. |
-| SIU, VXU, ORU^R01 | `PID` | 0 | Unchanged, and re-derived rather than assumed. The previous table excluded `PID` from these on a documented judgment; the publication agrees. |
+| Pair              | Segment      | Published minimum       | Adjudication                                                                                                                                                                                                                                                                   |
+| ----------------- | ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ORU^R01           | `OBX`        | 0                       | Intended correction. Every `OBX` in the published `ORU_R01` sits inside a group with a minimum of zero, so a conformant report can carry none. It used to be accepted as a substitute for `OBR`; it is now neither expected nor a substitute.                                  |
+| ORU^R01           | `NTE`        | 0 (family disagreement) | Intended correction. Variants `ORU_R01-C` and `ORU_R01-D` give the order-observation `NTE` a minimum of one; `ORU_R01-A` and `ORU_R01-B` give it zero. Under the family rule the segment is not expected.                                                                      |
+| ADT^A20           | `PID`, `PV1` | 0                       | Intended correction. A bed-status update carries no patient: the published `ADT_A20` requires `NPU` and neither `PID` nor `PV1`. The previous table applied one ADT shape to all eight of its trigger events, which is the failure mode that motivated deriving per structure. |
+| ADT^A24, A37, A60 | `PV1`        | 0                       | Intended correction. These link, unlink, and adverse-reaction events carry no visit in the publication.                                                                                                                                                                        |
+| SIU, VXU, ORU^R01 | `PID`        | 0                       | Unchanged, and re-derived rather than assumed. The previous table excluded `PID` from these on a documented judgment; the publication agrees.                                                                                                                                  |
 
 ### Trigger events that became recognized
 
@@ -355,14 +356,14 @@ Nothing lost recognition. The registry recognized 32 explicit (message code,
 trigger event) pairs plus `ACK` on the message code alone; it now recognizes 94
 plus `ACK` on the message code alone.
 
-| Message | Newly recognized trigger events |
-| --- | --- |
-| ADT | A06, A07, A09, A10, A12, A14, A15, A16, A17, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29, A31, A32, A33, A37, A38, A40, A41, A42, A43, A44, A45, A47, A49, A50, A51, A52, A53, A54, A55, A60, A61, A62 |
-| ORU | R30, R31, R32, R40, R42, R43 |
-| OML | O33, O35, O39, O59_A |
-| MDM | T01, T03, T04, T05, T07, T08, T09, T10, T11 |
-| DFT | P11 |
-| SIU | S27 |
+| Message | Newly recognized trigger events                                                                                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ADT     | A06, A07, A09, A10, A12, A14, A15, A16, A17, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29, A31, A32, A33, A37, A38, A40, A41, A42, A43, A44, A45, A47, A49, A50, A51, A52, A53, A54, A55, A60, A61, A62 |
+| ORU     | R30, R31, R32, R40, R42, R43                                                                                                                                                                                |
+| OML     | O33, O35, O39, O59_A                                                                                                                                                                                        |
+| MDM     | T01, T03, T04, T05, T07, T08, T09, T10, T11                                                                                                                                                                 |
+| DFT     | P11                                                                                                                                                                                                         |
+| SIU     | S27                                                                                                                                                                                                         |
 
 ### Message codes added later: ORL, OUL, RAS and RDE
 
@@ -383,14 +384,14 @@ rde?.structureIds.join(","); // => "RDE_O11-A,RDE_O11-B"
 rde?.requiredSegments.join(","); // => "MSH,ORC,RXE,RXR,TQ1"
 ```
 
-| Pair | Expected beyond `MSH` | Why, read off the publication |
-| --- | --- | --- |
-| ORL^O22, O34, O36, O40, O53 to O56 | `MSA` | Everything after `MSA` is optional at the root: the patient and order content sits inside a `RESPONSE` group the publication gives a minimum of zero, so an acknowledgment carrying only `MSH` and `MSA` is conformant. That holds for the "patient segments required" structures too: `PID` is required inside the optional response, not at the root. |
-| OUL^R22 | `SPM`, `OBR` | The `SPECIMEN` group carries a minimum of one at the root, and so does the `ORDER` group inside it. |
-| OUL^R23 | `SPM`, `SAC`, `OBR` | As R22, with a `CONTAINER` group between the specimen and the order, also at a minimum of one. |
-| OUL^R24 | `OBR` | The `ORDER` group is required; the specimen group inside it is not. |
-| RAS^O17 | `ORC`, `RXA`, `RXR` | The `ORDER` group and its `ADMINISTRATION` group are required, and each administration requires `RXA` and `RXR`. The patient group, and the `PD1` inside it, are optional. |
-| RDE^O11, O25, O49 | `ORC`, `RXE`, `TQ1`, `RXR` | Each order requires its encoded segment, at least one encoded timing (`TQ1`) and at least one route (`RXR`). Both published `RDE_O11` variants agree on all four. |
+| Pair                               | Expected beyond `MSH`      | Why, read off the publication                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ORL^O22, O34, O36, O40, O53 to O56 | `MSA`                      | Everything after `MSA` is optional at the root: the patient and order content sits inside a `RESPONSE` group the publication gives a minimum of zero, so an acknowledgment carrying only `MSH` and `MSA` is conformant. That holds for the "patient segments required" structures too: `PID` is required inside the optional response, not at the root. |
+| OUL^R22                            | `SPM`, `OBR`               | The `SPECIMEN` group carries a minimum of one at the root, and so does the `ORDER` group inside it.                                                                                                                                                                                                                                                     |
+| OUL^R23                            | `SPM`, `SAC`, `OBR`        | As R22, with a `CONTAINER` group between the specimen and the order, also at a minimum of one.                                                                                                                                                                                                                                                          |
+| OUL^R24                            | `OBR`                      | The `ORDER` group is required; the specimen group inside it is not.                                                                                                                                                                                                                                                                                     |
+| RAS^O17                            | `ORC`, `RXA`, `RXR`        | The `ORDER` group and its `ADMINISTRATION` group are required, and each administration requires `RXA` and `RXR`. The patient group, and the `PD1` inside it, are optional.                                                                                                                                                                              |
+| RDE^O11, O25, O49                  | `ORC`, `RXE`, `TQ1`, `RXR` | Each order requires its encoded segment, at least one encoded timing (`TQ1`) and at least one route (`RXR`). Both published `RDE_O11` variants agree on all four.                                                                                                                                                                                       |
 
 **This is a behaviour change for these four codes.** A message of one of these
 types used to be `recognized: false` and silent; it is now checked, so one that

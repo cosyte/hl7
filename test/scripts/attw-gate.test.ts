@@ -51,8 +51,29 @@ const OFFLINE = ["--no-definitely-typed"];
 /** The shared body's pass line and refusal prefix. */
 const PASS = "✓ attw gate";
 const REFUSAL = "✗ attw gate";
-/** Three dot-separated numbers: no range, tag, path, protocol or workspace specifier. */
-const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
+/**
+ * A caret range on a release line: `^` and three dot-separated numbers, no tag, path, protocol or
+ * workspace specifier. Our toolchain packages take a caret range, so a fix to the shared gate
+ * arrives with a lockfile refresh and no manifest edit.
+ */
+const CARET_RANGE = /^\^(\d+)\.(\d+)\.(\d+)$/u;
+
+/** Whether `version` (three dot-separated numbers) satisfies the caret `range`. */
+function satisfiesCaret(version: string, range: string): boolean {
+  const floor = CARET_RANGE.exec(range);
+  const got = /^(\d+)\.(\d+)\.(\d+)$/u.exec(version);
+  if (floor === null || got === null) return false;
+  const [fMajor, fMinor, fPatch] = [floor[1], floor[2], floor[3]].map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const [gMajor, gMinor, gPatch] = [got[1], got[2], got[3]].map(Number) as [number, number, number];
+  if (gMajor !== fMajor) return false;
+  // Below 1.0 a caret range holds its minor; from 1.0 it holds its major.
+  if (fMajor === 0) return gMinor === fMinor && gPatch >= fPatch;
+  return gMinor > fMinor || (gMinor === fMinor && gPatch >= fPatch);
+}
 // Each gate run shells out to `attw --pack` (a real `npm pack`), then `npm pack --dry-run`, and,
 // when the manifest sets `publishConfig`, a real `pnpm pack`. Two runs in one case comfortably
 // exceed this suite's 10s default.
@@ -260,9 +281,9 @@ describe("AC-2: the gate is the published bin, and no copy lives here", () => {
         join(REPO_ROOT, "node_modules", "@cosyte", "script-utils", "package.json"),
       );
       expect(stringAt(published, "name")).toBe("@cosyte/script-utils");
-      expect(stringAt(published, "version")).toBe(
-        stringAt(manifest, "devDependencies", "@cosyte/script-utils"),
-      );
+      const range = stringAt(manifest, "devDependencies", "@cosyte/script-utils") ?? "";
+      const version = stringAt(published, "version") ?? "";
+      expect(satisfiesCaret(version, range), `${version} is not in ${range}`).toBe(true);
       expect(
         stringAt(published, "bin", GATE_SCRIPT),
         "no cosyte-attw bin is published",
@@ -442,7 +463,7 @@ describe("AC-8 and AC-9: the argument allow-list", () => {
 });
 
 describe("AC-10: every manifest with an attw script runs the shared gate", () => {
-  it("AC-10: the census is derived, and each member runs cosyte-attw at the root's exact pin", () => {
+  it("AC-10: the census is derived, and each member runs cosyte-attw at the root's range", () => {
     const census = manifestsUnder().filter(
       (rel) => stringAt(readJson(join(REPO_ROOT, rel)), "scripts", "attw") !== undefined,
     );
@@ -456,7 +477,9 @@ describe("AC-10: every manifest with an attw script runs the shared gate", () =>
       "devDependencies",
       "@cosyte/script-utils",
     );
-    expect(rootPin, "the root does not pin @cosyte/script-utils exactly").toMatch(EXACT_VERSION);
+    expect(rootPin, "the root does not take a caret range on @cosyte/script-utils").toMatch(
+      CARET_RANGE,
+    );
 
     for (const rel of census) {
       const pkg = readJson(join(REPO_ROOT, rel));

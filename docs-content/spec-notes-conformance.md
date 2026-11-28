@@ -69,15 +69,15 @@ A rule's usage is one of the seven simple codes below, or a **declared
 conditional** written `C(t/f)` whose two outcomes are each a simple code (HL7
 Conformance Methodology: Message Profiles; IHE ITI TF Vol.2 Appendix C):
 
-| Code     | Meaning                   | Engine behavior                                                            |
-| -------- | ------------------------- | -------------------------------------------------------------------------- |
-| `R`      | Required                  | absent ⇒ `PROFILE_REQUIRED_ABSENT`                                          |
-| `RE`     | Required, may be Empty    | absence is **never** a violation                                            |
-| `C`      | Conditional               | with a `condition`: true ⇒ `R`, false ⇒ `X`. Without one: presence **not evaluated** |
-| `CE`     | Conditional, may be Empty | with a `condition`: true ⇒ `RE`, false ⇒ `X`. Without one: presence **not evaluated** |
-| `O`      | Optional                  | no presence constraint                                                      |
-| `X`      | Not permitted             | present ⇒ `PROFILE_NOT_PERMITTED`                                           |
-| `B`      | Backward Compatible       | presence **not evaluated**; a `condition` is not allowed on it              |
+| Code     | Meaning                   | Engine behavior                                                                                   |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `R`      | Required                  | absent ⇒ `PROFILE_REQUIRED_ABSENT`                                                                |
+| `RE`     | Required, may be Empty    | absence is **never** a violation                                                                  |
+| `C`      | Conditional               | with a `condition`: true ⇒ `R`, false ⇒ `X`. Without one: presence **not evaluated**              |
+| `CE`     | Conditional, may be Empty | with a `condition`: true ⇒ `RE`, false ⇒ `X`. Without one: presence **not evaluated**             |
+| `O`      | Optional                  | no presence constraint                                                                            |
+| `X`      | Not permitted             | present ⇒ `PROFILE_NOT_PERMITTED`                                                                 |
+| `B`      | Backward Compatible       | presence **not evaluated**; a `condition` is not allowed on it                                    |
 | `C(t/f)` | Declared conditional      | takes the outcome its own `condition` decides, or the one a **caller** resolves; `C` when neither |
 
 The outcomes for a bare `C` and `CE` are the ones IHE ITI TF Vol.2 Appendix C
@@ -96,12 +96,12 @@ A segment or field rule may declare both, and the methodology fixes the
 relationship between them. Three constraints, checked when the profile is
 **defined**:
 
-| The rule declares | Its cardinality must                                         |
-| ----------------- | ------------------------------------------------------------ |
-| `R`               | have a `min` of 1 or more, if it declares one at all          |
-| anything but `R`  | have a `min` of 0, if it declares one at all                  |
+| The rule declares | Its cardinality must                                           |
+| ----------------- | -------------------------------------------------------------- |
+| `R`               | have a `min` of 1 or more, if it declares one at all           |
+| anything but `R`  | have a `min` of 0, if it declares one at all                   |
 | `RE`              | be free to carry a `min` above 0: the one documented exception |
-| `X`               | have a `max` of 0, or declare no `max`                        |
+| `X`               | have a `max` of 0, or declare no `max`                         |
 
 The `RE` exception is there so you can say "not always present, but at least
 three occurrences when it is": that is `RE` with `[3..5]`, which reads as an
@@ -178,22 +178,22 @@ A **location** is a structural coordinate that narrows from the outside in:
 may not be skipped, so a `component` needs a `field` and a `subcomponent` needs a
 `component`.
 
-| Statement                              | Asks                                                                |
-| -------------------------------------- | ------------------------------------------------------------------- |
-| `{ location, presence: "is valued" }`     | does the message carry any content at or below that location?       |
-| `{ location, presence: "is not valued" }` | the complement of the above                                         |
+| Statement                                 | Asks                                                                             |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `{ location, presence: "is valued" }`     | does the message carry any content at or below that location?                    |
+| `{ location, presence: "is not valued" }` | the complement of the above                                                      |
 | `{ location, verb, values }`              | does the content at that location stand in `verb`'s relation to one of `values`? |
-| `{ connector, left, right }`              | `AND` both, `OR` at least one, `XOR` exactly one                    |
+| `{ connector, left, right }`              | `AND` both, `OR` at least one, `XOR` exactly one                                 |
 
 The verbs are the published closed set. Each negative is the exact complement of
 its positive twin **for one value**; how the pair behaves where the location
 carries more than one is the section below this table, and it is not
 complementary:
 
-| Verb                            | True when the value                                        |
-| ------------------------------- | ---------------------------------------------------------- |
-| `is` / `is not`                 | equals (does not equal) a listed value, whole and case-sensitive |
-| `contains` / `does not contain` | carries (does not carry) a listed value as a substring     |
+| Verb                            | True when the value                                                  |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `is` / `is not`                 | equals (does not equal) a listed value, whole and case-sensitive     |
+| `contains` / `does not contain` | carries (does not carry) a listed value as a substring               |
 | `matches` / `does not match`    | matches (does not match) a listed value read as a regular expression |
 
 `PREDICATE_VERBS` and `PREDICATE_CONNECTORS` export both vocabularies as frozen,
@@ -275,7 +275,12 @@ result depends on an undecidable operand: `AND` is false as soon as one side is
 false, `OR` is true as soon as one side is true, and `XOR` always needs both.
 
 ```ts runnable
-import { parseHL7, validateAgainstProfile, FINDING_CODES, type ConformanceProfile } from "@cosyte/hl7";
+import {
+  parseHL7,
+  validateAgainstProfile,
+  FINDING_CODES,
+  type ConformanceProfile,
+} from "@cosyte/hl7";
 
 const raw = [
   "MSH|^~\\&|EPIC|MAIN|LIS|REF|20260419101500||ADT^A01|MSG00003|P|2.5",
@@ -369,9 +374,7 @@ const msg = parseHL7(raw);
 
 // YOU decide the condition holds for this message. PID-8 is absent, so the
 // true outcome (`R`) fires:
-const held = validateAgainstProfile(msg, profile, [
-  { segment: "PID", field: 8, outcome: true },
-]);
+const held = validateAgainstProfile(msg, profile, [{ segment: "PID", field: 8, outcome: true }]);
 held.findings[0]?.code; // => "PROFILE_REQUIRED_ABSENT"
 
 // Resolve it false and the false outcome (`X`) applies instead; PID-8 is
@@ -439,11 +442,11 @@ determined, while for standard-level and constrainable-level profiles not all
 aspects can be. So "zero findings" from a constrainable profile is consistent
 with parts of the message never having been assessed at all.
 
-| Level               | The methodology's definition                                                                   | What this engine does with it                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `standard`          | the base definitions and constraints as-is; considerable openness still exists                 | echoes it; imposes no level-derived constraint on any element     |
-| `constrainable`     | further constrains a parent, but not all element attributes are fully constrained               | echoes it; imposes no level-derived constraint on any element     |
-| `implementable`     | defines all elements such that all optionality and openness have been removed                  | echoes it **only if the claim checks out**, else `PROFILE_MALFORMED` |
+| Level           | The methodology's definition                                                      | What this engine does with it                                        |
+| --------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `standard`      | the base definitions and constraints as-is; considerable openness still exists    | echoes it; imposes no level-derived constraint on any element        |
+| `constrainable` | further constrains a parent, but not all element attributes are fully constrained | echoes it; imposes no level-derived constraint on any element        |
+| `implementable` | defines all elements such that all optionality and openness have been removed     | echoes it **only if the claim checks out**, else `PROFILE_MALFORMED` |
 
 `PROFILE_LEVELS` exports them as a frozen listing, ordered from the least
 constrained to the most. Unlike `USAGE_CODES` this listing **is** the
@@ -534,7 +537,9 @@ import {
 // code." The value set is still yours; the binding says where it must come from.
 const profile: ConformanceProfile = {
   name: "loinc-results",
-  segments: [{ segment: "OBX", fields: [{ field: 3, valueSet: ["WBC", "RBC"], codingSystem: "LN" }] }],
+  segments: [
+    { segment: "OBX", fields: [{ field: 3, valueSet: ["WBC", "RBC"], codingSystem: "LN" }] },
+  ],
 };
 
 const head = "MSH|^~\\&|LAB|MAIN|EHR|REF|20260419101500||ORU^R01|MSG00004|P|2.5";

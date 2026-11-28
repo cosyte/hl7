@@ -12,16 +12,16 @@ API, so you can use one directly (`parseHL7(raw, profiles.epic)`) or extend it
 (`defineProfile({ name: "mine", extends: profiles.epic })`). [Use and write vendor
 profiles](./profiles.md) shows both.
 
-| Profile               | Sender                                     | Date formats it adds                        | Z-segments it declares                 |
-| --------------------- | ------------------------------------------ | ------------------------------------------- | -------------------------------------- |
-| `profiles.epic`       | Epic Bridges Interconnect                  | `MM/DD/YYYY HH:mm:ss`, `MM/DD/YYYY`         | `ZDP`, `ZRS`                           |
-| `profiles.cerner`     | Cerner Millennium                          | `YYYY-MM-DD[T]HH:mm:ss`, `YYYY-MM-DD`       | `ZDS`, `ZCO`                           |
-| `profiles.meditech`   | MEDITECH MAGIC, 6.x and Expanse            | `YYYYMMDDHHmm`                              | `ZF1`, `ZF2`                           |
-| `profiles.athena`     | athenahealth                               | `MM/DD/YYYY`                                | `ZCA`                                  |
-| `profiles.genericLab` | a reference laboratory                     | `YYYYMMDD HHmm`, `YYYY-MM-DD`               | `ZLB`, `ZNT`                           |
-| `profiles.visage`     | Visage 7 imaging (PACS)                    | none                                        | `ZDS`                                  |
-| `profiles.philips`    | Philips Vue PACS (IS Link)                 | none                                        | `ZDS`, `ZLK`, `ZAO`, `ZEB`, `ZAP`, `ZAV` |
-| `profiles.va`         | VA VistA Radiology and Nuclear Medicine    | none                                        | `ZDS`                                  |
+| Profile               | Sender                                  | Date formats it adds                  | Z-segments it declares                   |
+| --------------------- | --------------------------------------- | ------------------------------------- | ---------------------------------------- |
+| `profiles.epic`       | Epic Bridges Interconnect               | `MM/DD/YYYY HH:mm:ss`, `MM/DD/YYYY`   | `ZDP`, `ZRS`                             |
+| `profiles.cerner`     | Cerner Millennium                       | `YYYY-MM-DD[T]HH:mm:ss`, `YYYY-MM-DD` | `ZDS`, `ZCO`                             |
+| `profiles.meditech`   | MEDITECH MAGIC, 6.x and Expanse         | `YYYYMMDDHHmm`                        | `ZF1`, `ZF2`                             |
+| `profiles.athena`     | athenahealth                            | `MM/DD/YYYY`                          | `ZCA`                                    |
+| `profiles.genericLab` | a reference laboratory                  | `YYYYMMDD HHmm`, `YYYY-MM-DD`         | `ZLB`, `ZNT`                             |
+| `profiles.visage`     | Visage 7 imaging (PACS)                 | none                                  | `ZDS`                                    |
+| `profiles.philips`    | Philips Vue PACS (IS Link)              | none                                  | `ZDS`, `ZLK`, `ZAO`, `ZEB`, `ZAP`, `ZAV` |
+| `profiles.va`         | VA VistA Radiology and Nuclear Medicine | none                                  | `ZDS`                                    |
 
 ```ts runnable
 import { profiles } from "@cosyte/hl7";
@@ -58,25 +58,25 @@ interface specification before you rely on it, and extend it where your feed dif
 
 Each name reads with `seg.get(name)` once the profile is applied.
 
-| Profile      | Segment | Field names (position)                                                                                        |
-| ------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `epic`       | `ZDP`   | `departmentCode` (3), `departmentName` (4)                                                                    |
-| `epic`       | `ZRS`   | `resultStatus` (1), `statusDateTime` (2)                                                                      |
-| `cerner`     | `ZDS`   | `summaryText` (3)                                                                                             |
-| `cerner`     | `ZCO`   | `commentText` (3), `continuationFlag` (5)                                                                     |
-| `meditech`   | `ZF1`   | `providerEncounter` (1), `misServiceGroup` (2), `serviceGroupCopay` (3), `visitCopay` (4), `copayMinimum` (5), `copayMaximum` (6) |
+| Profile      | Segment | Field names (position)                                                                                                                                                                                           |
+| ------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `epic`       | `ZDP`   | `departmentCode` (3), `departmentName` (4)                                                                                                                                                                       |
+| `epic`       | `ZRS`   | `resultStatus` (1), `statusDateTime` (2)                                                                                                                                                                         |
+| `cerner`     | `ZDS`   | `summaryText` (3)                                                                                                                                                                                                |
+| `cerner`     | `ZCO`   | `commentText` (3), `continuationFlag` (5)                                                                                                                                                                        |
+| `meditech`   | `ZF1`   | `providerEncounter` (1), `misServiceGroup` (2), `serviceGroupCopay` (3), `visitCopay` (4), `copayMinimum` (5), `copayMaximum` (6)                                                                                |
 | `meditech`   | `ZF2`   | `setId` (1), `providerEncounter` (2), `encounterDate` (3), `encounterProcedure` (4), `encounterProcedureQuantity` (5), `encounterProcedureCharge` (6), `prvProcedureAmountPaid` (7), `prvProcedureAmountDue` (8) |
-| `athena`     | `ZCA`   | `careTeamRole` (3), `providerId` (5), `providerName` (6)                                                      |
-| `genericLab` | `ZLB`   | `specimenOverride` (3), `methodOverride` (5)                                                                  |
-| `genericLab` | `ZNT`   | `noteText` (3)                                                                                                |
-| `visage`     | `ZDS`   | `studyInstanceUid` (1)                                                                                        |
-| `va`         | `ZDS`   | `studyInstanceUid` (1)                                                                                        |
-| `philips`    | `ZDS`   | `studyInstanceUid` (1)                                                                                        |
-| `philips`    | `ZLK`   | `externalWorkitemId` (1), `orderLinkId` (2)                                                                   |
-| `philips`    | `ZEB`   | `encryptedPatientInfo` (1)                                                                                    |
-| `philips`    | `ZAV`   | `visitAdditionalDetails` (1)                                                                                  |
-| `philips`    | `ZAO`   | 31 fields, from `orderAdditionalDetails` (1) to `acquisitionStatus` (32): modality, body part, transfer and acquisition status, technician and radiologist |
-| `philips`    | `ZAP`   | 13 fields, from `patientAdditionalDetails` (1) to `patientCustomDate3` (14)                                   |
+| `athena`     | `ZCA`   | `careTeamRole` (3), `providerId` (5), `providerName` (6)                                                                                                                                                         |
+| `genericLab` | `ZLB`   | `specimenOverride` (3), `methodOverride` (5)                                                                                                                                                                     |
+| `genericLab` | `ZNT`   | `noteText` (3)                                                                                                                                                                                                   |
+| `visage`     | `ZDS`   | `studyInstanceUid` (1)                                                                                                                                                                                           |
+| `va`         | `ZDS`   | `studyInstanceUid` (1)                                                                                                                                                                                           |
+| `philips`    | `ZDS`   | `studyInstanceUid` (1)                                                                                                                                                                                           |
+| `philips`    | `ZLK`   | `externalWorkitemId` (1), `orderLinkId` (2)                                                                                                                                                                      |
+| `philips`    | `ZEB`   | `encryptedPatientInfo` (1)                                                                                                                                                                                       |
+| `philips`    | `ZAV`   | `visitAdditionalDetails` (1)                                                                                                                                                                                     |
+| `philips`    | `ZAO`   | 31 fields, from `orderAdditionalDetails` (1) to `acquisitionStatus` (32): modality, body part, transfer and acquisition status, technician and radiologist                                                       |
+| `philips`    | `ZAP`   | 13 fields, from `patientAdditionalDetails` (1) to `patientCustomDate3` (14)                                                                                                                                      |
 
 `ZDS` in the three imaging profiles carries the DICOM Study Instance UID, which ties an HL7 order to
 its imaging study. In `cerner`, `ZDS` is a different segment that happens to share the name: a

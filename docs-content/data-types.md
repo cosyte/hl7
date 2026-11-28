@@ -59,10 +59,10 @@ enforce the rule. `extraComponents` starts at component 23. `parseCne`, `asCne`,
 
 ### DR: Date/Time Range
 
-| #   | Property             | Notes                                       |
-| --- | -------------------- | ------------------------------------------- |
+| #   | Property             | Notes                                            |
+| --- | -------------------- | ------------------------------------------------ |
 | 1   | `rangeStartDateTime` | raw datetime text: a TS at v2.5, a DTM from v2.6 |
-| 2   | `rangeEndDateTime`   | raw datetime text                           |
+| 2   | `rangeEndDateTime`   | raw datetime text                                |
 
 At v2.5 each endpoint is a TS whose second part, the deprecated degree of precision, is a
 subcomponent; it is not read. `parseDr`, `asDr`, `encodeDr`.
@@ -78,14 +78,14 @@ subcomponent; it is not read. `parseDr`, `asDr`, `encodeDr`.
 
 ### CP: Composite Price
 
-| #   | Property     | Notes                                                       |
-| --- | ------------ | ----------------------------------------------------------- |
-| 1   | `price`      | nested MO                                                   |
-| 2   | `priceType`  | HL7 Table 0205                                              |
-| 3   | `fromValue`  | as written                                                  |
-| 4   | `toValue`    | as written                                                  |
+| #   | Property     | Notes                                                              |
+| --- | ------------ | ------------------------------------------------------------------ |
+| 1   | `price`      | nested MO                                                          |
+| 2   | `priceType`  | HL7 Table 0205                                                     |
+| 3   | `fromValue`  | as written                                                         |
+| 4   | `toValue`    | as written                                                         |
 | 5   | `rangeUnits` | nested coded element: a CE at v2.5, a CWE from v2.6, read as a CWE |
-| 6   | `rangeType`  | HL7 Table 0298                                              |
+| 6   | `rangeType`  | HL7 Table 0298                                                     |
 
 Used by FT1-11, FT1-12 and PRC-5. `parseCp`, `asCp`, `encodeCp`.
 
@@ -129,10 +129,10 @@ Used by MSH-11. `msg.meta.processingId` still reads MSH-11.1 alone. `parsePt`, `
 
 ### FC: Financial Class
 
-| #   | Property             | Notes                                                                 |
-| --- | -------------------- | --------------------------------------------------------------------- |
+| #   | Property             | Notes                                                                        |
+| --- | -------------------- | ---------------------------------------------------------------------------- |
 | 1   | `financialClassCode` | an IS up to v2.6, a CWE from v2.7; read as a nested coded element either way |
-| 2   | `effectiveDate`      | raw datetime text                                                     |
+| 2   | `effectiveDate`      | raw datetime text                                                            |
 
 A v2.5 code arrives as `financialClassCode.identifier`; a v2.7 one keeps its text and coding system
 too. Used by PV1-20. `parseFc`, `asFc`, `encodeFc`.

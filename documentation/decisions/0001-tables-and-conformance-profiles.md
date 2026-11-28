@@ -1,4 +1,4 @@
-# Decision 0001: HL7 tables and conformance-profile XML
+# 0001: HL7 tables and conformance-profile XML
 
 - **Status:** Question 1 accepted on 2026-11-12: the tables ship on `@cosyte/hl7/tables`, built
   from HL7 Terminology 7.5.0. The Decision section below records the maintainers' decision. Question 2

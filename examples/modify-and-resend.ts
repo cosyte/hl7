@@ -33,6 +33,4 @@ const reparsed = parseHL7(reserialized);
 console.log("Re-serialized HL7 segments:", reparsed.allSegments().length);
 console.log("Location after round trip:", reparsed.get("PV1.3.1"));
 console.log("Warnings after round trip:", reparsed.warnings.length);
-console.log(
-  "-> parse -> setField -> toString() produced spec-clean HL7 (Postel's Law)",
-);
+console.log("-> parse -> setField -> toString() produced spec-clean HL7 (Postel's Law)");

@@ -8,29 +8,8 @@ structural corruption) and serializes spec-clean HL7, with builders, validation 
 
 ## Gate
 
-Required checks: `ci / verify` on Node 22 and 24 (26 runs too), `ci / actionlint`,
-`no-emdash / tracked-files` and `no-internal-refs / public-surface`. From the repo root, in this
-order, with pnpm 10 (the `packageManager` pin) first on PATH: pnpm 12 refuses the frozen install,
-and tests spawn a bare `pnpm`.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm lint
-pnpm format:check
-pnpm phi-scan
-pnpm test
-pnpm test:coverage && pnpm quality:check --base origin/main
-pnpm test:perf && pnpm build
-pnpm attw
-pnpm examples
-pnpm check:docs
-pnpm check:no-emdash
-pnpm check:no-internal-refs
-pnpm check:documents && pnpm check:docs-content && pnpm check:docs-reference && pnpm check:process
-cd examples/profile-starter-kit && pnpm install --no-frozen-lockfile \
-  && pnpm typecheck && pnpm lint && pnpm test && pnpm build
-```
+The gate is under "The gate" in `AGENTS.md`, in CI's order. Run all of it before you push. The
+required checks are in the ruleset on `main`: `gh api repos/cosyte/hl7/rules/branches/main`.
 
 ## Hazard
 

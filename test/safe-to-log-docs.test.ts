@@ -422,7 +422,7 @@ describe("a shown value holding the synthetic data's identifying values", () => 
     }
     expect(findIdentifying("[1988, 7, 50]", ids, dob)).toEqual([]);
     expect(findIdentifying('["SEGMENT_CASE"]', ids, dob)).toEqual([]);
-    expect(shown.some(([where]) => where === "read-dates-and-times.md:163")).toBe(true);
+    expect(shown.some(([where]) => where === "read-dates-and-times.md:162")).toBe(true);
     expect(SHOWN_SEGMENT.test('"PID|||TESTID01^^^TESTLAB^MR||Test^Patient"')).toBe(true);
     expect(SHOWN_SEGMENT.test('"<PID><PID.3>TESTID01</PID.3></PID>"')).toBe(true);
     expect(SHOWN_SEGMENT.test('"ADT^A01^ADT_A01"')).toBe(false);
