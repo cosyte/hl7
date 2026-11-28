@@ -950,9 +950,24 @@ describe("enumeration and empty-scan refusals", () => {
     if (process.getuid?.() === 0) return; // root reads a 000 file; the case cannot be staged
     const docs = newTree();
     const victim = join(docs, "spec-notes-nte.md");
-    chmodSync(victim, 0o000);
-    const r = run(docs);
-    chmodSync(victim, 0o644);
+    // A file this process may not read. Mode 000 does that on Linux and macOS. Windows ignores the
+    // mode bits, so there an access-control entry denies reading to everyone (SID S-1-1-0), and it
+    // is removed again so the scratch tree can be deleted.
+    const win = process.platform === "win32";
+    const deny = (on: boolean): void => {
+      const args = on ? [victim, "/deny", "*S-1-1-0:(R)"] : [victim, "/remove:d", "*S-1-1-0"];
+      const res = spawnSync("icacls", args, { encoding: "utf8", shell: false });
+      expect(res.status, res.stderr).toBe(0);
+    };
+    if (win) deny(true);
+    else chmodSync(victim, 0o000);
+    let r: ReturnType<typeof run>;
+    try {
+      r = run(docs);
+    } finally {
+      if (win) deny(false);
+      else chmodSync(victim, 0o644);
+    }
     expect(r.code).not.toBe(0);
     expect(r.output).toContain("spec-notes-nte.md");
     expect(r.output).toContain("could not be read");
