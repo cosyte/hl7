@@ -9,8 +9,8 @@ description: "Parse an HL7 v2 message and read patient, order and observation fi
 
 Parse a real HL7 v2 message and pull fields out in a few lines. `@cosyte/hl7` is **lenient by
 default** (Postel's Law): vendor-quirky input parses into an immutable message plus a list of
-tolerance **warnings**, rather than throwing. The serializer, by contrast, is conservative.
-`msg.toString()` always emits spec-clean HL7.
+tolerance **warnings**, rather than throwing. The serializer, by contrast, adds nothing:
+`msg.toString()` writes back what the parse read, each field with the escape bytes it arrived with.
 
 ## Parse a message
 
@@ -58,8 +58,8 @@ msg.get("PID.5.1"); // => "Doe" /* synthetic */
 
 ## Warnings carry stable codes
 
-Each tolerance warning carries a stable code you can branch on. The 21 warning codes are a public,
-versioned contract: they are not renamed without a breaking release.
+Each tolerance warning carries a stable code you can branch on. The warning codes in `WARNING_CODES` are a
+public, versioned contract: they are not renamed without a breaking release.
 
 ```ts runnable
 import { parseHL7 } from "@cosyte/hl7";

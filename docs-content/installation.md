@@ -12,7 +12,7 @@ builds with per-condition type declarations, so it works from either module syst
 configuration.
 
 > **Status:** the 0.1 line, published on npm and public. The `npm install` command below is live. The
-> exported functions, the message and helper surfaces, and the 20 stable warning codes are the
+> exported functions, the message and helper surfaces, and the stable warning codes in `WARNING_CODES` are the
 > surface we keep stable. Below 1.0 a breaking change can ship in a patch release, and the
 > changelog says how to migrate, so pin the exact version rather than a caret range. For the current published version, ask the registry
 > (`npm view @cosyte/hl7 version`) rather than this page.

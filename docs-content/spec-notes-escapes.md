@@ -9,7 +9,7 @@ description: "How the parser decodes HL7 v2 escape sequences on read while seria
 
 HL7 v2 reserves the delimiter characters plus a small escape grammar (HL7 v2
 Chapter 2 **§2.7**). `@cosyte/hl7` follows Postel's Law: it **decodes** escapes on
-parse so field values read naturally, and it **re-emits spec-clean HL7** on
+parse so field values read naturally, and it **re-emits what it read** on
 serialize. The guarantee this note pins is that serialize is **byte-verbatim**
 for parsed content: a parsed field re-emits the sender's _exact_ escape bytes,
 not a canonicalized equivalent.
