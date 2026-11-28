@@ -20,7 +20,7 @@
  */
 
 import { findMessageStructureDefinition } from "../parser/message-structure.js";
-import type { PublishedStructureSchema } from "../parser/structure-types.js";
+import { type PublishedStructureSchema } from "../parser/structure-types.js";
 import { findPublishedStructureSchema } from "./schemas.js";
 import {
   STRUCTURE_NOT_VALIDATED_REASONS,
@@ -30,7 +30,7 @@ import {
 } from "./types.js";
 import { findingsForSchema, type ObservedSegment } from "./walk.js";
 
-import type { Hl7Message } from "../model/message.js";
+import { type Hl7Message } from "../model/message.js";
 
 /** Why validation did not run, in the words the result carries. */
 const NOT_VALIDATED_MESSAGES: Readonly<Record<StructureNotValidatedReason, string>> = {

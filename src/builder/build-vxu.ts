@@ -25,13 +25,13 @@
 
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import type { RawField, RawSegment } from "../parser/types.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { NM } from "../model/types/nm.js";
-import type { TS } from "../model/types/ts.js";
+import { type RawField, type RawSegment } from "../parser/types.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type NM } from "../model/types/nm.js";
+import { type TS } from "../model/types/ts.js";
 
-import type { AdtPatient } from "./build-adt.js";
-import type { OruObservation } from "./build-oru.js";
+import { type AdtPatient } from "./build-adt.js";
+import { type OruObservation } from "./build-oru.js";
 import { encodeComposite } from "./encode-composite.js";
 import { obxSegment, pidSegment } from "./segment-bodies.js";
 import {
@@ -229,7 +229,7 @@ function rxrSegment(r: VxuRoute): RawSegment {
  *
  * @param init - the MSH envelope + typed PID/RXA content. `patient` and a
  *   non-empty `immunizations` list are required.
- * @throws TypeError when `init` is not an object, when `patient` is absent, or
+ * @throws {TypeError} When `init` is not an object, when `patient` is absent, or
  *   when `immunizations` is absent or empty.
  *
  * @example

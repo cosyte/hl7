@@ -26,9 +26,9 @@
  */
 
 import { denseRepetitions } from "../model/dense-raw.js";
-import type { Hl7Message } from "../model/message.js";
-import type { EncodingCharacters } from "../parser/types.js";
-import type { Hl7ParseWarning } from "../parser/warnings.js";
+import { type Hl7Message } from "../model/message.js";
+import { type EncodingCharacters } from "../parser/types.js";
+import { type Hl7ParseWarning } from "../parser/warnings.js";
 
 /**
  * Snapshot-stable JSON projection of an `Hl7Message`. Every field

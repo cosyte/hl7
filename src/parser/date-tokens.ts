@@ -13,7 +13,7 @@
  * Zero runtime deps: string scanning and hand-rolled matchers only.
  */
 
-import type { DtmParts, DtmPrecision } from "./dates.js";
+import { type DtmParts, type DtmPrecision } from "./dates.js";
 
 /**
  * Declaration order of the vocabulary. The published list and the matcher's

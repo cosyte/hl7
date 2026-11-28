@@ -24,10 +24,10 @@
 
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import type { RawField, RawSegment } from "../parser/types.js";
+import { type RawField, type RawSegment } from "../parser/types.js";
 
-import type { AdtPatient } from "./build-adt.js";
-import type { OruObservation, OruOrder } from "./build-oru.js";
+import { type AdtPatient } from "./build-adt.js";
+import { type OruObservation, type OruOrder } from "./build-oru.js";
 import { encodeComposite } from "./encode-composite.js";
 import { obxSegment, pidSegment } from "./segment-bodies.js";
 import {
@@ -171,7 +171,7 @@ function obrSegment(order: OrmOrder): RawSegment {
  *
  * @param init - the MSH envelope + typed PID/ORC/OBR content. `patient` and a
  *   non-empty `orders` list are required.
- * @throws TypeError when `init` is not an object, when `patient` is absent, or
+ * @throws {TypeError} When `init` is not an object, when `patient` is absent, or
  *   when `orders` is absent or empty.
  *
  * @example

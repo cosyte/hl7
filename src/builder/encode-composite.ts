@@ -26,31 +26,31 @@
  * Zero runtime deps: pure functions over the raw positional tree.
  */
 
-import type { RawComponent, RawField, RawRepetition } from "../parser/types.js";
+import { type RawComponent, type RawField, type RawRepetition } from "../parser/types.js";
 
 import { CODED_ELEMENT_KEYS } from "../model/types/_coded.js";
-import type { CE } from "../model/types/ce.js";
-import type { CNE } from "../model/types/cne.js";
-import type { CP } from "../model/types/cp.js";
-import type { CQ } from "../model/types/cq.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { CX } from "../model/types/cx.js";
-import type { DR } from "../model/types/dr.js";
-import type { EI } from "../model/types/ei.js";
-import type { EIP } from "../model/types/eip.js";
-import type { FC } from "../model/types/fc.js";
-import type { HD } from "../model/types/hd.js";
-import type { MO } from "../model/types/mo.js";
-import type { MSG } from "../model/types/msg.js";
-import type { NM } from "../model/types/nm.js";
-import type { PL } from "../model/types/pl.js";
-import type { PT } from "../model/types/pt.js";
-import type { TS } from "../model/types/ts.js";
-import type { VID } from "../model/types/vid.js";
-import type { XAD } from "../model/types/xad.js";
-import type { XCN } from "../model/types/xcn.js";
-import type { XPN } from "../model/types/xpn.js";
-import type { XTN } from "../model/types/xtn.js";
+import { type CE } from "../model/types/ce.js";
+import { type CNE } from "../model/types/cne.js";
+import { type CP } from "../model/types/cp.js";
+import { type CQ } from "../model/types/cq.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type CX } from "../model/types/cx.js";
+import { type DR } from "../model/types/dr.js";
+import { type EI } from "../model/types/ei.js";
+import { type EIP } from "../model/types/eip.js";
+import { type FC } from "../model/types/fc.js";
+import { type HD } from "../model/types/hd.js";
+import { type MO } from "../model/types/mo.js";
+import { type MSG } from "../model/types/msg.js";
+import { type NM } from "../model/types/nm.js";
+import { type PL } from "../model/types/pl.js";
+import { type PT } from "../model/types/pt.js";
+import { type TS } from "../model/types/ts.js";
+import { type VID } from "../model/types/vid.js";
+import { type XAD } from "../model/types/xad.js";
+import { type XCN } from "../model/types/xcn.js";
+import { type XPN } from "../model/types/xpn.js";
+import { type XTN } from "../model/types/xtn.js";
 
 /**
  * The 22 typed composite kinds this module can encode. Mirrors the read-side

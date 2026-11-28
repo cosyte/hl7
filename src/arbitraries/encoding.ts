@@ -1,6 +1,6 @@
-import type { EncodingCharacters } from "@cosyte/hl7";
+import { type EncodingCharacters } from "@cosyte/hl7";
 import fc from "fast-check";
-import type { Arbitrary } from "fast-check";
+import { type Arbitrary } from "fast-check";
 
 /**
  * The standard delimiters, `|^~\&`, with `#` as the v2.7 truncation character.

@@ -12,7 +12,7 @@
 // Forward reference to the warning shape owned by `./warnings.ts`. Declared
 // with `import type` so it contributes zero runtime cost and `./warnings.ts`
 // remains the single source of truth for `Hl7ParseWarning`.
-import type { Hl7ParseWarning } from "./warnings.js";
+import { type Hl7ParseWarning } from "./warnings.js";
 
 /**
  * Positional context attached to every warning and fatal error.
@@ -43,9 +43,10 @@ export interface Hl7Position {
 }
 
 /**
- * Callback invoked inline each time the parser emits a Tier-2 warning.
- * Always fires BEFORE the warning is appended to `Hl7Message.warnings` so
- * consumers observe warnings in the same order the parser discovered them.
+ * Callback invoked inline each time the parser emits a Tier-2 warning. It fires
+ * once per warning, after the warning is recorded for `Hl7Message.warnings`, in
+ * the order the parser found them. A profile's `onWarning` runs before this one,
+ * and a handler that throws cannot fail the parse.
  *
  * @example
  * ```ts

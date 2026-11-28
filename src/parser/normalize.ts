@@ -19,8 +19,12 @@ import { Buffer } from "node:buffer";
 
 import { decodeWindows1252, resolveCharset } from "./charset.js";
 import { Hl7ParseError } from "./errors.js";
-import { WARNING_CODES, unknownCharset, unsupportedCharset } from "./warnings.js";
-import type { Hl7ParseWarning } from "./warnings.js";
+import {
+  WARNING_CODES,
+  unknownCharset,
+  unsupportedCharset,
+  type Hl7ParseWarning,
+} from "./warnings.js";
 
 /**
  * Position attached to every charset warning: MSH (segment 0), field 18. The
@@ -87,10 +91,11 @@ type EmitFn = (warning: Hl7ParseWarning) => void;
  *
  * @example
  * ```ts
- * import { normalize } from "@cosyte/hl7";
  * const clean = normalize("MSH|^~\\&|APP\r\nPID|1\nEVN|A");
  * // clean === "MSH|^~\\&|APP\rPID|1\rEVN|A"
  * ```
+ *
+ * @internal
  */
 export function normalize(input: string): string {
   return input.replace(/\r\n/g, "\r").replace(/\n/g, "\r");
@@ -139,13 +144,14 @@ export function normalize(input: string): string {
  *
  * @example
  * ```ts
- * import { normalizeBuffer } from "@cosyte/hl7";
  * const text = normalizeBuffer(
  *   Buffer.from("MSH|^~\\&|APP\rPID|1", "utf-8"),
  *   "UTF-8",
  *   (w) => console.warn(w.code),
  * );
  * ```
+ *
+ * @internal
  */
 export function normalizeBuffer(
   input: Buffer,

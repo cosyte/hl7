@@ -20,13 +20,13 @@
  */
 
 import { GENERATED_SOURCE, GENERATED_TABLES, GENERATED_VERSIONS } from "./generated/v2-tables.js";
-import type {
-  V2CodeLookup,
-  V2Table,
-  V2TableCodesOptions,
-  V2TableEntry,
-  V2TableId,
-  V2TableSource,
+import {
+  type V2CodeLookup,
+  type V2Table,
+  type V2TableCodesOptions,
+  type V2TableEntry,
+  type V2TableId,
+  type V2TableSource,
 } from "./types.js";
 
 export type {

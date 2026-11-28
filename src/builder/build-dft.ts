@@ -27,12 +27,12 @@
 
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import type { RawField, RawSegment } from "../parser/types.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { NM } from "../model/types/nm.js";
-import type { TS } from "../model/types/ts.js";
+import { type RawField, type RawSegment } from "../parser/types.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type NM } from "../model/types/nm.js";
+import { type TS } from "../model/types/ts.js";
 
-import type { AdtEvent, AdtPatient, AdtVisit } from "./build-adt.js";
+import { type AdtEvent, type AdtPatient, type AdtVisit } from "./build-adt.js";
 import { encodeComposite } from "./encode-composite.js";
 import { evnSegment, pidSegment, pv1Segment } from "./segment-bodies.js";
 import {
@@ -202,7 +202,7 @@ function ft1Segment(charge: DftCharge): RawSegment {
  * @param event - the DFT trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed PID/FT1 content. `patient` and a
  *   non-empty `charges` list are required.
- * @throws TypeError when `event` is empty, when `init` is not an object, when
+ * @throws {TypeError} When `event` is empty, when `init` is not an object, when
  *   `patient` is absent, or when `charges` is absent or empty.
  *
  * @example

@@ -8,10 +8,15 @@
  * nesting. An OMITTED usage is not a usage at all: the grammar does not apply
  * to it, nothing refuses it, and it keeps its meaning of Optional.
  *
- * @internal (`usageOutcomes` is re-exported from the package root)
+ * `usageOutcomes` is re-exported from the package root.
  */
 
-import type { FieldRule, SegmentRule, SimpleUsageCode, UsageOutcomes } from "./types.js";
+import {
+  type FieldRule,
+  type SegmentRule,
+  type SimpleUsageCode,
+  type UsageOutcomes,
+} from "./types.js";
 
 /**
  * The seven simple usage codes, in the order the exported vocabulary listing

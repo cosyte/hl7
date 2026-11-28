@@ -34,12 +34,12 @@
  * parent-document chain, or interpret confidentiality. See KNOWN-LIMITATIONS.md.
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
 
 import { groupNotes } from "./notes.js";
 import { buildObservation } from "./observations.js";
-import type { ClinicalDocument, Observation } from "./types.js";
+import { type ClinicalDocument, type Observation } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {

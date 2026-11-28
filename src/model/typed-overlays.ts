@@ -29,10 +29,10 @@
 
 import { compareCodeUnits } from "../parser/code-order.js";
 import { MESSAGE_STRUCTURE_DEFINITIONS } from "../parser/message-structure.js";
-import type { Meta } from "../helpers/types.js";
+import { type Meta } from "../helpers/types.js";
 
-import type { Hl7Message } from "./message.js";
-import type { Segment } from "./segment.js";
+import { type Hl7Message } from "./message.js";
+import { type Segment } from "./segment.js";
 
 /**
  * Every published overlay key, mapped to the segment names the pair's published

@@ -15,7 +15,7 @@
 
 import { FATAL_CODES, Hl7ParseError } from "./errors.js";
 import { snippet } from "./segments.js";
-import type { EncodingCharacters } from "./types.js";
+import { type EncodingCharacters } from "./types.js";
 
 /**
  * The HL7 default 5-tuple of encoding characters used when a message does
@@ -56,12 +56,13 @@ export const DEFAULT_ENCODING_CHARACTERS: EncodingCharacters = {
  *
  * @example
  * ```ts
- * import { readDelimiters } from "@cosyte/hl7";
  * const v25 = readDelimiters("MSH|^~\\&|APP|FAC|...");
  * v25.truncation;    // undefined
  * const v27 = readDelimiters("MSH|^~\\&#|APP|FAC|...");
  * v27.truncation;    // "#"
  * ```
+ *
+ * @internal
  */
 export function readDelimiters(firstSegment: string): EncodingCharacters {
   const fatalPosition = { segmentIndex: 0 };

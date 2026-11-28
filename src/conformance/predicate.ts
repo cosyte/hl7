@@ -66,19 +66,20 @@
  * @internal
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { RawRepetition } from "../parser/types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type RawRepetition } from "../parser/types.js";
 
-import type { ProfileDefect } from "./profile-shape.js";
-import type {
-  ComparisonPredicate,
-  ConditionPredicate,
-  ConnectedPredicate,
-  FindingLocus,
-  PredicateLocation,
-  PresencePredicate,
+import { type ProfileDefect } from "./profile-shape.js";
+import {
+  PREDICATE_CONNECTORS,
+  PREDICATE_VERBS,
+  type ComparisonPredicate,
+  type ConditionPredicate,
+  type ConnectedPredicate,
+  type FindingLocus,
+  type PredicateLocation,
+  type PresencePredicate,
 } from "./types.js";
-import { PREDICATE_CONNECTORS, PREDICATE_VERBS } from "./types.js";
 import { showNumber } from "./shown-number.js";
 import { describeValueType, isRecord } from "./usage.js";
 

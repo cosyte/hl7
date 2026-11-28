@@ -11,8 +11,6 @@
  * warnings and errors included. `readSegments()` runs the same steps `parseHL7` runs on a whole
  * message (decode, framing, line endings, delimiters, the scanner, the build, the segment-name
  * and structure checks) one segment at a time, with the scanner every parse uses.
- *
- * @internal
  */
 
 import { Buffer } from "node:buffer";
@@ -33,26 +31,27 @@ import {
   resolveEffectiveProfile,
 } from "./index.js";
 import { canonicalSegmentName } from "./known-segments.js";
-import { chunkDecoder, normalize } from "./normalize.js";
-import type { ChunkDecoder } from "./normalize.js";
+import { chunkDecoder, normalize, type ChunkDecoder } from "./normalize.js";
 import { Scanner } from "./scan.js";
 import { markAltered } from "./segment-source.js";
 import { buildScannedSegment } from "./tokenize.js";
-import type {
-  EncodingCharacters,
-  Hl7Position,
-  ParseOptions,
-  Profile,
-  RawField,
-  RawSegment,
+import {
+  type EncodingCharacters,
+  type Hl7Position,
+  type ParseOptions,
+  type Profile,
+  type RawField,
+  type RawSegment,
 } from "./types.js";
-import { mllpFramingStripped, unterminatedStreamMessage } from "./warnings.js";
-import type { Hl7ParseWarning } from "./warnings.js";
+import {
+  mllpFramingStripped,
+  unterminatedStreamMessage,
+  type Hl7ParseWarning,
+} from "./warnings.js";
 
-import type { Hl7Message } from "../model/message.js";
-import { segmentFieldMap } from "../model/message.js";
+import { segmentFieldMap, type Hl7Message } from "../model/message.js";
 import { Segment } from "../model/segment.js";
-import type { ProfiledMessage } from "../profiles/typed-fields.js";
+import { type ProfiledMessage } from "../profiles/typed-fields.js";
 
 /**
  * What `readMessages()` and `readSegments()` read: the whole input as one string or one

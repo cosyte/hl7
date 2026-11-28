@@ -50,14 +50,14 @@
 import { escapeFidelityRaw, unescape } from "./escapes.js";
 import { KNOWN_SEGMENTS } from "./known-segments.js";
 import { HOLDS_ESCAPE, PLAIN_FIELD_LIMIT, Scanner, splitOn } from "./scan.js";
-import type { Hl7ParseWarning } from "./warnings.js";
-import type {
-  EncodingCharacters,
-  Hl7Position,
-  RawComponent,
-  RawField,
-  RawRepetition,
-  RawSegment,
+import { type Hl7ParseWarning } from "./warnings.js";
+import {
+  type EncodingCharacters,
+  type Hl7Position,
+  type RawComponent,
+  type RawField,
+  type RawRepetition,
+  type RawSegment,
 } from "./types.js";
 
 /** No repetitions, frozen: shared by the two field nodes below. */
@@ -99,7 +99,7 @@ function singleValueField(value: string): RawField {
  *
  * @example
  * ```ts
- * import { tokenize, DEFAULT_ENCODING_CHARACTERS } from "@cosyte/hl7";
+ * import { DEFAULT_ENCODING_CHARACTERS } from "@cosyte/hl7";
  * const tree = tokenize(
  *   ["MSH|^~\\&|APP", "PID|1||Doe^Jane"],
  *   DEFAULT_ENCODING_CHARACTERS,
@@ -109,6 +109,8 @@ function singleValueField(value: string): RawField {
  * // tree[1].name === "PID"
  * // tree[1].fields[3].repetitions[0].components[0].subcomponents[0] === "Doe"
  * ```
+ *
+ * @internal
  */
 export function tokenize(
   segments: readonly string[],

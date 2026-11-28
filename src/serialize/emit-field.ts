@@ -30,12 +30,12 @@
  */
 
 import { reescape } from "../parser/escapes.js";
-import type {
-  EncodingCharacters,
-  RawComponent,
-  RawField,
-  RawRepetition,
-  RawSegment,
+import {
+  type EncodingCharacters,
+  type RawComponent,
+  type RawField,
+  type RawRepetition,
+  type RawSegment,
 } from "../parser/types.js";
 
 /**

@@ -1,7 +1,6 @@
-import { parseHL7 } from "@cosyte/hl7";
-import type { EncodingCharacters, Hl7Message } from "@cosyte/hl7";
+import { parseHL7, type EncodingCharacters, type Hl7Message } from "@cosyte/hl7";
 import fc from "fast-check";
-import type { Arbitrary } from "fast-check";
+import { type Arbitrary } from "fast-check";
 
 import { encodingCharacters, escapeSequence } from "./encoding.js";
 import {

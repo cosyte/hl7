@@ -15,8 +15,8 @@
  * @internal
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { RawSegment } from "../parser/types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type RawSegment } from "../parser/types.js";
 import { emitField } from "./emit-field.js";
 
 /**
