@@ -333,7 +333,7 @@ describe("AC-12 the exit and stream discipline", () => {
     expect(run.stdout).toBe("");
     expect(run.stderr).toContain(RULE_NAMES.identifier);
     expect(run.stderr).toContain("README.md");
-    expect(run.stderr).toContain("belong in the changeset");
+    expect(run.stderr).toContain("Translate at the boundary");
   });
 
   it("AC-12 never prints the confirmation line on a run that found something", () => {
@@ -431,7 +431,7 @@ describe("AC-9 the named refusals and the named acceptances", () => {
     expect(run.stdout).toMatch(OK_LINE);
   });
 
-  it("AC-9(f) accepts an internal identifier inside a // comment in src, which is internal by the rule itself", () => {
+  it("AC-9(f) refuses an internal identifier inside a // or /* */ comment in src, since every run reads comments", () => {
     const run = verdict({
       "src/index.ts": [
         "/**",
@@ -445,8 +445,11 @@ describe("AC-9 the named refusals and the named acceptances", () => {
         "",
       ].join("\n"),
     });
-    expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(OK_LINE);
+    expect(run.status).toBe(1);
+    expect(run.stdout).toBe("");
+    expect(run.stderr).toContain("src/index.ts:5");
+    expect(run.stderr).toContain("src/index.ts:6");
+    expect(run.stderr).toContain("/ comment");
   });
 });
 
