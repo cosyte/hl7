@@ -84,7 +84,7 @@ export interface SerializedMessage {
  * @internal
  */
 export function emitJson(msg: Hl7Message): SerializedMessage {
-  // Raw-tree mirror (D-17). Build fresh plain objects so the output is
+  // Raw-tree mirror. Build fresh plain objects so the output is
   // decoupled from the parser's internal arrays. `subcomponents.slice()`
   // clones the inner string array; primitives are cloned for free.
   const segments = msg.rawSegments.map((seg) => ({
@@ -121,7 +121,7 @@ export function emitJson(msg: Hl7Message): SerializedMessage {
   };
 
   if (msg.profile !== undefined) {
-    // D-20 structural contract: EXACTLY `{name, lineage}`. The upstream
+    // Structural contract: EXACTLY `{name, lineage}`. The upstream
     // parser constructor (src/parser/index.ts) already strips any extra
     // `Profile`-descriptor fields (onWarning, customSegments, dateFormats,
     // description) before assigning to `Hl7Message.profile`. `lineage` is
@@ -134,8 +134,8 @@ export function emitJson(msg: Hl7Message): SerializedMessage {
     };
   }
 
-  // W5: boundary-freeze at the top level only. Inner arrays remain mutable
-  // at runtime by design (D-30: deep-freeze rejected as hot-path cost with
+  // Boundary-freeze at the top level only. Inner arrays remain mutable
+  // at runtime by design (a deep freeze was rejected as a hot-path cost with
   // no observable benefit over the TS readonly type contract).
   return Object.freeze(out) as SerializedMessage;
 }

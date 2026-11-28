@@ -313,7 +313,7 @@ function buildRepetition(raw: string, enc: EncodingCharacters, hasEscape: boolea
  */
 function buildComponent(raw: string, enc: EncodingCharacters): RawComponent {
   const subcomponents = splitOn(raw, enc.subcomponent);
-  // Escape-fidelity overlay (HL7-ESC): the original wire bytes for any
+  // Escape-fidelity overlay: the original wire bytes for any
   // subcomponent whose decoded form does not re-escape back to those exact
   // bytes (recognize-and-preserve escapes like `\H\`; hex escapes like
   // `\X41\`). Stays `undefined`-per-entry for the common case, and the whole

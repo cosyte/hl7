@@ -1,6 +1,6 @@
 /**
  * Public entry point for the `@cosyte/hl7` parser: composes every
- * parser stage built across Plans 01 to 05 (normalize, strip MLLP, split
+ * parser stage (normalize, strip MLLP, split
  * segments, read delimiters, tokenize) and routes every Tier-2 warning
  * through a single `emitWarning` chokepoint. The four Tier-3 fatal codes
  * (`EMPTY_INPUT`, `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
@@ -110,7 +110,7 @@ export function discriminateOptionsOrProfile(
   // cannot appear on a Profile) to decide whether the caller intended
   // options with a rogue `name` field (e.g. `{ name: "x", strict: true }`)
   // vs a real Profile. Uses hasOwnProperty.call against prototype
-  // pollution per T-02-06-01.
+  // pollution.
   const hasOptionsOnlyKey = OPTIONS_ONLY_KEYS.some((k) =>
     Object.prototype.hasOwnProperty.call(arg, k),
   );
@@ -162,10 +162,10 @@ export function makeEmitter(
       throw new Hl7ParseError(w.code, w.message, w.position, buildSnippet(text, w.position));
     }
     warnings.push(w);
-    // D-22: profile.onWarning fires BEFORE options.onWarning. Each call is
+    // profile.onWarning fires BEFORE options.onWarning. Each call is
     // wrapped in its own try/catch so a throw in one handler cannot prevent
     // the other from receiving the warning, and cannot bubble out of the
-    // parser (consistent with the D-12 silent-swallow contract for the
+    // parser (consistent with the silent-swallow contract for the
     // profile-chain composer). Symmetric treatment of options.onWarning
     // keeps the contract uniform: a noisy caller handler is as contained
     // as a noisy profile handler.
@@ -173,14 +173,14 @@ export function makeEmitter(
       try {
         effectiveProfile.onWarning(w);
       } catch {
-        /* D-22 silent swallow */
+        /* Silent swallow */
       }
     }
     if (options.onWarning !== undefined) {
       try {
         options.onWarning(w);
       } catch {
-        /* D-22 symmetric silent swallow */
+        /* Symmetric silent swallow */
       }
     }
   };
@@ -499,7 +499,7 @@ export function mergeDateFormats(
   options: ParseOptions,
   effectiveProfile: Profile | undefined,
 ): readonly string[] | undefined {
-  // D-21: options.dateFormats precede profile.dateFormats in the try-order.
+  // options.dateFormats precede profile.dateFormats in the try-order.
   const optionFormats = options.dateFormats ?? [];
   const profileFormats = effectiveProfile?.dateFormats ?? [];
   const mergedFormats: string[] = [];
@@ -618,7 +618,7 @@ function parseInput(
     text = resolveBufferCharset(raw, options, bufferEmit, latin1);
   }
 
-  // Step 2: EMPTY_INPUT fatal check at the top of the pipeline (D-03).
+  // Step 2: EMPTY_INPUT fatal check at the top of the pipeline.
   if (text.length === 0) {
     throw new Hl7ParseError(FATAL_CODES.EMPTY_INPUT, "Input is empty.", { segmentIndex: 0 }, "");
   }
@@ -649,12 +649,11 @@ function parseInput(
   // Step 6: Normalize line endings to `\r` (Tier-1 silent).
   const inputForPipeline = normalize(text);
 
-  // Step 6.5 (Plan 04 extends): Resolve effectiveProfile BEFORE makeEmitter
-  // so the D-22 onWarning chain is wired from the VERY FIRST emission
-  // (Buffer-decode warnings in Step 7 replay included). Plan 04 extends
-  // Plan 03's single-line assignment into a 3-branch discrimination per
-  // D-19 "explicit wins; null opts out; undefined falls back to default":
-  //   - options.profile === null → explicit opt-out for this call (D-19).
+  // Step 6.5: Resolve effectiveProfile BEFORE makeEmitter so the
+  // onWarning chain is wired from the VERY FIRST emission (Buffer-decode
+  // warnings in Step 7 replay included). Three branches: an explicit
+  // profile wins, null opts out, and undefined falls back to the default:
+  //   - options.profile === null → explicit opt-out for this call.
   //     Registered default is IGNORED; msg.profile === undefined.
   //   - options.profile !== undefined → explicit Profile wins over any
   //     registered default.
@@ -666,7 +665,7 @@ function parseInput(
   const effectiveProfile = resolveEffectiveProfile(options);
 
   // Step 7: All Tier-3 fatals are past. Build the real emitter (now
-  // profile-aware per D-22) and forward any warnings captured during the
+  // profile-aware) and forward any warnings captured during the
   // Buffer decode. Buffer-decode warnings route through BOTH profile and
   // options handlers: full fidelity from the first warning onwards.
   const emit = makeEmitter(warnings, options, inputForPipeline, effectiveProfile);
@@ -674,7 +673,7 @@ function parseInput(
 
   // Step 8: MLLP framing warning (Tier-2): fired AFTER the fatal checks
   // so `EMPTY_INPUT` always takes precedence over
-  // `MLLP_FRAMING_STRIPPED` (D-03 ordering).
+  // `MLLP_FRAMING_STRIPPED`.
   if ((options.stripMllpFraming ?? true) === true) {
     emitIfFramed(mllpResult, emit, { segmentIndex: 0 });
   }
@@ -763,14 +762,14 @@ function parseInput(
   }
 
   // Step 11.5: Emit UNKNOWN_SEGMENT for any non-standard segment name that is not declared in
-  // the active profile (D-31), and SEGMENT_CASE for any name that is not already the canonical
+  // the active profile, and SEGMENT_CASE for any name that is not already the canonical
   // ASCII-uppercase spelling; `emitSegmentNameWarning` says why the two never both fire. O(N).
   const profileCustomSegments = effectiveProfile?.customSegments;
   for (let segIdx = 0; segIdx < segmentNames.length; segIdx++) {
     emitSegmentNameWarning(segmentNames[segIdx] as string, segIdx, profileCustomSegments, emit);
   }
 
-  // Step 11.6 (Phase G): structural-conformance safety net. For the message
+  // Step 11.6: structural-conformance safety net. For the message
   // types the registry recognizes, warn ADDITIVELY when a segment the PUBLISHED
   // structure definition gives a minimum of one is absent (e.g. ORU^R01 with no
   // OBR), the signature of a truncated or misrouted feed. Warning-only (Tier-2);
@@ -791,12 +790,12 @@ function parseInput(
     emitStructureWarnings(messageCode, triggerEvent, presentSegmentNames, emit);
   }
 
-  // Step 12: Version extraction: Phase 4 extends this via msg.meta.
+  // Step 12: Version extraction (msg.meta reads it).
   const version = extractVersion(rawSegments[0]);
 
   // Step 13: Profile attribution + merged customSegments / dateFormats for
   // Hl7Message init. Step 13 is a CONSUMER of the already-resolved
-  // effectiveProfile (resolution moved to Step 6.5 per Plan 03 Option A).
+  // effectiveProfile (resolved in Step 6.5).
   const profileInit =
     effectiveProfile !== undefined
       ? {
@@ -805,7 +804,7 @@ function parseInput(
         }
       : undefined;
 
-  // D-21: options.dateFormats precede profile.dateFormats in the try-order.
+  // options.dateFormats precede profile.dateFormats in the try-order.
   // Dedupe preserving first occurrence. `mergedDateFormats` stays undefined
   // when neither source supplied any formats so the Hl7MessageInit omission
   // discipline (exactOptionalPropertyTypes) is honoured.

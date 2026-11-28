@@ -140,11 +140,11 @@ export class Field {
     if (comp === undefined) return "";
     const sub = comp.subcomponents[0];
     if (sub === undefined) return "";
-    // The tokenizer already unescaped every subcomponent on parse (parser-02),
+    // The tokenizer already unescaped every subcomponent on parse,
     // so the stored value is decoded: return it directly. Re-unescaping here
     // would double-decode a value whose own bytes look like an escape (a wire
     // `\E\F\E\` decodes to `\F\`, which a second pass would wrongly turn into
-    // `|`). Emit fidelity is handled separately by the raw overlay (HL7-ESC).
+    // `|`). Emit fidelity is handled separately by the raw overlay.
     return sub;
   }
 

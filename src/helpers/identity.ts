@@ -440,7 +440,7 @@ function buildMergeEvent(
     parties.push(prior);
   }
 
-  // Fail-safe (roadmap Phase K): surface what is present + a typed warning
+  // Fail-safe: surface what is present + a typed warning
   // when either role of the MRG→PID pair is missing OR carries no usable
   // identity field (e.g. a v2.7+ MRG whose only content was the gated
   // MRG-4: the consumer must not read an empty prior as "nothing to

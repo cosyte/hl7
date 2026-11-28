@@ -115,7 +115,7 @@ export function emitMessage(
  * @internal
  */
 function emitMshSegment(seg: RawSegment, enc: EncodingCharacters): string {
-  // MSH-2 literal chars (D-06 fixed order). When the parsed encoding carried
+  // MSH-2 literal chars (fixed order). When the parsed encoding carried
   // a v2.7+ truncation char (5-char MSH-2), emit it in the 5th position so
   // the wire form round-trips byte-exact.
   const msh2 =
@@ -128,7 +128,7 @@ function emitMshSegment(seg: RawSegment, enc: EncodingCharacters): string {
     const f = seg.fields[i];
     tail += f === undefined ? "" : emitField(f, enc);
   }
-  // D-06 exact emission trace:
+  // Exact emission trace:
   // "MSH" + enc.field + enc.component + enc.repetition + enc.escape +
   //   enc.subcomponent + enc.field + <tail>
   //   = "MSH" + enc.field + msh2 + enc.field + tail

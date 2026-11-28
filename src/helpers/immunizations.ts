@@ -256,7 +256,7 @@ function finalizeImmunization(
     if (oc !== undefined) out.orderControl = oc;
   }
 
-  // RXA-3 administered date/time (fidelity TS, Phase N).
+  // RXA-3 administered date/time (fidelity TS).
   const administered = rxa.field(3).asTs();
   if (administered.valid) out.administeredDateTime = administered;
 
@@ -285,7 +285,7 @@ function finalizeImmunization(
   const lotNumber = stringOrUndefined(rxa.field(15).value);
   if (lotNumber !== undefined) out.lotNumber = lotNumber;
 
-  // RXA-16 substance expiration date (first repetition; fidelity TS, Phase N).
+  // RXA-16 substance expiration date (first repetition; fidelity TS).
   const expiration = rxa.field(16).asTs();
   if (expiration.valid) out.expirationDate = expiration;
 

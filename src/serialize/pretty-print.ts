@@ -57,7 +57,7 @@ function buildHeaderLine(msg: Hl7Message): string {
   const meta = msg.meta;
   const type = meta.type ?? "-";
   const controlId = meta.controlId ?? "-";
-  // Phase N: render the raw HL7 timestamp verbatim (precision + zone preserved)
+  // Render the raw HL7 timestamp verbatim (precision + zone preserved)
   // rather than coercing to a UTC ISO instant, which would misstate a day-only
   // or offset-less value.
   const timestamp = meta.timestamp?.raw ?? "-";

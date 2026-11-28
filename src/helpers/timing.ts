@@ -192,7 +192,7 @@ export function buildTq1Timing(tq1: Segment): OrderTiming {
   const duration = fieldSub(tq1.field(6), 0, 0);
   if (duration !== undefined) out.serviceDuration = duration;
 
-  // TQ1-7 / TQ1-8 start / end (DTM): Phase N fidelity TS.
+  // TQ1-7 / TQ1-8 start / end (DTM): fidelity TS.
   const start = tq1.field(7).asTs();
   if (start.raw !== "") out.startDateTime = start;
   const end = tq1.field(8).asTs();

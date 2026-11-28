@@ -357,7 +357,7 @@ export class Hl7Message {
     // The public field declares `... | undefined`, so direct assignment is
     // sound.
     this.profile = init.profile;
-    // D-16: stash the merged customSegments map so allSegments() can hand
+    // Stash the merged customSegments map so allSegments() can hand
     // per-segment slices to Segment constructors. Conditional assignment
     // under exactOptionalPropertyTypes: absent key stays undefined.
     if (init.customSegments !== undefined) this._customSegments = init.customSegments;
@@ -366,7 +366,7 @@ export class Hl7Message {
     // claim this segment?" for UNKNOWN_SEGMENT suppression, and a standard
     // name inside it would change that answer.
     if (init.segmentOverrides !== undefined) this._segmentOverrides = init.segmentOverrides;
-    // D-21: merged dateFormats list (options ++ profile). Empty array when
+    // Merged dateFormats list (options ++ profile). Empty array when
     // neither source supplied any formats so the public field is always
     // defined (simpler consumer contract than `readonly string[] | undefined`).
     this.dateFormats = init.dateFormats ?? [];
@@ -492,10 +492,10 @@ export class Hl7Message {
     if (cached !== undefined) return cached;
 
     // Build from the master `_allSegments` cache so individual Segment
-    // wrappers are identical across both caches (D-11 cross-cache
+    // wrappers are identical across both caches (cross-cache
     // stability). `allSegments()` builds the master cache on first call.
     // Keyed by the canonical name so both spellings share one entry and the
-    // D-11 array-identity guarantee does not split across them.
+    // array-identity guarantee does not split across them.
     const all = this.allSegments();
     // Counted first, then filled, so the list is allocated once at its final size.
     let matches = 0;
@@ -532,7 +532,7 @@ export class Hl7Message {
     for (let i = 0; i < entries.length; i++) {
       const raw = entries[i];
       if (raw === undefined) continue;
-      // D-16: hand each Segment its per-segment customFields slice so
+      // Hand each Segment its per-segment customFields slice so
       // `seg.get(name)` can resolve named positions.
       //
       // The CUSTOM-SEGMENT map is consulted first and the standard-segment
@@ -546,7 +546,7 @@ export class Hl7Message {
       const customFields =
         segmentFieldMap(this._customSegments, raw.name) ??
         segmentFieldMap(this._segmentOverrides, raw.name);
-      // D-21: every Segment also carries the merged dateFormats, so a typed
+      // Every Segment also carries the merged dateFormats, so a typed
       // `TS` coercion anywhere in the message honours what the caller declared.
       // `customFields` rides along positionally and may be undefined: an
       // optional PARAMETER accepts undefined (unlike an optional property
@@ -1118,7 +1118,7 @@ export class Hl7Message {
    * ```
    */
   public setField(path: string, value: string): this {
-    // D-18: parsePath throws TypeError on malformed path.
+    // parsePath throws TypeError on malformed path.
     const parsed = parsePath(path);
 
     // Find the target segment by type + 0-indexed occurrence. The WIRE name is
@@ -1160,7 +1160,7 @@ export class Hl7Message {
 
     // Rebuild the affected path from leaf to root, keeping every Raw* shape
     // structurally immutable. The only bypass is replacing the segment list
-    // on `this`: per D-16, the tree is mutable through the mutation API.
+    // on `this`: the tree is mutable through the mutation API.
     const mutSegments = toMutableArray(entries);
 
     const mutFields = toMutableArray(seg.fields);
@@ -1200,8 +1200,8 @@ export class Hl7Message {
     const newSeg: RawSegment = { name: seg.name, fields: mutFields };
     mutSegments[segIdx] = newSeg;
 
-    // One bypass: replace the segment list. Consumers are warned by D-16
-    // that the tree is mutable via the mutation API.
+    // One bypass: replace the segment list. The docs warn consumers that
+    // the tree is mutable through the mutation API.
     this.replaceSegments(mutSegments);
 
     this.invalidateCaches();

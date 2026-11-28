@@ -139,15 +139,15 @@ export interface DefineProfileOptions {
  * ```
  */
 export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedProfile<O> {
-  // D-01 fail-fast: name validation FIRST so downstream throws can
+  // Fail-fast: name validation FIRST so downstream throws can
   // include `opts.name` as the second `ProfileDefinitionError` ctor arg.
   validateProfileName(opts);
   validateOptionKeys(opts);
 
   // Pre-merge: validate self-declared customSegments + dateFormats in
   // isolation so errors surface with the offending profile's own name
-  // (not "after merge": a user hitting D-05 should see their own
-  // profile flagged, not the composed lineage).
+  // (not "after merge": a user who declares a non-Z custom segment should
+  // see their own profile flagged, not the composed lineage).
   const selfCustomSegments = opts.customSegments ?? {};
   validateCustomSegments(selfCustomSegments, opts.name);
   const selfSegmentOverrides = opts.segmentOverrides ?? {};
@@ -155,8 +155,7 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
   const selfDateFormats = opts.dateFormats ?? [];
   validateDateFormats(selfDateFormats, opts.name);
 
-  // D-03 + D-09..D-12: full merge. Plan 06-02 replaces the Wave-1
-  // lineage stub with this block.
+  // Full merge: lineage, dateFormats, customSegments and the onWarning chain.
   const parents = normaliseParents(opts.extends);
   const lineage = mergeLineage(parents, opts.name);
   const dateFormats = mergeDateFormats(parents, selfDateFormats);
@@ -165,7 +164,7 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
   const description = mergeScalar(parents, opts.description, "description");
   const onWarning = composeOnWarning([...parents.map((p) => p.onWarning), opts.onWarning]);
 
-  // Post-merge re-validation. `validateCustomSegments` catches the D-05
+  // Post-merge re-validation. `validateCustomSegments` catches the
   // rogue-parent scenario (a hand-crafted Profile bypassing
   // defineProfile whose customSegments contains a non-Z key).
   // `validateUniqueFieldNames` is installed as DEFENSE-IN-DEPTH: it is
@@ -194,16 +193,16 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
   if (description !== undefined) profile.description = description;
   if (onWarning !== undefined) profile.onWarning = onWarning;
 
-  // D-04: `describe()` attached as a method: closes over the assembled
+  // `describe()` attached as a method: closes over the assembled
   // profile object so calling `.describe()` always reflects the
   // fully-assembled state (not a half-built intermediate).
   const finalised: Profile = profile as Profile;
   profile.describe = (): string => buildDescribe(finalised);
 
-  // W5 boundary-freeze: top-level only. Inner `customSegments` /
+  // Boundary-freeze: top-level only. Inner `customSegments` /
   // `lineage` / `dateFormats` stay `readonly` at the type level but
-  // mutable at runtime per D-30 cost doctrine (matches Phase 5
-  // `src/serialize/to-json.ts:139`).
+  // mutable at runtime, since a deep freeze costs time on every call
+  // (as in `src/serialize/to-json.ts`).
   //
   // The one assertion in this factory, and the only place the assembled value
   // meets its statically derived view. `mergeCustomSegments` above IS the

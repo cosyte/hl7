@@ -55,7 +55,7 @@ function finalizeDocument(txa: Segment, observations: readonly Observation[]): C
   const documentType = stringOrUndefined(txa.field(2).value);
   if (documentType !== undefined) out.documentType = documentType;
 
-  // TXA-4 activity date/time (fidelity TS, Phase N).
+  // TXA-4 activity date/time (fidelity TS).
   const activity = txa.field(4).asTs();
   if (activity.raw !== "") out.activityDateTime = activity;
 
@@ -102,7 +102,7 @@ function finalizeDocument(txa: Segment, observations: readonly Observation[]): C
  * @internal
  */
 export function documents(msg: Hl7Message): readonly ClinicalDocument[] {
-  const noteIndex = groupNotes(msg); // Phase P: positional NTE grouping (by Segment ref)
+  const noteIndex = groupNotes(msg); // positional NTE grouping (by Segment ref)
   const out: ClinicalDocument[] = [];
 
   let currentTxa: Segment | undefined;

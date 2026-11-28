@@ -41,7 +41,7 @@ export function buildMeta(msg: Hl7Message): Meta {
   type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
   const out: Mutable<Meta> = {};
 
-  // D-03: MSH is always present on a parsed Hl7Message. The optional-chain
+  // MSH is always present on a parsed Hl7Message. The optional-chain
   // here is purely for TS narrowing under noUncheckedIndexedAccess.
   const msh = msg.segments("MSH")[0];
 
@@ -78,8 +78,8 @@ export function buildMeta(msg: Hl7Message): Meta {
   const controlId = msg.get("MSH.10");
   if (controlId !== undefined && controlId !== "") out.controlId = controlId;
 
-  // ─── MSH-7 timestamp (fidelity TS + D-21 merged dateFormats) ───
-  // Call parseDtmCascade DIRECTLY rather than via .asTs(). Both honour D-21's
+  // ─── MSH-7 timestamp (fidelity TS + the merged dateFormats) ───
+  // Call parseDtmCascade DIRECTLY rather than via .asTs(). Both honour the merged
   // `options.dateFormats ++ profile.dateFormats`, so that is no longer the
   // reason; what the cascade adds is BUILTIN_DATE_FALLBACKS, and MSH-7 is the
   // one value that still reaches them. A typed datetime field must not: the
@@ -136,6 +136,6 @@ export function buildMeta(msg: Hl7Message): Meta {
     if (profiles.length > 0) out.messageProfileIdentifiers = Object.freeze(profiles);
   }
 
-  // D-01: freeze at boundary: callers see an immutable view.
+  // Freeze at boundary: callers see an immutable view.
   return Object.freeze(out);
 }

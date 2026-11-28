@@ -104,7 +104,7 @@ function emitComponent(comp: RawComponent | undefined, enc: EncodingCharacters):
   // Stryker disable next-line EqualityOperator: one past the end reads undefined, which writes nothing
   for (let i = 0; i < subcomponents.length; i++) {
     if (i > 0) owed++;
-    // Escape-fidelity overlay (HL7-ESC): when the tokenizer recorded the
+    // Escape-fidelity overlay: when the tokenizer recorded the
     // subcomponent's original wire bytes (a preserve-or-hex escape whose
     // decoded form does not re-escape byte-verbatim), emit them verbatim,
     // otherwise re-escape the decoded value. Delimiter escapes have no

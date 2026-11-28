@@ -82,12 +82,12 @@ function composeFullName(name: XPN): string | undefined {
  */
 export function buildPatient(msg: Hl7Message): Patient | undefined {
   const pid = msg.segments("PID")[0];
-  if (pid === undefined) return undefined; // D-04
+  if (pid === undefined) return undefined; // no PID, no patient view
 
   type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
   const out: Mutable<Patient> = {};
 
-  // ─── PID-3 identifiers (D-09) + MRN pick (D-07 / D-08 / D-10) ─────────
+  // ─── PID-3 identifiers + MRN pick ─────────
   const identifiers: CX[] = [];
   for (const rep of pid.field(3).repetitions) {
     const cx = parseCx(rep, msg.encodingCharacters);
@@ -99,18 +99,18 @@ export function buildPatient(msg: Hl7Message): Patient | undefined {
   const mrn = pickMrn(frozenIds);
   if (mrn !== undefined) out.mrn = mrn;
 
-  // ─── PID-5 name (XPN) + flat D-19 shortcuts + D-17 fullName ───────────
+  // ─── PID-5 name (XPN) + flat shortcuts + fullName ───────────
   const name = pid.field(5).asXpn();
   out.name = name; // always present, may be `{}` on absent PID-5
 
   if (name.familyName !== undefined) out.familyName = name.familyName;
   if (name.givenName !== undefined) out.givenName = name.givenName;
-  if (name.secondName !== undefined) out.middleName = name.secondName; // D-19 rename
+  if (name.secondName !== undefined) out.middleName = name.secondName; // XPN-3
 
   const fullName = composeFullName(name);
   if (fullName !== undefined) out.fullName = fullName;
 
-  // ─── PID-7 date of birth (Phase N fidelity TS) ────────────────────────
+  // ─── PID-7 date of birth (fidelity TS) ────────────────────────
   const dob = pid.field(7).asTs();
   if (dob.valid) out.dateOfBirth = dob;
 
@@ -122,7 +122,7 @@ export function buildPatient(msg: Hl7Message): Patient | undefined {
   const address = pid.field(11).asXad();
   if (Object.keys(address).length > 0) out.address = address;
 
-  // ─── PID-13 home + PID-14 business phones, concatenated (D-20) ────────
+  // ─── PID-13 home + PID-14 business phones, concatenated ────────
   const phones: XTN[] = [];
   for (const rep of pid.field(13).repetitions) {
     const xtn = parseXtn(rep, msg.encodingCharacters);
@@ -180,7 +180,7 @@ export function buildPatient(msg: Hl7Message): Patient | undefined {
   const productionClass = pid.field(38).asCwe();
   if (Object.keys(productionClass).length > 0) out.productionClass = productionClass;
 
-  // ─── Phase P: NTE notes positionally attached to this PID ─────────────
+  // ─── NTE notes positionally attached to this PID ─────────────
   // Notes immediately following the (first) PID segment attach to the patient.
   // A second PID's group notes ride on that PID segment but are not surfaced
   // here (the patient view is the first PID: a documented single-patient model).
@@ -189,6 +189,6 @@ export function buildPatient(msg: Hl7Message): Patient | undefined {
   const patientNotes = groupNotes(msg).byParent.get(pid);
   if (patientNotes !== undefined && patientNotes.length > 0) out.notes = patientNotes;
 
-  // D-01 freeze at boundary.
+  // Freeze at boundary.
   return Object.freeze(out) as Patient;
 }

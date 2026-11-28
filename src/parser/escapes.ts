@@ -193,9 +193,8 @@ function expandSequence(seq: string, enc: EncodingCharacters): string | null {
     }
     return decoded;
   }
-  // \Z..\ is vendor-specific; Phase 2 maintains no allow-list, so callers
-  // receive `null` and emit the UNKNOWN_ESCAPE_SEQUENCE warning. Future
-  // Phase 6 profiles can register their own vendor handlers.
+  // \Z..\ is vendor-specific; the parser keeps no allow-list, so callers
+  // receive `null` and emit the UNKNOWN_ESCAPE_SEQUENCE warning.
   return null;
 }
 

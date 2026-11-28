@@ -230,7 +230,7 @@ export function composeOnWarning(
       try {
         h(w);
       } catch {
-        /* D-12 silent swallow */
+        /* Silent swallow */
       }
     }
   };

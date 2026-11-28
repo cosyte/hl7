@@ -196,7 +196,7 @@ export function buildAck(inbound: Hl7Message, options: BuildAckOptions): Hl7Mess
   // never match the ACK (HL7 v2 §2.9.2.2: a mismatch is a correlation
   // failure). Absent/empty → fail-safe path.
   //
-  // Escape-fidelity overlay caveat (HL7-ESC): the overlay carries the inbound
+  // Escape-fidelity overlay caveat: the overlay carries the inbound
   // MSH-10's original wire bytes in the SENDER's delimiter alphabet. This ACK
   // emits with DEFAULT encoding characters, so emitting those bytes verbatim is
   // only correct when the inbound used the default alphabet too: otherwise a

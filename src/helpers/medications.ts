@@ -300,9 +300,9 @@ export function medications(msg: Hl7Message): readonly Medication[] {
   let groupOrc: Segment | undefined; // ORC opening the order group now running (ORC-1 for every RX* in it)
   let routes: MedicationRoute[] = [];
   let components: MedicationComponent[] = [];
-  let pendingTq1: Segment[] = []; // TQ1 seen before the next RX* parent opens (Phase M)
-  let currentTq1: Segment[] = []; // TQ1 grouped under the open RX* parent (Phase M)
-  let awaitingParent = false; // an ORC has begun a group still awaiting its RX* parent (Phase M)
+  let pendingTq1: Segment[] = []; // TQ1 seen before the next RX* parent opens
+  let currentTq1: Segment[] = []; // TQ1 grouped under the open RX* parent
+  let awaitingParent = false; // an ORC has begun a group still awaiting its RX* parent
 
   const closeCurrent = (): void => {
     if (current !== undefined && currentParent !== undefined) {
