@@ -322,7 +322,7 @@ Top level:
 | key               | meaning                                                                                                                                                     |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `grammar`         | Which grammar the file describes. Always `date-token-grammar`.                                                                                              |
-| `revision`        | Bumped when a case is added, removed, or changed.                                                                                                            |
+| `revision`        | Bumped when a case is added, removed, or changed.                                                                                                           |
 | `description`     | One sentence, for a reader who arrives at the file before this page.                                                                                        |
 | `tokens`          | The whole token vocabulary. A runner asserts its own published token list equals this, which catches a parser that quietly recognizes more or fewer tokens. |
 | `refusalRules`    | Every reason a format is refused at definition time.                                                                                                        |

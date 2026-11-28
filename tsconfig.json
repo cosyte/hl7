@@ -7,6 +7,6 @@
       "@cosyte/hl7": ["./src/index.ts"]
     }
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "*.config.ts"],
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "*.config.ts", "examples/*.ts"],
   "exclude": ["node_modules", "dist", "coverage"]
 }

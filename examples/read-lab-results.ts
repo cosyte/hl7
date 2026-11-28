@@ -38,6 +38,4 @@ for (const obs of observations) {
       ` flag=${obs.abnormalFlags ?? "-"} has value=${String(value !== undefined)}`,
   );
 }
-console.log(
-  `-> iterated ${String(observations.length)} observations via msg.observations()`,
-);
+console.log(`-> iterated ${String(observations.length)} observations via msg.observations()`);

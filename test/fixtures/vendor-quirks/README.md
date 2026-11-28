@@ -30,21 +30,21 @@ authoring the fixture here.
 
 ## Fixture inventory
 
-| Filename                           | Code                         | Emits today? | Trigger / profile pairing                                         |
-| ---------------------------------- | ---------------------------- | ------------ | ----------------------------------------------------------------- |
-| `mllp-framing-stripped.hl7`        | `MLLP_FRAMING_STRIPPED`      | yes          | Wrapped in `0x0B` + body + `0x1C 0x0D` (read as Buffer)           |
-| `field-whitespace-trimmed.hl7`     | `FIELD_WHITESPACE_TRIMMED`   | yes          | PID-3 leading/trailing whitespace                                 |
-| `unknown-escape-sequence.hl7`      | `UNKNOWN_ESCAPE_SEQUENCE`    | yes          | `\Z99\` in OBX-5                                                  |
-| `unknown-segment.hl7`              | `UNKNOWN_SEGMENT`            | yes          | `ZZZ` segment not in KNOWN_SEGMENTS and no profile claim          |
-| `encoding-mismatch.hl7`            | `ENCODING_MISMATCH`          | yes*         | MSH-18=`UTF-8`; sweep passes `options.charset="ASCII"` override   |
-| `unknown-charset.hl7`              | `UNKNOWN_CHARSET`            | yes          | MSH-18=`ISO IR 999` (unknown); read as Buffer                     |
-| `segment-case.hl7`                 | `SEGMENT_CASE`               | yes          | Lowercase `pid`; resolves as PID and reports the case             |
-| `extra-fields.hl7`                 | `EXTRA_FIELDS`               | **no**       | EVN padded beyond spec width; no emit site wired                  |
-| `duplicate-required-segment.hl7`   | `DUPLICATE_REQUIRED_SEGMENT` | **no**       | Two MSH segments; no emit site wired                              |
-| `missing-required-field.hl7`       | `MISSING_REQUIRED_FIELD`     | **no**       | Empty MSH-9; no emit site wired                                   |
-| `out-of-order-segment.hl7`         | `OUT_OF_ORDER_SEGMENT`       | **no**       | PID before EVN; no emit site wired                                |
-| `version-mismatch.hl7`             | `VERSION_MISMATCH`           | **no**       | MSH-12=`2.9`; no anchored "expected version" in lenient default   |
-| `timestamp-fallback-format.hl7`    | `TIMESTAMP_FALLBACK_FORMAT`  | **no**       | MSH-7 ISO-8601; emit site only fires from composite callers       |
+| Filename                         | Code                         | Emits today? | Trigger / profile pairing                                       |
+| -------------------------------- | ---------------------------- | ------------ | --------------------------------------------------------------- |
+| `mllp-framing-stripped.hl7`      | `MLLP_FRAMING_STRIPPED`      | yes          | Wrapped in `0x0B` + body + `0x1C 0x0D` (read as Buffer)         |
+| `field-whitespace-trimmed.hl7`   | `FIELD_WHITESPACE_TRIMMED`   | yes          | PID-3 leading/trailing whitespace                               |
+| `unknown-escape-sequence.hl7`    | `UNKNOWN_ESCAPE_SEQUENCE`    | yes          | `\Z99\` in OBX-5                                                |
+| `unknown-segment.hl7`            | `UNKNOWN_SEGMENT`            | yes          | `ZZZ` segment not in KNOWN_SEGMENTS and no profile claim        |
+| `encoding-mismatch.hl7`          | `ENCODING_MISMATCH`          | yes*         | MSH-18=`UTF-8`; sweep passes `options.charset="ASCII"` override |
+| `unknown-charset.hl7`            | `UNKNOWN_CHARSET`            | yes          | MSH-18=`ISO IR 999` (unknown); read as Buffer                   |
+| `segment-case.hl7`               | `SEGMENT_CASE`               | yes          | Lowercase `pid`; resolves as PID and reports the case           |
+| `extra-fields.hl7`               | `EXTRA_FIELDS`               | **no**       | EVN padded beyond spec width; no emit site wired                |
+| `duplicate-required-segment.hl7` | `DUPLICATE_REQUIRED_SEGMENT` | **no**       | Two MSH segments; no emit site wired                            |
+| `missing-required-field.hl7`     | `MISSING_REQUIRED_FIELD`     | **no**       | Empty MSH-9; no emit site wired                                 |
+| `out-of-order-segment.hl7`       | `OUT_OF_ORDER_SEGMENT`       | **no**       | PID before EVN; no emit site wired                              |
+| `version-mismatch.hl7`           | `VERSION_MISMATCH`           | **no**       | MSH-12=`2.9`; no anchored "expected version" in lenient default |
+| `timestamp-fallback-format.hl7`  | `TIMESTAMP_FALLBACK_FORMAT`  | **no**       | MSH-7 ISO-8601; emit site only fires from composite callers     |
 
 \* `ENCODING_MISMATCH` emits only when `options.charset` is supplied and
 disagrees with MSH-18 (see `resolveBufferCharset` in

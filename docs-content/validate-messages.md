@@ -11,11 +11,11 @@ Three checks, from the cheapest to the most specific. Each reads the message and
 and none of them is an attestation of conformance: an empty result means the checks that ran found
 nothing, not that the message is conformant.
 
-| Check                              | Asks                                                              | Runs              |
-| ---------------------------------- | ----------------------------------------------------------------- | ----------------- |
-| `msg.structure`                    | are the segments this message type requires present?              | on every parse    |
-| `validateMessageStructure(msg)`    | do the segments follow the published order and counts?            | when you call it  |
-| `validateAgainstProfile(msg, p)`   | does the message meet the interface specification you wrote down? | when you call it  |
+| Check                            | Asks                                                              | Runs             |
+| -------------------------------- | ----------------------------------------------------------------- | ---------------- |
+| `msg.structure`                  | are the segments this message type requires present?              | on every parse   |
+| `validateMessageStructure(msg)`  | do the segments follow the published order and counts?            | when you call it |
+| `validateAgainstProfile(msg, p)` | does the message meet the interface specification you wrote down? | when you call it |
 
 ## Spot a truncated or misrouted message
 

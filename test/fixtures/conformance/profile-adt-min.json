@@ -17,7 +17,12 @@
       "usage": "R",
       "cardinality": { "min": 1, "max": 1 },
       "fields": [
-        { "field": 3, "name": "Patient Identifier List", "usage": "R", "cardinality": { "min": 1, "max": 1 } },
+        {
+          "field": 3,
+          "name": "Patient Identifier List",
+          "usage": "R",
+          "cardinality": { "min": 1, "max": 1 }
+        },
         { "field": 5, "name": "Patient Name", "usage": "R" },
         { "field": 8, "name": "Administrative Sex", "usage": "RE", "valueSet": ["M", "F", "U"] }
       ]
@@ -26,7 +31,12 @@
       "segment": "PV1",
       "usage": "R",
       "fields": [
-        { "field": 2, "name": "Patient Class", "usage": "R", "valueSet": ["I", "O", "E", "P", "R", "B", "C", "N", "U"] }
+        {
+          "field": 2,
+          "name": "Patient Class",
+          "usage": "R",
+          "valueSet": ["I", "O", "E", "P", "R", "B", "C", "N", "U"]
+        }
       ]
     },
     { "segment": "ZFA", "usage": "X" }

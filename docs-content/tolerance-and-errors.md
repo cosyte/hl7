@@ -43,11 +43,11 @@ The 4 Tier-3 fatal codes (`NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_C
 
 Four kinds of error are thrown, and each is a top-level export or a built-in:
 
-| Error                    | Thrown by                                                                                                            |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `Hl7ParseError`          | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                |
-| `ProfileDefinitionError` | `defineProfile` and `defineConformanceProfile`, for a declaration they refuse                                        |
-| `SchemaTargetError`      | `emitMessageSchema`, for a target it does not support                                                                |
+| Error                    | Thrown by                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Hl7ParseError`          | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                                                                               |
+| `ProfileDefinitionError` | `defineProfile` and `defineConformanceProfile`, for a declaration they refuse                                                                                                        |
+| `SchemaTargetError`      | `emitMessageSchema`, for a target it does not support                                                                                                                                |
 | `TypeError`              | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
 
 `Hl7ParseWarning` is not thrown: it is the data on `msg.warnings`.
