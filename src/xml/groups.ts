@@ -8,7 +8,7 @@
  * table, so the writer takes every structure's groups from its caller.
  */
 
-import type { RawSegment } from "../parser/types.js";
+import { type RawSegment } from "../parser/types.js";
 
 import { Hl7XmlError, XML_ERROR_CODES } from "./errors.js";
 

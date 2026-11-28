@@ -43,10 +43,10 @@ import {
   GENERATED_MESSAGE_STRUCTURE_DEFINITIONS,
   GENERATED_STRUCTURE_REGISTRY_PROVENANCE,
 } from "./generated/message-structures.js";
-import type {
-  MessageStructure,
-  MessageStructureDefinition,
-  StructureGroup,
+import {
+  type MessageStructure,
+  type MessageStructureDefinition,
+  type StructureGroup,
 } from "./structure-types.js";
 import { boundedIdentifier } from "./tokens.js";
 

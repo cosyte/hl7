@@ -24,14 +24,14 @@
  *   - Each Observation and the outer array are frozen at the boundary.
  */
 
-import type { Field } from "../model/field.js";
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
-import type { CE } from "../model/types/ce.js";
-import type { CWE } from "../model/types/cwe.js";
+import { type Field } from "../model/field.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
+import { type CE } from "../model/types/ce.js";
+import { type CWE } from "../model/types/cwe.js";
 import { groupNotes } from "./notes.js";
 import { classifyObservationStatus } from "./result-status.js";
-import type { Observation, ObservationBase } from "./types.js";
+import { type Observation, type ObservationBase } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {

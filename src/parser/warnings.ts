@@ -11,7 +11,7 @@ import { canonicalSegmentName } from "./known-segments.js";
 import { WITHHELD, safeDerivedToken } from "./tokens.js";
 export { safeDerivedToken } from "./tokens.js";
 export type { DerivedTokenKind } from "./tokens.js";
-import type { Hl7Position } from "./types.js";
+import { type Hl7Position } from "./types.js";
 
 /**
  * Render a **charset label** for inclusion in a warning message.

@@ -1,12 +1,12 @@
-import type {
-  EncodingCharacters,
-  RawComponent,
-  RawField,
-  RawRepetition,
-  RawSegment,
+import {
+  type EncodingCharacters,
+  type RawComponent,
+  type RawField,
+  type RawRepetition,
+  type RawSegment,
 } from "@cosyte/hl7";
 import fc from "fast-check";
-import type { Arbitrary } from "fast-check";
+import { type Arbitrary } from "fast-check";
 
 /**
  * The characters a generated value is drawn from: letters, digits, an inner space, every

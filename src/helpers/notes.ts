@@ -49,8 +49,8 @@
  *     warning or log line echoes it.
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
 
 /**
  * Sentinel target for notes seen in the ORC→OBR region: they belong to the

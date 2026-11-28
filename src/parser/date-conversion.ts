@@ -41,8 +41,7 @@
  * Zero runtime deps: JS stdlib only, exactly like the module it sits beside.
  */
 
-import { dtmToDate } from "./dates.js";
-import type { DtmParts, DtmToDateOptions } from "./dates.js";
+import { dtmToDate, type DtmParts, type DtmToDateOptions } from "./dates.js";
 
 /**
  * The options bag {@link toDate} accepts: `{ assumeOffsetMinutes?: number }`

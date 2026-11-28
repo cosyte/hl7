@@ -18,10 +18,10 @@
  *     function is invoked lazily on first access and its result is cached.
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { PL } from "../model/types/pl.js";
-import type { XCN } from "../model/types/xcn.js";
-import type { Visit } from "./types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type PL } from "../model/types/pl.js";
+import { type XCN } from "../model/types/xcn.js";
+import { type Visit } from "./types.js";
 
 /** Return `undefined` when an empty-composite parse (`{}`) leaks through. @internal */
 function nonEmptyPl(pl: PL): PL | undefined {

@@ -16,7 +16,7 @@
 
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import { reescape, unescape } from "../parser/escapes.js";
-import type { EncodingCharacters } from "../parser/types.js";
+import { type EncodingCharacters } from "../parser/types.js";
 
 /** No-op warning sink for the codec's decode direction. @internal */
 function ignore(): void {

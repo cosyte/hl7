@@ -11,7 +11,7 @@
  * @internal
  */
 
-import type { Profile } from "../parser/types.js";
+import { type Profile } from "../parser/types.js";
 
 /**
  * Format a `Profile` as a multi-line human-readable description. Always

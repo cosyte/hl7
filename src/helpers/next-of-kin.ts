@@ -16,8 +16,8 @@
  *   - `contactRole`  ← NK1-7 (CWE)
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { NextOfKin } from "./types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type NextOfKin } from "./types.js";
 
 /**
  * Every NK1 as a `NextOfKin` entry in document order. Returns `[]` when

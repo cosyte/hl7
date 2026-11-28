@@ -40,19 +40,19 @@
  *     only, so it is never counted twice.
  */
 
-import type { Field } from "../model/field.js";
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
-import type { CWE } from "../model/types/cwe.js";
+import { type Field } from "../model/field.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
+import { type CWE } from "../model/types/cwe.js";
 import { buildLegacyTiming, buildTq1Timing } from "./timing.js";
-import type {
-  Medication,
-  MedicationAmount,
-  MedicationComponent,
-  MedicationContext,
-  MedicationRoute,
-  MedicationStrength,
-  OrderTiming,
+import {
+  type Medication,
+  type MedicationAmount,
+  type MedicationComponent,
+  type MedicationContext,
+  type MedicationRoute,
+  type MedicationStrength,
+  type OrderTiming,
 } from "./types.js";
 
 /** The four RX* parent segment types that each open a `Medication`. @internal */

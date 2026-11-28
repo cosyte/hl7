@@ -29,9 +29,9 @@
  * Zero runtime deps and zero runtime code: this module is types only.
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
-import type { Profile } from "../parser/types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
+import { type Profile } from "../parser/types.js";
 
 /** A declaration map that declares nothing at all. @internal */
 type NoCustomSegments = Readonly<Record<never, never>>;

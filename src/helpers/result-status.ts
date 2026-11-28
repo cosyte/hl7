@@ -18,14 +18,14 @@
  * `orderStatus` the same helper output already surfaces.
  */
 
-import type { Field } from "../model/field.js";
-import type { Segment } from "../model/segment.js";
+import { type Field } from "../model/field.js";
+import { type Segment } from "../model/segment.js";
 import { fieldArrivedAltered } from "../parser/wire-fidelity.js";
-import type {
-  ResultStatusClass,
-  ResultStatusClassification,
-  ResultStatusMap,
-  ResultStatusTable,
+import {
+  type ResultStatusClass,
+  type ResultStatusClassification,
+  type ResultStatusMap,
+  type ResultStatusTable,
 } from "./types.js";
 
 const TABLE_0085: ResultStatusTable = Object.freeze({ name: "HL7 Table 0085", version: "3.0.0" });

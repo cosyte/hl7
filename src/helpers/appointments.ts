@@ -30,16 +30,16 @@
  * offsets/durations. See KNOWN-LIMITATIONS.md.
  */
 
-import type { Field } from "../model/field.js";
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
-import type { RawComponent } from "../parser/types.js";
+import { type Field } from "../model/field.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
+import { type RawComponent } from "../parser/types.js";
 import { parseDtmDeclared } from "../parser/dates.js";
 import { readSubcomponent } from "../model/types/_shared.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { XCN } from "../model/types/xcn.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type XCN } from "../model/types/xcn.js";
 
-import type { Appointment, AppointmentResource } from "./types.js";
+import { type Appointment, type AppointmentResource } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {
