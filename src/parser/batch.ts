@@ -37,11 +37,12 @@ import { isBlankLine } from "./blank-line.js";
 import { Hl7ParseError } from "./errors.js";
 import { normalize } from "./normalize.js";
 import { splitSegments } from "./segments.js";
-import { type Hl7Position, type ParseOptions, type Profile } from "./types.js";
-import { batchCountMismatch, batchMissingTrailer, type Hl7ParseWarning } from "./warnings.js";
+import type { Hl7Position, ParseOptions, Profile } from "./types.js";
+import { batchCountMismatch, batchMissingTrailer } from "./warnings.js";
+import type { Hl7ParseWarning } from "./warnings.js";
 
-import { type Hl7Message } from "../model/message.js";
-import { type ProfiledMessage } from "../profiles/typed-fields.js";
+import type { Hl7Message } from "../model/message.js";
+import type { ProfiledMessage } from "../profiles/typed-fields.js";
 
 /**
  * The four HL7 batch-protocol envelope segment names (Ch. 2 §2.10.3).

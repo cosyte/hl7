@@ -19,12 +19,8 @@ import { Buffer } from "node:buffer";
 
 import { decodeWindows1252, resolveCharset } from "./charset.js";
 import { Hl7ParseError } from "./errors.js";
-import {
-  WARNING_CODES,
-  unknownCharset,
-  unsupportedCharset,
-  type Hl7ParseWarning,
-} from "./warnings.js";
+import { WARNING_CODES, unknownCharset, unsupportedCharset } from "./warnings.js";
+import type { Hl7ParseWarning } from "./warnings.js";
 
 /**
  * Position attached to every charset warning: MSH (segment 0), field 18. The

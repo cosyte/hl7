@@ -51,22 +51,22 @@
  */
 
 import { codingSystem } from "../model/coding-system.js";
-import { type Field } from "../model/field.js";
-import { type Hl7Message } from "../model/message.js";
-import { type Segment } from "../model/segment.js";
-import { type CWE } from "../model/types/cwe.js";
+import type { Field } from "../model/field.js";
+import type { Hl7Message } from "../model/message.js";
+import type { Segment } from "../model/segment.js";
+import type { CWE } from "../model/types/cwe.js";
 import { fieldArrivedAltered } from "../parser/wire-fidelity.js";
 
 import { buildObservation } from "./observations.js";
 import { soleValue } from "./result-status.js";
-import {
-  type Immunization,
-  type ImmunizationAdministrationStatus,
-  type ImmunizationRecordOrigin,
-  type ImmunizationStatusBasis,
-  type ImmunizationStatusClass,
-  type MedicationRoute,
-  type Observation,
+import type {
+  Immunization,
+  ImmunizationAdministrationStatus,
+  ImmunizationRecordOrigin,
+  ImmunizationStatusBasis,
+  ImmunizationStatusClass,
+  MedicationRoute,
+  Observation,
 } from "./types.js";
 
 /**

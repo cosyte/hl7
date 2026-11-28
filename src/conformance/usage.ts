@@ -11,12 +11,7 @@
  * `usageOutcomes` is re-exported from the package root.
  */
 
-import {
-  type FieldRule,
-  type SegmentRule,
-  type SimpleUsageCode,
-  type UsageOutcomes,
-} from "./types.js";
+import type { FieldRule, SegmentRule, SimpleUsageCode, UsageOutcomes } from "./types.js";
 
 /**
  * The seven simple usage codes, in the order the exported vocabulary listing

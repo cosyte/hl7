@@ -45,12 +45,14 @@
  */
 
 import { MESSAGE_STRUCTURE_DEFINITIONS } from "../parser/message-structure.js";
-import { type Hl7Position } from "../parser/types.js";
-import { mergeMissingPriorOrSurvivor, type Hl7ParseWarning } from "../parser/warnings.js";
-import { type Hl7Message } from "../model/message.js";
-import { type Segment } from "../model/segment.js";
-import { parseCx, type CX } from "../model/types/cx.js";
-import { type XPN } from "../model/types/xpn.js";
+import type { Hl7Position } from "../parser/types.js";
+import type { Hl7ParseWarning } from "../parser/warnings.js";
+import { mergeMissingPriorOrSurvivor } from "../parser/warnings.js";
+import type { Hl7Message } from "../model/message.js";
+import type { Segment } from "../model/segment.js";
+import type { CX } from "../model/types/cx.js";
+import { parseCx } from "../model/types/cx.js";
+import type { XPN } from "../model/types/xpn.js";
 
 /**
  * Classification of a recognized identity trigger event.

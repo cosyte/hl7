@@ -88,8 +88,8 @@
  * @internal
  */
 
-import { type ProfileDefect } from "./profile-shape.js";
-import { type FindingLocus, type UsageResolution } from "./types.js";
+import type { ProfileDefect } from "./profile-shape.js";
+import type { FindingLocus, UsageResolution } from "./types.js";
 import { showNumber } from "./shown-number.js";
 import { describeValueType, isRecord, parseUsageToken } from "./usage.js";
 

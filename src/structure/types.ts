@@ -36,7 +36,7 @@
  * @see validateMessageStructure
  */
 
-import { type FindingSeverity } from "../conformance/types.js";
+import type { FindingSeverity } from "../conformance/types.js";
 
 /**
  * The frozen registry of published-structure finding codes. Stable, additive

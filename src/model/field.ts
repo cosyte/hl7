@@ -20,12 +20,7 @@ import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import { emitField } from "../serialize/emit-field.js";
 import { denseRepetitions } from "./dense-raw.js";
 import { renderText, type RenderedText, type RenderTextOptions } from "../text/render.js";
-import {
-  type EncodingCharacters,
-  type Hl7Position,
-  type RawField,
-  type RawRepetition,
-} from "../parser/types.js";
+import type { EncodingCharacters, Hl7Position, RawField, RawRepetition } from "../parser/types.js";
 import { parseCe, type CE } from "./types/ce.js";
 import { parseCne, type CNE } from "./types/cne.js";
 import { parseCp, type CP } from "./types/cp.js";

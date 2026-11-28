@@ -13,7 +13,7 @@
  * no magic.
  */
 
-import { type Profile } from "../parser/types.js";
+import type { Profile } from "../parser/types.js";
 
 /**
  * Process-scoped default profile. `undefined` means "unset" (the initial

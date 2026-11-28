@@ -13,11 +13,11 @@
  * `msg.get()` / `field.value`.
  */
 
-import { type Hl7Message } from "../model/message.js";
+import type { Hl7Message } from "../model/message.js";
 import { parseEi, type EI } from "../model/types/ei.js";
 import { parseDtmCascade } from "../parser/dates.js";
 
-import { type Meta } from "./types.js";
+import type { Meta } from "./types.js";
 
 /**
  * Build the immutable `Meta` view from a parsed message's MSH segment. The

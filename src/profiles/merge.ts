@@ -17,11 +17,7 @@
  * @internal
  */
 
-import {
-  type CustomSegmentDefinition,
-  type OnWarningCallback,
-  type Profile,
-} from "../parser/types.js";
+import type { CustomSegmentDefinition, OnWarningCallback, Profile } from "../parser/types.js";
 
 /**
  * Normalise the `extends` input to a readonly array. Accepts either a

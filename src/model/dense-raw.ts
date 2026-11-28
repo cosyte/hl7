@@ -9,7 +9,7 @@
  * @internal
  */
 
-import { type RawComponent, type RawField, type RawRepetition } from "../parser/types.js";
+import type { RawComponent, RawField, RawRepetition } from "../parser/types.js";
 
 /** The empty repetition a hole or `null` reads as. @internal */
 const EMPTY_REPETITION: RawRepetition = Object.freeze({ components: Object.freeze([]) });

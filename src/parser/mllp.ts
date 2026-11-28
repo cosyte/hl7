@@ -11,8 +11,9 @@
  * exact right position.
  */
 
-import { mllpFramingStripped, type Hl7ParseWarning } from "./warnings.js";
-import { type Hl7Position } from "./types.js";
+import { mllpFramingStripped } from "./warnings.js";
+import type { Hl7ParseWarning } from "./warnings.js";
+import type { Hl7Position } from "./types.js";
 
 /**
  * Result of an MLLP framing strip. `wasFramed` is `true` iff any of the three

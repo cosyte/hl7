@@ -13,8 +13,9 @@
  * Zero runtime deps: delegates to `parseDtmDeclared` + `unescape`.
  */
 
-import { parseDtmDeclared, type DtmParts } from "../../parser/dates.js";
-import { type EncodingCharacters, type RawRepetition } from "../../parser/types.js";
+import { parseDtmDeclared } from "../../parser/dates.js";
+import type { DtmParts } from "../../parser/dates.js";
+import type { EncodingCharacters, RawRepetition } from "../../parser/types.js";
 
 /**
  * HL7 v2 Time Stamp (TS) / Date Time (DTM) composite: the raw HL7 string plus

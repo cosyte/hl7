@@ -1,6 +1,6 @@
-import { type CWE } from "@cosyte/hl7";
+import type { CWE } from "@cosyte/hl7";
 import fc from "fast-check";
-import { type Arbitrary } from "fast-check";
+import type { Arbitrary } from "fast-check";
 
 import { value } from "./tree.js";
 

@@ -13,11 +13,7 @@
  * Not part of the public API: never re-exported from `src/index.ts`.
  */
 
-import {
-  type EncodingCharacters,
-  type RawComponent,
-  type RawRepetition,
-} from "../../parser/types.js";
+import type { EncodingCharacters, RawComponent, RawRepetition } from "../../parser/types.js";
 
 /**
  * Read `subcomponents[index]` from a component and return it (already decoded

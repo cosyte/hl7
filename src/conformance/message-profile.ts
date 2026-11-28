@@ -5,11 +5,11 @@
  * Zero runtime deps: reads MSH-21 through the public segment surface and `parseEi`.
  */
 
-import { type Hl7Message } from "../model/message.js";
+import type { Hl7Message } from "../model/message.js";
 import { parseEi, type EI } from "../model/types/ei.js";
-import { type RawRepetition } from "../parser/types.js";
+import type { RawRepetition } from "../parser/types.js";
 
-import { type ConformanceProfile } from "./types.js";
+import type { ConformanceProfile } from "./types.js";
 
 /**
  * One profile the caller can name in MSH-21: the identifier the profile is published under, as an

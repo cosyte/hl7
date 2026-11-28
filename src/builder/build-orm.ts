@@ -24,10 +24,10 @@
 
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import { type RawField, type RawSegment } from "../parser/types.js";
+import type { RawField, RawSegment } from "../parser/types.js";
 
-import { type AdtPatient } from "./build-adt.js";
-import { type OruObservation, type OruOrder } from "./build-oru.js";
+import type { AdtPatient } from "./build-adt.js";
+import type { OruObservation, OruOrder } from "./build-oru.js";
 import { encodeComposite } from "./encode-composite.js";
 import { obxSegment, pidSegment } from "./segment-bodies.js";
 import {

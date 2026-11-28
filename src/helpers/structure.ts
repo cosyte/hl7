@@ -12,7 +12,7 @@
  * caller's job (`Hl7Message.structure` getter). Never throws.
  */
 
-import { type Hl7Message } from "../model/message.js";
+import type { Hl7Message } from "../model/message.js";
 import { analyzeMessageStructure, type MessageStructure } from "../parser/message-structure.js";
 
 /**

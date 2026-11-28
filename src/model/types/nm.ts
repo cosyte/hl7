@@ -11,7 +11,7 @@
  * `Number`.
  */
 
-import { type EncodingCharacters, type RawRepetition } from "../../parser/types.js";
+import type { EncodingCharacters, RawRepetition } from "../../parser/types.js";
 
 /**
  * HL7 v2 Numeric (NM) composite. Carries both the raw HL7 numeric string

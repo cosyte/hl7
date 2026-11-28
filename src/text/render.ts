@@ -64,7 +64,7 @@
  */
 
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import { type EncodingCharacters } from "../parser/types.js";
+import type { EncodingCharacters } from "../parser/types.js";
 
 /**
  * One contiguous run of rendered display text, tagged with whether it fell

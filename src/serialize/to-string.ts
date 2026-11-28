@@ -16,10 +16,10 @@
  * @internal
  */
 
-import { type Hl7Message } from "../model/message.js";
+import type { Hl7Message } from "../model/message.js";
 import { PendingSegment } from "../parser/segment-source.js";
 import { emitField, emitSegment } from "./emit-field.js";
-import { type EncodingCharacters, type RawSegment } from "../parser/types.js";
+import type { EncodingCharacters, RawSegment } from "../parser/types.js";
 
 /**
  * Emit a parsed `Hl7Message` as spec-clean HL7. Walks

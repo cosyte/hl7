@@ -29,9 +29,9 @@
  * ends. IN2/IN3 appearing before any IN1 are ignored.
  */
 
-import { type Hl7Message } from "../model/message.js";
-import { type Segment } from "../model/segment.js";
-import { type Insurance } from "./types.js";
+import type { Hl7Message } from "../model/message.js";
+import type { Segment } from "../model/segment.js";
+import type { Insurance } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {

@@ -10,10 +10,10 @@
  * Zero runtime deps: pure functions over the raw positional tree.
  */
 
-import { type RawField, type RawSegment } from "../parser/types.js";
+import type { RawField, RawSegment } from "../parser/types.js";
 
-import { type AdtEvent, type AdtPatient, type AdtVisit } from "./build-adt.js";
-import { type OruObservation } from "./build-oru.js";
+import type { AdtEvent, AdtPatient, AdtVisit } from "./build-adt.js";
+import type { OruObservation } from "./build-oru.js";
 import { encodeComposite } from "./encode-composite.js";
 import { assembleSegment, repField, scalarField } from "./segment-fields.js";
 

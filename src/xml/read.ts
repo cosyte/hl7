@@ -17,8 +17,8 @@ import { readDelimiters } from "../parser/delimiters.js";
 import { KNOWN_SEGMENTS } from "../parser/known-segments.js";
 import { reescape } from "../parser/escapes.js";
 import { parseHL7 } from "../parser/index.js";
-import { type EncodingCharacters, type ParseOptions } from "../parser/types.js";
-import { type Hl7Message } from "../model/message.js";
+import type { EncodingCharacters, ParseOptions } from "../parser/types.js";
+import type { Hl7Message } from "../model/message.js";
 
 import { forbiddenCharacterAt } from "./chars.js";
 import { Hl7XmlError, XML_ERROR_CODES, safePath, type XmlErrorCode } from "./errors.js";

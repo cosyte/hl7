@@ -50,14 +50,14 @@
 import { escapeFidelityRaw, unescape } from "./escapes.js";
 import { KNOWN_SEGMENTS } from "./known-segments.js";
 import { HOLDS_ESCAPE, PLAIN_FIELD_LIMIT, Scanner, splitOn } from "./scan.js";
-import { type Hl7ParseWarning } from "./warnings.js";
-import {
-  type EncodingCharacters,
-  type Hl7Position,
-  type RawComponent,
-  type RawField,
-  type RawRepetition,
-  type RawSegment,
+import type { Hl7ParseWarning } from "./warnings.js";
+import type {
+  EncodingCharacters,
+  Hl7Position,
+  RawComponent,
+  RawField,
+  RawRepetition,
+  RawSegment,
 } from "./types.js";
 
 /** No repetitions, frozen: shared by the two field nodes below. */

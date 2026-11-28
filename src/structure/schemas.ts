@@ -8,7 +8,7 @@
  */
 
 import { generatedStructureSchemas } from "../parser/generated/message-structure-schemas.js";
-import { type PublishedStructureSchema } from "../parser/structure-types.js";
+import type { PublishedStructureSchema } from "../parser/structure-types.js";
 
 /**
  * Every generated ordered expectation, keyed by its published structure id.

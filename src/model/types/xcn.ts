@@ -12,11 +12,7 @@
  * Parser is silent, as every composite parser is.
  */
 
-import {
-  type EncodingCharacters,
-  type RawComponent,
-  type RawRepetition,
-} from "../../parser/types.js";
+import type { EncodingCharacters, RawComponent, RawRepetition } from "../../parser/types.js";
 
 import { readComponent } from "./_shared.js";
 import { parseHd, type HD } from "./hd.js";

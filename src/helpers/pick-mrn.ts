@@ -6,7 +6,7 @@
  * Silent (helpers emit no warnings). Never throws.
  */
 
-import { type CX } from "../model/types/cx.js";
+import type { CX } from "../model/types/cx.js";
 
 /**
  * Pick the Medical Record Number string from a list of PID-3 CX identifiers.

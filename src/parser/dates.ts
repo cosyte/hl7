@@ -36,8 +36,9 @@
  */
 
 import { buildFallbackParts, matchTokenParts } from "./date-tokens.js";
-import { timestampFallbackFormat, type Hl7ParseWarning } from "./warnings.js";
-import { type Hl7Position } from "./types.js";
+import { timestampFallbackFormat } from "./warnings.js";
+import type { Hl7ParseWarning } from "./warnings.js";
+import type { Hl7Position } from "./types.js";
 
 /**
  * Stated precision of a parsed HL7 DTM value: the number of populated

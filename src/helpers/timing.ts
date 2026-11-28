@@ -29,12 +29,12 @@
  */
 
 import { parseDtmDeclared } from "../parser/dates.js";
-import { type EncodingCharacters, type RawComponent, type RawRepetition } from "../parser/types.js";
-import { type Field } from "../model/field.js";
-import { type Segment } from "../model/segment.js";
+import type { EncodingCharacters, RawComponent, RawRepetition } from "../parser/types.js";
+import type { Field } from "../model/field.js";
+import type { Segment } from "../model/segment.js";
 import { parseCwe, type CWE } from "../model/types/cwe.js";
 import { readSubcomponent } from "../model/types/_shared.js";
-import { type OrderTiming, type RepeatPattern, type TimingQuantity } from "./types.js";
+import type { OrderTiming, RepeatPattern, TimingQuantity } from "./types.js";
 
 /**
  * Table-0335 fixed mnemonics scheduled at institution-specified times: a

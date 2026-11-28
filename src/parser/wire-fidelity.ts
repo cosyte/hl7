@@ -21,7 +21,7 @@
  * @internal
  */
 
-import { type RawField, type RawSegment } from "./types.js";
+import type { RawField, RawSegment } from "./types.js";
 
 const VT = "\u000B";
 const FS = "\u001C";

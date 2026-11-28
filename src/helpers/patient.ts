@@ -22,15 +22,18 @@
  * - String reads are decoded via `Field.value` / composite parsers (once at parse).
  */
 
-import { type Hl7Message } from "../model/message.js";
-import { parseCx, type CX } from "../model/types/cx.js";
-import { type XPN } from "../model/types/xpn.js";
-import { parseXtn, type XTN } from "../model/types/xtn.js";
-import { nonRepeatingFieldRepeated, type Hl7ParseWarning } from "../parser/warnings.js";
+import type { Hl7Message } from "../model/message.js";
+import type { CX } from "../model/types/cx.js";
+import { parseCx } from "../model/types/cx.js";
+import type { XPN } from "../model/types/xpn.js";
+import type { XTN } from "../model/types/xtn.js";
+import { parseXtn } from "../model/types/xtn.js";
+import type { Hl7ParseWarning } from "../parser/warnings.js";
+import { nonRepeatingFieldRepeated } from "../parser/warnings.js";
 
 import { groupNotes } from "./notes.js";
 import { pickMrn } from "./pick-mrn.js";
-import { type Patient } from "./types.js";
+import type { Patient } from "./types.js";
 
 /**
  * Compose the `fullName` string in Western order "Given Middle Family,

@@ -18,14 +18,10 @@
  * point. Single source of truth; no circular type imports.
  */
 
-import {
-  type CustomSegmentDefinition,
-  type OnWarningCallback,
-  type Profile,
-} from "../parser/types.js";
+import type { CustomSegmentDefinition, OnWarningCallback, Profile } from "../parser/types.js";
 
 import { buildDescribe } from "./describe.js";
-import { type DefinedProfile } from "./typed-fields.js";
+import type { DefinedProfile } from "./typed-fields.js";
 import {
   composeOnWarning,
   mergeCustomSegments,

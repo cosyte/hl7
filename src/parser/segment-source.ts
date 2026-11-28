@@ -19,7 +19,7 @@
 import { HOLDS_ESCAPE } from "./scan.js";
 import { buildSegment } from "./tokenize.js";
 import { markAlteredFields } from "./wire-fidelity.js";
-import { type EncodingCharacters, type RawField, type RawSegment } from "./types.js";
+import type { EncodingCharacters, RawField, RawSegment } from "./types.js";
 
 /**
  * A scanned message's segments, each built on first request and then kept.

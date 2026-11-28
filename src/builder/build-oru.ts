@@ -21,13 +21,13 @@
 
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import { type RawField, type RawSegment } from "../parser/types.js";
-import { type CWE } from "../model/types/cwe.js";
-import { type TS } from "../model/types/ts.js";
-import { type XCN } from "../model/types/xcn.js";
+import type { RawField, RawSegment } from "../parser/types.js";
+import type { CWE } from "../model/types/cwe.js";
+import type { TS } from "../model/types/ts.js";
+import type { XCN } from "../model/types/xcn.js";
 
 import { encodeComposite } from "./encode-composite.js";
-import { type AdtPatient } from "./build-adt.js";
+import type { AdtPatient } from "./build-adt.js";
 import { pidSegment } from "./segment-bodies.js";
 import {
   assembleSegment,

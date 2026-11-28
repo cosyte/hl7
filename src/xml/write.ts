@@ -5,13 +5,13 @@
 
 import { decodeWindows1252, resolveCharset } from "../parser/charset.js";
 import { findMessageStructureDefinition } from "../parser/message-structure.js";
-import { type Hl7Message } from "../model/message.js";
-import {
-  type EncodingCharacters,
-  type RawComponent,
-  type RawField,
-  type RawRepetition,
-  type RawSegment,
+import type { Hl7Message } from "../model/message.js";
+import type {
+  EncodingCharacters,
+  RawComponent,
+  RawField,
+  RawRepetition,
+  RawSegment,
 } from "../parser/types.js";
 
 import { forbiddenCharacterAt } from "./chars.js";

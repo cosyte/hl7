@@ -24,10 +24,10 @@
 
 import { Buffer } from "node:buffer";
 
-import { type Hl7Message } from "../model/message.js";
+import type { Hl7Message } from "../model/message.js";
 import { decodeWindows1252, resolveCharset } from "../parser/charset.js";
 import { resolveSegment } from "../parser/segment-source.js";
-import { type Hl7Position, type RawSegment } from "../parser/types.js";
+import type { Hl7Position, RawSegment } from "../parser/types.js";
 import { WARNING_CODES, safeCharsetLabel, type Hl7ParseWarning } from "../parser/warnings.js";
 import { emitField } from "./emit-field.js";
 import { emitMessage } from "./to-string.js";

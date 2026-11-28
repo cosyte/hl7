@@ -16,7 +16,7 @@ import {
 } from "./encode-composite.js";
 import { formatHl7Timestamp } from "./format-timestamp.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import { type RawComponent, type RawField, type RawSegment } from "../parser/types.js";
+import type { RawComponent, RawField, RawSegment } from "../parser/types.js";
 
 /**
  * The MSH envelope shared by every typed builder: the addressing + control

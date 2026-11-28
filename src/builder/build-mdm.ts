@@ -27,11 +27,11 @@
 
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import { type RawField, type RawSegment } from "../parser/types.js";
-import { type TS } from "../model/types/ts.js";
+import type { RawField, RawSegment } from "../parser/types.js";
+import type { TS } from "../model/types/ts.js";
 
-import { type AdtEvent, type AdtPatient, type AdtVisit } from "./build-adt.js";
-import { type OruObservation } from "./build-oru.js";
+import type { AdtEvent, AdtPatient, AdtVisit } from "./build-adt.js";
+import type { OruObservation } from "./build-oru.js";
 import { encodeComposite } from "./encode-composite.js";
 import { evnSegment, obxSegment, pidSegment, pv1Segment } from "./segment-bodies.js";
 import {

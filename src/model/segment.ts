@@ -12,7 +12,7 @@ import { Field } from "./field.js";
 import { canonicalSegmentName } from "../parser/known-segments.js";
 import { PendingSegment, resolveSegment } from "../parser/segment-source.js";
 import { boundedIdentifier } from "../parser/tokens.js";
-import { type EncodingCharacters, type RawField, type RawSegment } from "../parser/types.js";
+import type { EncodingCharacters, RawField, RawSegment } from "../parser/types.js";
 
 /** Shared frozen empty list for a Segment built without declared date formats. @internal */
 const EMPTY_DATE_FORMATS: readonly string[] = Object.freeze([]);
