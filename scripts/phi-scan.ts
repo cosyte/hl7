@@ -2,13 +2,21 @@
 /**
  * `@cosyte/hl7` PHI scanner: the CI / pre-commit half of the PHI commit-gate.
  *
- * THE MACHINERY IS NOT IN THIS FILE ANY MORE. Argument parsing and the three
- * modes, the allow-list and override-log readers, target enumeration, the union
- * of the working-tree walk with the bytes git carries at every index path, the
- * completeness rule, every refusal and the cross-cutting SSN / email floor all
- * live in `@cosyte/script-utils/phi-scan` and reach this repo through a version
- * bump. What is here is what is genuinely hl7's: the five per-repo axes below
- * and the HL7 v2 field detector.
+ * THE MACHINERY IS NOT IN THIS FILE. Argument parsing and the three modes, the
+ * allow-list and override-log readers, target enumeration, the union of the
+ * working-tree walk with the bytes git carries at every index path, the
+ * completeness rule, every refusal, the report and the cross-cutting SSN /
+ * email floor all live in `@cosyte/script-utils/phi-scan` and reach this repo
+ * through a version bump. What is here is what is genuinely hl7's: the per-repo
+ * axes below and the HL7 v2 field detector, handed to the engine as a plug-in
+ * (`detectors`).
+ *
+ * A PLUG-IN FINDING CARRIES A PLACE AND A RULE, NEVER A VALUE. The detector
+ * returns `{ place, rule, line }`, where `place` is one of the field ids it
+ * declared before any file was read (`PID-5`, `PV1-7`, or `site-defined-segment`)
+ * and `rule` is one of the engine's rule names. The engine prints its own
+ * sentence for the rule; a finding with any other key refuses the scan. So no
+ * path in this file can put a matched token into a report.
  *
  * IT IS DETECTIVE, NOT PREVENTIVE, on every route. It fires after a write has
  * landed. What it guarantees is that PHI is never carried silently, never that
@@ -25,8 +33,9 @@
  * fixture's identifiers are fake. Any realistic-PHI-shaped token not covered by
  * the allow-list is a hit. Adding a new synthetic fixture therefore means either
  * reusing known-synthetic tokens or consciously extending the allow-list: a
- * reviewed act, never silent. The allow-list is a LOCAL rule and stays here; the
- * engine reads the same file and hands the parsed declarations to `detect`.
+ * reviewed act, never silent. The engine parses the allow-list in its shared tag
+ * grammar (`NAME`, `DOB`, `ID`, `ADDR`, `EMAILDOMAIN`, ...) and hands the parsed
+ * declarations to the detector.
  *
  * Detection is HL7-shape-aware, NOT a blind text regex: the detector parses each
  * message's delimiters (from `MSH-1` / `MSH-2`), splits segments -> fields ->
@@ -64,13 +73,14 @@
  *   - HERE: the three tiers above, the category-to-field map, case-insensitive
  *     segment ids, the header-less-fixture rule, the rule that `src/` is never
  *     parsed as HL7, the four documented limits of the embedded pass, and the
- *     five axes at the bottom of this file.
+ *     axes at the bottom of this file.
  *   - THE ENGINE'S: an in-scope entry that is not a regular file refusing on
  *     BOTH enumerating routes (never echoing the link target); the per-root
  *     observation rule; the enumeration TOCTOU window; the completeness rule;
  *     the `--allow-fixture` admission gate and the two tiers that keep a bypass
  *     from ever reaching exit 0; the index union and its content deduplication;
- *     and the rule that every subprocess is `git`, array-form, never shell.
+ *     the allow-list grammar; the report and its rule sentences; and the rule
+ *     that every subprocess is `git`, array-form, never shell.
  *
  * `phi-scan-overrides.md` documents both halves and says which is which.
  * ---------------------------------------------------------------------------
@@ -82,18 +92,19 @@
  * ---------------------------------------------------------------------------
  */
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 // Types only, erased at run time. The engine itself is loaded by the dynamic
 // import at the bottom of this file, inside the backstop, and nowhere else.
-import type { DetectContext } from "@cosyte/script-utils/phi-scan";
+import type {
+  AllowList,
+  PhiDetector,
+  PhiDetectorInput,
+  PhiFinding,
+  PhiRule,
+} from "@cosyte/script-utils/phi-scan";
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
-
-const REPO_ROOT = process.cwd();
-const ALLOW_LIST_PATH = join(REPO_ROOT, "scripts", "phi-allow-list.txt");
 
 // Roots walked in "all" mode, repo-relative and forward-slashed. `test/fixtures`
 // gets the whole-file HL7 parse; `test` and `src` are hand-written code, not
@@ -317,44 +328,12 @@ interface Delimiters {
   escape: string;
 }
 
-/** A finding, before the engine stamps the locus onto it. */
-type Raise = (h: { segment: string; value: string; reason: string }) => void;
-
-// ---------------------------------------------------------------------------
-// The ADDR half of the allow-list
-// ---------------------------------------------------------------------------
-
 /**
- * Synthetic street-address lines (XAD component 1), lower-cased.
- *
- * THE ENGINE PARSES FOUR OF THIS REPO'S FIVE TAGS AND NOT THIS ONE. Its
- * `AllowList` carries `names`, `dobs`, `ids` and `emailDomains`, because those
- * four are what the cross-cutting floor and the shared detectors consult. `ADDR`
- * is read by `checkAddressField` and by nothing else, so it is parsed HERE, off
- * the same file, rather than pushed into the shared type: an address is a rule
- * about a field only this repo's detector inspects.
- *
- * It is a SECOND READ of one file, which is the cost, and it is bounded to the
- * one run. The engine has already refused a missing allow-list before any
- * detector is called, so this reader is never the thing that reports its
- * absence; it returns an empty set rather than inventing a second refusal with a
- * different message for the same state.
+ * Record one finding: the field id, the engine's rule name, and the one-based
+ * line. Deliberately no value parameter: a detector that cannot be handed the
+ * token cannot pass it on.
  */
-function loadAllowedAddresses(): Set<string> {
-  const out = new Set<string>();
-  if (!existsSync(ALLOW_LIST_PATH)) return out;
-  const raw = readFileSync(ALLOW_LIST_PATH, "utf8");
-  for (const lineRaw of raw.split(/\r?\n/)) {
-    const line = lineRaw.trim();
-    if (line.length === 0 || line.startsWith("#")) continue;
-    const sp = line.indexOf(" ");
-    if (sp < 0) continue;
-    if (line.slice(0, sp) !== "ADDR") continue;
-    const value = line.slice(sp + 1).trim();
-    if (value.length > 0) out.add(value.toLowerCase());
-  }
-  return out;
-}
+type Raise = (place: string, rule: PhiRule) => void;
 
 // ---------------------------------------------------------------------------
 // HL7 v2 structural helpers
@@ -387,28 +366,6 @@ function findHeaderLine(text: string): string | undefined {
     }
   }
   return undefined;
-}
-
-/**
- * The target's own repo-relative path, with the engine's origin label removed.
- *
- * THE DETECTOR IS HANDED THE REPORTED LOCUS, NOT THE PATH, and the two differ on
- * the union half: a target read out of the index arrives as
- * `test/fixtures/x.hl7 (<label>)`. Every scope rule below keys on the PATH (the
- * `.hl7` suffix, the fixture-root prefix), so reading the locus directly would
- * silently drop every index-read fixture off the whole-file HL7 parse and leave
- * it on the floor plus the embedded pass. Measured before it was written: with
- * the locus read verbatim, a PID-5 violator staged and then replaced on disk
- * reports the dashed-SSN floor only.
- *
- * The label is the engine's, from a closed set, and it is always a trailing
- * parenthesised group, so the strip is anchored to the end and is applied ONCE.
- * A repo path that genuinely ends in ` (...)` would be mis-scoped by it; that is
- * the residual, it is narrower than the defect above, and the honest fix is for
- * the engine to hand the detector the bare path beside the locus.
- */
-function targetPath(locus: string): string {
-  return locus.replace(/ \([^()]*\)$/, "");
 }
 
 /**
@@ -476,13 +433,26 @@ function detectDelimiters(text: string): Delimiters {
   };
 }
 
-/** Split a raw message into segment field-arrays (index 0 = segment id). */
-function splitSegments(text: string, d: Delimiters): string[][] {
-  return stripFraming(text)
+/** One segment's field array (index 0 = segment id) and its one-based line. */
+interface SegmentAt {
+  elems: string[];
+  line: number;
+}
+
+/**
+ * Split a raw message into segment field-arrays. The line is counted before
+ * blank lines are dropped, and `stripFraming` removes no line break ahead of
+ * the last segment, so it is the line in the file.
+ */
+function splitSegments(text: string, d: Delimiters): SegmentAt[] {
+  const out: SegmentAt[] = [];
+  stripFraming(text)
     .split(/\r\n|\r|\n/)
-    .map((s) => s.trimEnd())
-    .filter((s) => s.length > 0)
-    .map((s) => s.split(d.field));
+    .forEach((raw, i) => {
+      const seg = raw.trimEnd();
+      if (seg.length > 0) out.push({ elems: seg.split(d.field), line: i + 1 });
+    });
+  return out;
 }
 
 /** Field N of a segment (1-indexed HL7 field position, non-MSH offset). */
@@ -538,11 +508,7 @@ function checkNameField(
       for (const tok of nameTokens(comp, d)) {
         if (!isNameToken(tok)) continue;
         if (!names.has(tok.toUpperCase())) {
-          hit({
-            segment: `${segId}-${String(fieldNo)}`,
-            value: tok,
-            reason: "person-name token not in synthetic allow-list",
-          });
+          hit(`${segId}-${String(fieldNo)}`, "name");
         }
       }
     }
@@ -580,11 +546,7 @@ function checkDobField(
     const dob = normalizeDob(rep.split(d.component)[0] ?? rep);
     if (dob === null) continue;
     if (!dobs.has(dob)) {
-      hit({
-        segment: `${segId}-${String(fieldNo)}`,
-        value: dob,
-        reason: "date of birth not in synthetic allow-list",
-      });
+      hit(`${segId}-${String(fieldNo)}`, "birth-date");
     }
   }
 }
@@ -602,11 +564,7 @@ function checkAddressField(
     // A street line: house number + at least one word (`123 Main St`).
     if (!/^\d+\s+\p{L}/u.test(street)) continue;
     if (!addresses.has(street.toLowerCase())) {
-      hit({
-        segment: `${segId}-${String(fieldNo)}`,
-        value: street,
-        reason: "street address not in synthetic allow-list",
-      });
+      hit(`${segId}-${String(fieldNo)}`, "address");
     }
   }
 }
@@ -622,12 +580,12 @@ function checkPhoneField(
     const digits = rep.replace(/\D/g, "");
     // A real dialable number is >= 10 digits. The `555` fake-exchange
     // convention (555-01xx is reserved for fiction) marks a synthetic number.
+    // WHAT THIS DOES NOT CATCH: a number that carries `555` anywhere passes,
+    // so 555-1234 or an area code of 555 is not flagged although only
+    // 555-0100 to 555-0199 is reserved. Every number it does flag is outside
+    // that block, which is what the engine's sentence for the rule says.
     if (digits.length >= 10 && !digits.includes("555")) {
-      hit({
-        segment: `${segId}-${String(fieldNo)}`,
-        value: rep,
-        reason: "phone number without the 555 fake-exchange convention",
-      });
+      hit(`${segId}-${String(fieldNo)}`, "phone");
     }
   }
 }
@@ -649,11 +607,7 @@ function checkCxField(
     const isSsnType = typeCode === "SS" || typeCode === "SSN";
     if (isSsnType) {
       if (/^\d{9}$/.test(id) && !ids.has(idUpper)) {
-        hit({
-          segment: `${segId}-${String(fieldNo)}`,
-          value: id,
-          reason: "SSN-typed identifier (CX type SS) not in synthetic allow-list",
-        });
+        hit(`${segId}-${String(fieldNo)}`, "ssn");
       }
       continue;
     }
@@ -661,11 +615,7 @@ function checkCxField(
     // 9-digit SSN dropped in the wrong slot). Synthetic fixtures use prefixed
     // shapes (MRN..., ACCT..., FAKE...), so a bare numeric id is suspect.
     if (/^\d{6,9}$/.test(id) && !ids.has(idUpper)) {
-      hit({
-        segment: `${segId}-${String(fieldNo)}`,
-        value: id,
-        reason: "bare-numeric MRN / account identifier not in synthetic allow-list",
-      });
+      hit(`${segId}-${String(fieldNo)}`, "identifier");
     }
   }
 }
@@ -679,11 +629,7 @@ function checkSsnStField(
 ): void {
   const digits = value.replace(/\D/g, "");
   if (/^\d{9}$/.test(digits) && !ids.has(digits.toUpperCase())) {
-    hit({
-      segment: `${segId}-${String(fieldNo)}`,
-      value,
-      reason: "SSN (9-digit) not in synthetic allow-list",
-    });
+    hit(`${segId}-${String(fieldNo)}`, "ssn");
   }
 }
 
@@ -717,11 +663,7 @@ function checkUnknownSegment(
         if (a === null || a === undefined || b === null || b === undefined) continue;
         for (const tok of [a, b]) {
           if (!names.has(tok.toUpperCase())) {
-            hit({
-              segment: `${segId}-${String(f)}`,
-              value: tok,
-              reason: "person-name token in site-defined segment not in synthetic allow-list",
-            });
+            hit(SITE_DEFINED_PLACE, "name");
           }
         }
       }
@@ -733,12 +675,10 @@ function checkUnknownSegment(
 // Known-segment field detectors, shared by the whole-file and embedded scans
 // ---------------------------------------------------------------------------
 
-/** The allow-list declarations this repo's own detectors consult. */
+/** What every category detector is handed besides the segment itself. */
 interface Declared {
-  names: ReadonlySet<string>;
-  dobs: ReadonlySet<string>;
-  ids: ReadonlySet<string>;
-  addresses: ReadonlySet<string>;
+  /** The parsed allow-list: `names`, `dobs`, `ids` and `addresses` are read. */
+  allow: AllowList;
 }
 
 /**
@@ -756,25 +696,25 @@ function checkKnownSegmentFields(
   hit: Raise,
 ): void {
   for (const f of XPN_NAME_FIELDS[segId] ?? []) {
-    checkNameField(segId, f, fieldAt(elems, f), 0, d, declared.names, hit);
+    checkNameField(segId, f, fieldAt(elems, f), 0, d, declared.allow.names, hit);
   }
   for (const f of XCN_NAME_FIELDS[segId] ?? []) {
-    checkNameField(segId, f, fieldAt(elems, f), 1, d, declared.names, hit);
+    checkNameField(segId, f, fieldAt(elems, f), 1, d, declared.allow.names, hit);
   }
   for (const f of DOB_FIELDS[segId] ?? []) {
-    checkDobField(segId, f, fieldAt(elems, f), d, declared.dobs, hit);
+    checkDobField(segId, f, fieldAt(elems, f), d, declared.allow.dobs, hit);
   }
   for (const f of ADDRESS_FIELDS[segId] ?? []) {
-    checkAddressField(segId, f, fieldAt(elems, f), d, declared.addresses, hit);
+    checkAddressField(segId, f, fieldAt(elems, f), d, declared.allow.addresses, hit);
   }
   for (const f of PHONE_FIELDS[segId] ?? []) {
     checkPhoneField(segId, f, fieldAt(elems, f), d, hit);
   }
   for (const f of CX_ID_FIELDS[segId] ?? []) {
-    checkCxField(segId, f, fieldAt(elems, f), d, declared.ids, hit);
+    checkCxField(segId, f, fieldAt(elems, f), d, declared.allow.ids, hit);
   }
   for (const f of SSN_ST_FIELDS[segId] ?? []) {
-    checkSsnStField(segId, f, fieldAt(elems, f), declared.ids, hit);
+    checkSsnStField(segId, f, fieldAt(elems, f), declared.allow.ids, hit);
   }
 }
 
@@ -795,6 +735,35 @@ const PHI_FIELD_SEGMENTS: ReadonlySet<string> = new Set<string>([
   ...Object.keys(CX_ID_FIELDS),
   ...Object.keys(SSN_ST_FIELDS),
 ]);
+
+/**
+ * The one place a finding in a segment with no field schema names. A `Z...`
+ * segment id is site-defined, so it is not a place the detector can declare
+ * before reading a file: the field id is given up for a fixed name.
+ */
+const SITE_DEFINED_PLACE = "site-defined-segment";
+
+/**
+ * Every place a finding may name, declared to the engine before any file is
+ * read: each mapped field as `<segment>-<field>`, and the site-defined place.
+ * Derived from the maps, so a field added to one is declared with it.
+ */
+const PLACES: readonly string[] = [
+  ...new Set<string>([
+    ...[
+      XPN_NAME_FIELDS,
+      XCN_NAME_FIELDS,
+      DOB_FIELDS,
+      ADDRESS_FIELDS,
+      PHONE_FIELDS,
+      CX_ID_FIELDS,
+      SSN_ST_FIELDS,
+    ].flatMap((map) =>
+      Object.entries(map).flatMap(([seg, fields]) => fields.map((f) => `${seg}-${String(f)}`)),
+    ),
+    SITE_DEFINED_PLACE,
+  ]),
+];
 
 /**
  * A PHI-field segment id at a token boundary, followed by the default HL7 field
@@ -876,37 +845,100 @@ const EMBEDDED_SEGMENT_RE = new RegExp(
  *     guess reads program text as patient data. Stated so nobody reads the pass
  *     as complete.
  */
-function extractEmbeddedSegments(text: string): string[] {
-  const out: string[] = [];
+function extractEmbeddedSegments(text: string): RunAt[] {
+  const out: RunAt[] = [];
   // A source-level `\r`, `\n` or `\r\n` escape stands in for the wire segment
-  // separator. Two characters in the file's bytes, so this is a text
-  // substitution and not `stripFraming`'s real-control-character handling.
+  // separator. Two characters in the file's bytes, so it is a separator here
+  // and not `stripFraming`'s real-control-character handling.
   // `${...}` goes first and collapses to nothing, so an interpolated field stays
   // an EMPTY field rather than shifting every field after it.
-  const lines = text
-    .replace(/\$\{[^{}]*\}/g, "")
-    .replace(/\\r\\n|\\r|\\n/g, "\n")
-    .split(/\r\n|\r|\n/);
-  for (const line of lines) {
-    for (const m of line.matchAll(EMBEDDED_SEGMENT_RE)) {
+  const { erased, lineAt } = eraseInterpolations(text);
+  // Split on a real line break and on a source-level escape in one pass, so
+  // each piece keeps its offset and the line it starts on can be counted. A
+  // real CR beside an escaped LF yields an empty piece between them, and an
+  // empty piece holds no run, so the pieces with content are the ones a
+  // substitute-then-split would give.
+  const sep = /\r\n|\r|\n|\\r\\n|\\r|\\n/g;
+  let from = 0;
+  const pieces: { piece: string; at: number }[] = [];
+  for (const m of erased.matchAll(sep)) {
+    pieces.push({ piece: erased.slice(from, m.index), at: from });
+    from = m.index + m[0].length;
+  }
+  pieces.push({ piece: erased.slice(from), at: from });
+  for (const { piece, at } of pieces) {
+    for (const m of piece.matchAll(EMBEDDED_SEGMENT_RE)) {
       const start = m.index;
-      const rest = line.slice(start);
+      const rest = piece.slice(start);
       // Cut at the first source quote: everything after it is program text.
       const q = rest.search(/["'`]/);
       const run = (q < 0 ? rest : rest.slice(0, q)).trimEnd();
-      if (run.length > 0) out.push(run);
+      if (run.length > 0) out.push({ run, line: lineAt(at + start) });
     }
   }
   return out;
 }
 
-function scanEmbeddedHl7(text: string, declared: Declared, hit: Raise): void {
+/** One embedded segment run and the one-based line of the file it starts on. */
+interface RunAt {
+  run: string;
+  line: number;
+}
+
+/**
+ * Erase every `${...}` interpolation, and say for an offset in the result which
+ * line of the ORIGINAL text it came from. An interpolation can span a line
+ * break, which the erasure removes, so the line is counted over the original.
+ */
+function eraseInterpolations(text: string): {
+  erased: string;
+  lineAt: (offset: number) => number;
+} {
+  // `shift[k]` is how many original characters were erased before the k-th
+  // kept stretch, so an offset maps back by adding the erasure before it.
+  const stretches: { start: number; shift: number }[] = [];
+  let erased = "";
+  let last = 0;
+  let shift = 0;
+  for (const m of text.matchAll(/\$\{[^{}]*\}/g)) {
+    stretches.push({ start: erased.length, shift });
+    erased += text.slice(last, m.index);
+    shift += m[0].length;
+    last = m.index + m[0].length;
+  }
+  stretches.push({ start: erased.length, shift });
+  erased += text.slice(last);
+  // Line starts in the original, for a binary search.
+  const starts = [0];
+  for (const m of text.matchAll(/\r\n|\r|\n/g)) starts.push(m.index + m[0].length);
+  const lineAt = (offset: number): number => {
+    let shiftHere = 0;
+    for (const st of stretches) {
+      if (st.start <= offset) shiftHere = st.shift;
+      else break;
+    }
+    const orig = offset + shiftHere;
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if ((starts[mid] ?? 0) <= orig) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+  return { erased, lineAt };
+}
+
+function scanEmbeddedHl7(text: string, declared: Declared, out: PhiFinding[]): void {
   const d: Delimiters = { field: "|", component: "^", repetition: "~", escape: "\\" };
-  for (const run of extractEmbeddedSegments(text)) {
+  for (const { run, line } of extractEmbeddedSegments(text)) {
     const elems = run.split(d.field);
     const segId = (elems[0] ?? "").toUpperCase();
     if (!PHI_FIELD_SEGMENTS.has(segId)) continue;
-    checkKnownSegmentFields(segId, elems, d, declared, hit);
+    checkKnownSegmentFields(segId, elems, d, declared, (place, rule) => {
+      out.push({ place, rule, line });
+    });
   }
 }
 
@@ -914,9 +946,12 @@ function scanEmbeddedHl7(text: string, declared: Declared, hit: Raise): void {
 // HL7 message scanner
 // ---------------------------------------------------------------------------
 
-function scanHl7(text: string, declared: Declared, hit: Raise): void {
+function scanHl7(text: string, declared: Declared, out: PhiFinding[]): void {
   const d = detectDelimiters(text);
-  for (const elems of splitSegments(text, d)) {
+  for (const { elems, line } of splitSegments(text, d)) {
+    const hit: Raise = (place, rule) => {
+      out.push({ place, rule, line });
+    };
     // Segment ids are matched case-insensitively: the lenient parser accepts a
     // lowercase `pid`, so the scanner must normalize before every lookup or a
     // mixed-case feed silently escapes the per-field detectors.
@@ -927,7 +962,7 @@ function scanHl7(text: string, declared: Declared, hit: Raise): void {
     if (segId === "MSH" || segId === "FHS" || segId === "BHS") continue;
 
     if (!KNOWN_SEGMENTS.has(segId)) {
-      checkUnknownSegment(segId, elems, d, declared.names, hit);
+      checkUnknownSegment(segId, elems, d, declared.allow.names, hit);
       continue;
     }
 
@@ -977,50 +1012,38 @@ function isStagedReadable(relPath: string): boolean {
 }
 
 /**
- * Read once per process rather than per target: the file does not change inside
- * a run, and `detect` is called once per target (2,000-odd in an `all` sweep).
+ * The HL7 v2 field detector, as the engine's plug-in: the per-standard half of
+ * the boundary, and the only detection this repo supplies.
  *
- * LAZY RATHER THAN A MODULE-SCOPE `const`, AND THAT IS THE EXIT CONTRACT RATHER
- * THAN A STYLE CHOICE. Evaluated at import time, a `readFileSync` that throws
- * (an allow-list that exists but is a directory, or mode 000) escapes before the
- * engine has run at all, so the top-level backstop at the bottom of this file
- * cannot catch it and node exits 1, THE CODE THIS GATE RESERVES FOR HITS FOUND.
- * Measured: with the read at module scope, an allow-list replaced by a directory
- * printed node's own `EISDIR` stack and exited 1.
- */
-let allowedAddresses: ReadonlySet<string> | null = null;
-function allowedAddressesOnce(): ReadonlySet<string> {
-  allowedAddresses ??= loadAllowedAddresses();
-  return allowedAddresses;
-}
-
-/**
- * The HL7 v2 field detector: the per-standard half of the boundary, and the only
- * detection this repo supplies.
+ * It is handed the target's repo-relative path (the engine adds any origin
+ * label to the report itself), so every scope rule keys on the path as git
+ * names it, whichever route read the bytes. It returns findings and prints
+ * nothing; a throw would refuse the whole scan, so it has no route by which a
+ * record's content could leave through one.
  *
- * It raises against the LOCUS the engine chose (`ctx.path`), never a path of its
- * own, so a hit found in the bytes git carries is never reported against a
- * working-tree file that is clean. It never prints and never throws: a throw
- * refuses the whole scan and its message reaches CI logs verbatim, so this
- * detector has no route by which a record's content could leave through one.
+ * @returns The detector to pass in `detectors`.
+ * @example
+ * runPhiScan({ ...axes, detectors: [hl7FieldDetector()] });
  */
-function detect(ctx: DetectContext): void {
-  const declared: Declared = {
-    names: ctx.allow.names,
-    dobs: ctx.allow.dobs,
-    ids: ctx.allow.ids,
-    addresses: allowedAddressesOnce(),
+function hl7FieldDetector(): PhiDetector {
+  return {
+    name: "hl7-fields",
+    places: PLACES,
+    detect(input: PhiDetectorInput): readonly PhiFinding[] {
+      const declared: Declared = { allow: input.allow };
+      const out: PhiFinding[] = [];
+      if (looksLikeHl7(input.text, input.path)) {
+        scanHl7(input.text, declared, out);
+        return out;
+      }
+      // Non-HL7 target (hand-written src, a test module, plain-text notes): the
+      // embedded pass reads an inline `PID|...` literal with the same field map
+      // a real fixture gets. The engine's shape floor has already run over the
+      // whole file and is additive to this, never replaced by it.
+      scanEmbeddedHl7(input.text, declared, out);
+      return out;
+    },
   };
-  const path = targetPath(ctx.path);
-  if (looksLikeHl7(ctx.text, path)) {
-    scanHl7(ctx.text, declared, ctx.hit);
-    return;
-  }
-  // Non-HL7 target (hand-written src, a test module, plain-text notes): the
-  // embedded pass reads an inline `PID|...` literal with the same field map a
-  // real fixture gets. The engine's shape floor has already run over the whole
-  // file and is additive to this, never replaced by it.
-  scanEmbeddedHl7(ctx.text, declared, ctx.hit);
 }
 
 // EXIT 1 IS RESERVED FOR HITS, so nothing may reach node's default handler: an
@@ -1059,7 +1082,7 @@ void import("@cosyte/script-utils/phi-scan")
       exitCodes: { clean: 0, hits: 1, refuse: 2 },
       scanRoots: SCAN_ROOTS,
       isStagedReadable,
-      detect,
+      detectors: [hl7FieldDetector()],
     }),
   )
   .catch(refuseOnFailure)

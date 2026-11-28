@@ -257,8 +257,9 @@ describe("phi-scan: names", () => {
       ),
     );
     expect(r.code).toBe(1);
-    // Settled: a hit names its position, not the value (script-utils 0.1.0 CHANGELOG; P4).
-    expectPositionNotValue(r.stderr, "segment=ZCA-5", ["Okafor", "Chidi"]);
+    // A hit names its place and line, never the value. A site-defined segment has no field
+    // schema the detector can declare before it reads a file, so its place is a fixed name.
+    expectPositionNotValue(r.stderr, "segment=site-defined-segment line 3", ["Okafor", "Chidi"]);
   });
 });
 
