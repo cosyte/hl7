@@ -77,8 +77,9 @@ pnpm check:no-internal-refs
   regenerate with `pnpm build`, then `pnpm api-surface --write`,
   `pnpm api-surface --entry arbitraries --write`, and `pnpm api-surface --entry tables --write`,
   and review the diff.
-- A change under `src/` carries a changeset (`pnpm changeset`); `.changeset/README.md` says which
-  bump to pick.
+- A change to anything in the npm tarball (`src/`, `README.md`, or a `package.json` field npm
+  shows) carries a changeset (`pnpm changeset`), and every changeset is a `patch`.
+  `.changeset/README.md` says how to write one.
 - No em or en dashes anywhere, commit messages included.
 - `@cosyte/process` owns the build, test, lint, typecheck and format tools and their versions.
   Three stay direct devDependencies, pinned to the versions it pins: `vitest`, because the tests
