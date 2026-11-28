@@ -323,10 +323,10 @@ describe("toBytes: refuses a character the set cannot hold", () => {
   });
 
   it("withholds an unrecognized label from the error", () => {
-    const msg = parseHL7(messageText("SYNTH-SET", "NTE|1||山"));
+    const msg = parseHL7(messageText("NOSUCH-SET", "NTE|1||山"));
     const err = caught(() => msg.toBytes());
     expect(err.charset).toBe("<withheld>");
-    expect(err.message).not.toContain("SYNTH-SET");
+    expect(err.message).not.toContain("NOSUCH-SET");
   });
 
   it("refuses the replacement character in a set that has no byte for it", () => {
@@ -346,7 +346,7 @@ describe("toBytes: refuses a character the set cannot hold", () => {
   it.each([
     ["8859/11", "NTE|1||é"],
     ["ISO IR87", "NTE|1||Renée"],
-    ["SYNTH-SET", "NTE|1||é"],
+    ["NOSUCH-SET", "NTE|1||é"],
   ])("refuses a character above U+007F in %s from a string", (label, nte) => {
     expect(caught(() => parseHL7(messageText(label, nte)).toBytes()).code).toBe(
       "UNENCODABLE_CHARACTER",

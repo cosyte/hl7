@@ -2,18 +2,18 @@
  * Unit tests for `src/serialize/pretty-print.ts::emitPrettyPrint`.
  *
  * Organised by decision block:
- * - Block 1 (D-25 header): exact format, missing-meta renders as `-`, always
+ * - Block 1 (header): exact format, missing-meta renders as `-`, always
  *   ends with `(N segments)`, two-space separator between header fields.
- * - Block 2 (D-23 segment lines): labeled `[N]=value` fields, MSH starts at
+ * - Block 2 (segment lines): labeled `[N]=value` fields, MSH starts at
  *   [3], non-MSH starts at [1], suppression of empty-emitted fields,
  *   `isNull` preserved as `[N]=""`.
- * - Block 3 (D-24 depth): composites render as raw HL7 strings (depth stops
+ * - Block 3 (depth): composites render as raw HL7 strings (depth stops
  *   at field level).
  * - Block 4 (W2 raw-escape rendering): embedded delimiters appear as the
- *   HL7 escape forms via `emitField` re-escape (Plan 01 chokepoint). All 5
+ *   HL7 escape forms via `emitField` re-escape (the one re-escape chokepoint). All 5
  *   active delimiters + `\n -> \.br\`.
  * - Block 5 (line structure): LF separator, no trailing newline, no CR.
- * - Block 6 (D-26 purity): deterministic, non-mutating, never throws.
+ * - Block 6 (purity): deterministic, non-mutating, never throws.
  *
  * The shared tokenizer invariant: `rawSegments` holds
  * DECODED subcomponents. An input `\F\` becomes a literal `|` in the raw
@@ -40,7 +40,7 @@ const CANONICAL_ADT =
   "PV1|1|I|ICU^101^A\r" +
   "OBX|1|NM|GLUC^Glucose^LN||95|mg/dL^^UCUM\r";
 
-// MSH-only - D-26 edge case (emits header + 1 segment line).
+// MSH-only - edge case (emits header + 1 segment line).
 const MSH_ONLY = "MSH|^~\\&|EPIC|MAIN|LIS|REF|20260419101500||ADT^A01|MSG00001|P|2.5\r";
 
 // MSH with minimal MSH-9 (empty message-type) so meta.type is undefined for
@@ -99,7 +99,7 @@ function makeMshSegment(): RawSegment {
 
 // --- Block 1: Header ----------------------------------------------
 
-describe("emitPrettyPrint - Block 1: D-25 header", () => {
+describe("emitPrettyPrint - Block 1: header", () => {
   it("header starts with 'HL7 '", () => {
     const out = parseHL7(CANONICAL_ADT).prettyPrint();
     const [firstLine] = out.split("\n");
@@ -160,7 +160,7 @@ describe("emitPrettyPrint - Block 1: D-25 header", () => {
 
 // --- Block 2: Segment lines ---------------------------------------
 
-describe("emitPrettyPrint - Block 2: D-23 segment lines", () => {
+describe("emitPrettyPrint - Block 2: segment lines", () => {
   it("MSH line starts at [3] (never [1] or [2])", () => {
     const out = parseHL7(CANONICAL_ADT).prettyPrint();
     const mshLine = out.split("\n").find((l) => l.startsWith("MSH"));
@@ -258,7 +258,7 @@ describe("emitPrettyPrint - Block 2: D-23 segment lines", () => {
 
 // --- Block 3: Depth -----------------------------------------------
 
-describe("emitPrettyPrint - Block 3: D-24 depth stops at field level", () => {
+describe("emitPrettyPrint - Block 3: depth stops at field level", () => {
   it("subcomponent-containing field renders raw HL7 string", () => {
     // PID-3 CX with assigningAuthority subcomponents:
     // "MRN^^^HOSP&1.2.3&ISO^MR" - the `HOSP&1.2.3&ISO` subcomponent chain
@@ -294,7 +294,7 @@ describe("emitPrettyPrint - Block 4: W2 raw-escape rendering via emitField", () 
   });
 
   it("user content with embedded `\\n` renders as `\\.br\\`", () => {
-    // OBX-5 with an embedded `\.br\` sequence - Phase 2 decodes it to a
+    // OBX-5 with an embedded `\.br\` sequence - the parser decodes it to a
     // literal `\n`; emitField re-escapes back to `\.br\`.
     const raw =
       "MSH|^~\\&|A|B|C|D|20260419|||ORU^R01|M1|P|2.5\r" +
@@ -381,7 +381,7 @@ describe("emitPrettyPrint - Block 5: line structure", () => {
 
 // --- Block 6: Purity ----------------------------------------------
 
-describe("emitPrettyPrint - Block 6: D-26 purity", () => {
+describe("emitPrettyPrint - Block 6: purity", () => {
   it("never throws on any parseable input (3 diverse fixtures)", () => {
     const canonical = parseHL7(CANONICAL_ADT);
     const mshOnly = parseHL7(MSH_ONLY);

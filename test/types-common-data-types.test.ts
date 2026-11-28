@@ -407,7 +407,7 @@ describe("FC", () => {
 
 describe("Field accessors", () => {
   const raw =
-    "MSH|^~\\&|APP|FAC|LAB|REF|20260102||ORU^R01^ORU_R01|CTRL1|P^T|2.5.1^USA|||||||||PROF-1^CLINIC^2.16.840.1.113883.19.1^ISO\r" +
+    "MSH|^~\\&|APP|FAC|LAB|REF|20260102||ORU^R01^ORU_R01|CTRL1|P^T|2.5.1^USA|||||||||PRV1^CLINIC^2.16.840.1.113883.19.1^ISO\r" +
     "PID|1||MRN0001^^^HOSP^MR||Doe^Jane\r" +
     "PV1|1|O||||||||||||||||||SP^20260101\r" +
     "ORC|NW|PL-1001^CLINIC|FL-2002^LAB\r" +
@@ -422,7 +422,7 @@ describe("Field accessors", () => {
 
   it("asEi, asMsg, asPt, asVid read the header composites", () => {
     expect(msh?.field(21).asEi()).toStrictEqual({
-      entityIdentifier: "PROF-1",
+      entityIdentifier: "PRV1",
       namespaceId: "CLINIC",
       universalId: "2.16.840.1.113883.19.1",
       universalIdType: "ISO",

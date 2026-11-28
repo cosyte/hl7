@@ -1,12 +1,12 @@
 /**
- * TEST-03 edge-case sweep. Per CONTEXT.md D-22, each edge case has its
+ * Edge-case sweep. Each edge case has its
  * own explicit `it(...)` block (NOT a parameterized fs-scan) because
  * each scenario's assertion surface is unique (some are Tier-1 silent,
  * some emit Tier-2 warnings, some affect helper output).
  *
  * Migrated fixtures (decoded-br, embedded-delimiters, null-fields) are
  * exercised by test/round-trip.test.ts's preservation-check block; this
- * file covers the remaining 11 scenarios from CONTEXT.md D-21.
+ * file covers the remaining 11 scenarios.
  */
 
 import { readFileSync } from "node:fs";
@@ -27,7 +27,7 @@ function loadFixture(name: string): string {
   return readFileSync(path.join(FIXTURE_DIR, `${name}.hl7`), "utf8");
 }
 
-describe("edge-cases: line endings (PARSE-08 Tier-1 silent)", () => {
+describe("edge-cases: line endings (Tier-1 silent)", () => {
   it("LF-only line endings parse without warning", () => {
     const msg = parseHL7(loadFixture("lf-line-endings"));
     expect(msg.rawSegments.map((s) => s.name)).toEqual(["MSH", "EVN", "PID", "PV1"]);

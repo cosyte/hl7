@@ -58,20 +58,19 @@ describe("defineProfile: happy path", () => {
     expect(p.dateFormats).toEqual(["MM/DD/YYYY", "YYYY-MM-DD"]);
   });
 
-  it("Wave-2: extends computes full lineage [parent, child]", () => {
-    // Plan 06-02 replaces the Wave-1 stub: lineage now flattens parent
+  it("extends computes full lineage [parent, child]", () => {
+    // Lineage flattens parent
     // lineage + appends child name, deduped by first occurrence.
     const parent = defineProfile({ name: "parent" });
     const child = defineProfile({ name: "child", extends: parent });
     expect(child.lineage).toEqual(["parent", "child"]);
   });
 
-  it("invokes onWarning callback when supplied (composed via D-12 chain)", () => {
-    // Plan 06-02 introduces composeOnWarning: even a single handler is
-    // wrapped in a chain closure for uniform D-12 try/catch behavior. The
+  it("invokes onWarning callback when supplied (composed via chain)", () => {
+    // composeOnWarning wraps even a single handler
+    // in a chain closure for uniform try/catch behavior. The
     // behavior contract ("handler runs when onWarning fires") is what
-    // matters; reference identity was an implementation detail of the
-    // Wave-1 stub that Plan 02 deliberately replaces.
+    // matters; reference identity is an implementation detail.
     let called = false;
     const handler = (): void => {
       called = true;
@@ -87,7 +86,7 @@ describe("defineProfile: happy path", () => {
   });
 });
 
-describe("defineProfile: D-05 customSegments validation", () => {
+describe("defineProfile: customSegments validation", () => {
   it("throws on standard-segment overlay (PID)", () => {
     expect(() =>
       defineProfile({
@@ -167,7 +166,7 @@ describe("defineProfile: D-05 customSegments validation", () => {
   });
 });
 
-describe("defineProfile: D-07 unknown top-level keys", () => {
+describe("defineProfile: unknown top-level keys", () => {
   it("throws on typo'd 'dateFormatz' with 'did you mean dateFormats?' hint", () => {
     try {
       defineProfile({
@@ -202,12 +201,12 @@ describe("defineProfile: D-07 unknown top-level keys", () => {
   });
 });
 
-describe("defineProfile: D-08 date format validation", () => {
+describe("defineProfile: date format validation", () => {
   it("throws on format with no recognised token (literal-only string)", () => {
-    // Plan's behavior note referenced "YYY/MM" as a negative case, but that
+    // "YYY/MM" is not a negative case:
     // string contains "MM" as a literal substring and legitimately matches
     // the month token. Use a string with zero recognised tokens to exercise
-    // the D-08 throw path (Rule-1 fix: plan test example was contradictory).
+    // the throw path.
     expect(() => defineProfile({ name: "bad", dateFormats: ["nope"] })).toThrow(
       ProfileDefinitionError,
     );
@@ -484,8 +483,7 @@ describe("defineProfile: describe()", () => {
   });
 
   it("renders lineage with arrows when more than one name present", () => {
-    // Wave 1 only produces single-name lineage, but describe() must
-    // handle multi-name lineage for Plan 06-02 readiness: verify via a
+    // describe() must handle multi-name lineage: verify via a
     // hand-built Profile passed through buildDescribe.
     const p = defineProfile({ name: "solo" });
     expect(p.describe?.()).toContain("lineage: solo");

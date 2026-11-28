@@ -1,16 +1,16 @@
 /**
- * SER-02 round-trip structural-equivalence sweep. For each canonical
+ * Round-trip structural-equivalence sweep. For each canonical
  * fixture under `test/fixtures/canonical/`, asserts:
  *   - `parseHL7(fixture)` succeeds.
  *   - `parseHL7(parseHL7(fixture).toString()).rawSegments` deeply equals
- *     `parseHL7(fixture).rawSegments` (D-03 structural, not byte,
+ *     `parseHL7(fixture).rawSegments` (structural, not byte,
  *     equivalence on the first pass).
- *   - `parseHL7(emitted).toString() === emitted` byte-for-byte (D-03
- *     idempotency from the second pass).
+ *   - `parseHL7(emitted).toString() === emitted` byte-for-byte
+ *     (idempotency from the second pass).
  *
  * Also covers specific preservation checks for the 3 migrated edge-case
  * fixtures (null-fields, embedded-delimiters, decoded-br: now under
- * `test/fixtures/edge-cases/` Plan 01 D-08), plus the
+ * `test/fixtures/edge-cases/`), plus the
  * oru-r01 repetition-count check and the adt-a01 segment-roster check.
  *
  * The shared `assertStructuralRoundTrip` helper is extracted to
@@ -59,7 +59,7 @@ function assertIdempotency(raw: string): void {
 
 const FIXTURES = ["adt-a01", "oru-r01"] as const;
 
-describe("round-trip: SER-02 structural-equivalence sweep", () => {
+describe("round-trip: structural-equivalence sweep", () => {
   for (const name of FIXTURES) {
     it(`${name} round-trips structurally`, () => {
       assertStructuralRoundTrip(loadFixture(name));

@@ -8,8 +8,7 @@ structural corruption) and serializes spec-clean HL7, with builders, validation 
 
 ## Gate
 
-The gate is under "The gate" in `AGENTS.md`, in CI's order. Run all of it before you push. The
-required checks are in the ruleset on `main`: `gh api repos/cosyte/hl7/rules/branches/main`.
+The gate is under "The gate" in `AGENTS.md`, in CI's order. Run all of it before you push.
 
 ## Hazard
 

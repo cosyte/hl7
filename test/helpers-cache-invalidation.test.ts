@@ -6,9 +6,8 @@
  * `removeSegment`). Collection helpers are NOT memoized: we verify
  * they re-evaluate on every call.
  *
- * Plan 02 owns this file; Plan 03 adds visit-specific mutation cases in a
- * disjoint `test/helpers-cache-invalidation-visit.test.ts` so the two plans
- * can run in parallel on Wave 2 without edit conflicts.
+ * The visit-specific mutation cases live in
+ * `test/helpers-cache-invalidation-visit.test.ts`.
  */
 
 import { describe, expect, it } from "vitest";
@@ -94,9 +93,8 @@ describe("helpers cache invalidation on mutation", () => {
 describe("collection helpers are NOT memoized", () => {
   it("msg.observations() returns a fresh array reference on every call", () => {
     // FIXTURE has no OBX → both calls return empty arrays, but distinct refs.
-    // Plan 03 fills the observations() stub; during Plan 02's window the stub
-    // still throws, so we guard and skip in that window: Plan 03 removes
-    // this branch when the stub is replaced.
+    // An observations() that still throws NOT IMPLEMENTED is tolerated by the
+    // guard below rather than failing the run.
     const msg = parseHL7(FIXTURE);
     try {
       const a = msg.observations();
@@ -105,7 +103,7 @@ describe("collection helpers are NOT memoized", () => {
       expect(a).toStrictEqual(b);
     } catch (err: unknown) {
       if (err instanceof Error && err.message.includes("NOT IMPLEMENTED")) {
-        // Acceptable during Plan 02 execution; Plan 03 unblocks this case.
+        // A stub that is not implemented yet is tolerated here.
         return;
       }
       throw err;

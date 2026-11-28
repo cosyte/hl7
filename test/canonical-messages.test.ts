@@ -1,16 +1,16 @@
 /**
- * TEST-02 canonical message sweep. For each canonical fixture in
- * `test/fixtures/canonical/`, asserts parse success, SER-02 structural
- * round-trip, and a per-fixture helper probe per CONTEXT.md D-20.
+ * Canonical message sweep. For each canonical fixture in
+ * `test/fixtures/canonical/`, asserts parse success, structural
+ * round-trip, and a per-fixture helper probe.
  *
  * Fixture roster (9 total):
  *   - adt-a01, adt-a04, adt-a08: three ADT flavors
- *   - oru-r01: observation results (also doubles as TEST-02 repeating-field
+ *   - oru-r01: observation results (also doubles as repeating-field
  *     structural case via PID-3 ~-separated reps and 3 OBX rows)
  *   - orm-o01: order message
- *   - siu-s12: scheduling notification (parse + round-trip + Phase Q
+ *   - siu-s12: scheduling notification (parse + round-trip +
  *     appointments() probe)
- *   - mdm-t02: document notification (parse + round-trip + Phase Q
+ *   - mdm-t02: document notification (parse + round-trip +
  *     documents() probe)
  *   - z-segments: ADT^A01 + ZXX/ZYY ad-hoc Z-segments
  *   - nested-subcomponents: PID-5 with `&`-delimited subcomponents

@@ -107,7 +107,7 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
   });
 
-  it("fatal errors carry populated message, position, snippet fields (TOL-02 shape)", () => {
+  it("fatal errors carry populated message, position, snippet fields (shape)", () => {
     let caught: unknown;
     try {
       parseHL7("PID|1");
@@ -222,7 +222,7 @@ describe("parseHL7: argument discrimination", () => {
     expect(msg.profile?.name).toBe("epic");
   });
 
-  it("honors PROF-08 opt-out: { profile: null } yields msg.profile === undefined", () => {
+  it("honors opt-out: { profile: null } yields msg.profile === undefined", () => {
     const msg = parseHL7(VALID_MSG, { profile: null });
     expect(msg.profile).toBeUndefined();
   });
@@ -233,7 +233,7 @@ describe("parseHL7: argument discrimination", () => {
   });
 });
 
-describe("parseHL7: PARSE-01 end-to-end: well-formed v2.x messages parse correctly", () => {
+describe("parseHL7: end-to-end: well-formed v2.x messages parse correctly", () => {
   it("parses v2.3 message", () => {
     const msg = parseHL7("MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.3\rPID|||123");
     expect(msg.version).toBe("2.3");

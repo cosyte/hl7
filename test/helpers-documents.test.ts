@@ -4,7 +4,8 @@
  * **availability** status are surfaced as DISTINCT fields and NEVER conflated,
  * a document can be *available* (AV) while still only *in progress* (IP); reading
  * a preliminary document as final is the harm. Also covers the TXA field map,
- * positional OBX grouping, and the HELPERS-07 / D-01 / D-06 contracts.
+ * positional OBX grouping, and the never-throws, frozen, and
+ * not-memoized contracts.
  */
 
 import { readFileSync } from "node:fs";

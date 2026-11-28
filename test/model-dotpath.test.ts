@@ -107,7 +107,7 @@ describe("model/dot-path: resolvePath: acceptance paths", () => {
     expect(resolvePath("PID.3", msg.rawSegments, msg.encodingCharacters)).toBe("100");
   });
 
-  it("collapses depth on PID.5.1.1 (no `&` subcomponents: returns component string, D-04)", () => {
+  it("collapses depth on PID.5.1.1 (no `&` subcomponents: returns component string)", () => {
     const msg = parseHL7(FIXTURE);
     expect(resolvePath("PID.5.1.1", msg.rawSegments, msg.encodingCharacters)).toBe("Smith|Jr");
   });

@@ -3,7 +3,7 @@
  * [RXR]→[{OBX}] order groups). Covers the RXA field map, CVX provenance +
  * dual-coding, NCIT route provenance, the NIP001 administered-vs-historical
  * derivation, verbatim action code, the 999 unknown-dose sentinel, positional
- * RXR/OBX grouping, and the HELPERS-07 never-throws contract.
+ * RXR/OBX grouping, and the never-throws contract.
  */
 
 import { readFileSync } from "node:fs";
@@ -72,7 +72,7 @@ describe("helpers/immunizations: administered dose (RXA field map)", () => {
     expect(imm?.recordOrigin).toBe("administered");
   });
 
-  it("RXA-3 administered date/time as the fidelity TS (Phase N, spec-native month)", () => {
+  it("RXA-3 administered date/time as the fidelity TS (spec-native month)", () => {
     expect(imm?.administeredDateTime).toMatchObject({
       raw: "20260615103000",
       precision: "second",

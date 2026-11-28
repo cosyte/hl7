@@ -10,7 +10,7 @@ import { parseHL7 } from "../src/parser/index.js";
 const MSH = "MSH|^~\\&|APP|FAC|||20250102||ADT^A01|1|P|2.5\r";
 const PID = "PID|||X\r";
 
-describe("helpers/collections: nextOfKin (HELPERS-06, NK1)", () => {
+describe("helpers/collections: nextOfKin (NK1)", () => {
   it("returns [] when no NK1 present", () => {
     expect(parseHL7(MSH + PID).nextOfKin()).toEqual([]);
   });
@@ -35,7 +35,7 @@ describe("helpers/collections: nextOfKin (HELPERS-06, NK1)", () => {
   });
 });
 
-describe("helpers/collections: allergies (HELPERS-06, AL1)", () => {
+describe("helpers/collections: allergies (AL1)", () => {
   it("returns [] when no AL1 present", () => {
     expect(parseHL7(MSH + PID).allergies()).toEqual([]);
   });
@@ -61,7 +61,7 @@ describe("helpers/collections: allergies (HELPERS-06, AL1)", () => {
   });
 });
 
-describe("helpers/collections: diagnoses (HELPERS-06, DG1)", () => {
+describe("helpers/collections: diagnoses (DG1)", () => {
   it("returns [] when no DG1 present", () => {
     expect(parseHL7(MSH + PID).diagnoses()).toEqual([]);
   });
@@ -78,7 +78,7 @@ describe("helpers/collections: diagnoses (HELPERS-06, DG1)", () => {
   });
 });
 
-describe("helpers/collections: insurance (HELPERS-06, IN1 + IN2/IN3 flags)", () => {
+describe("helpers/collections: insurance (IN1 + IN2/IN3 flags)", () => {
   it("returns [] when no IN1 present", () => {
     expect(parseHL7(MSH + PID).insurance()).toEqual([]);
   });
@@ -123,7 +123,7 @@ describe("helpers/collections: insurance (HELPERS-06, IN1 + IN2/IN3 flags)", () 
   });
 });
 
-describe("helpers/collections: universal HELPERS-07 never-throws sweep", () => {
+describe("helpers/collections: universal never-throws sweep", () => {
   // every helper must return undefined/[]/default on missing/malformed
   // data without throwing.
   const EMPTY_MSH_ONLY = "MSH|^~\\&|||||||ADT^A01|1|P|2.5";

@@ -94,10 +94,10 @@ describe("property: buildAck verbatim echo for delimiter-bearing control ids", (
         const raw = `MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260101120000||ADT^A01|${controlId}|P|2.5\r`;
         const inbound = parseHL7(raw);
         // The invariant: MSA-2 === the inbound MSH-10's verbatim wire text
-        // (`Field.text`). Both sides share the D-02 canonicalization of
+        // (`Field.text`). Both sides share the canonicalization of
         // insignificant empties (an all-empty repetition/component strips),
         // so comparing against `.text` (not the raw generator string) pins
-        // exactly the no-truncation claim without re-litigating D-02.
+        // exactly the no-truncation claim without re-checking that canonicalization.
         const expected = inbound.segments("MSH")[0]?.field(10).text ?? "";
         expect(expected.length).toBeGreaterThan(0);
         const ack = buildAck(inbound, { code });

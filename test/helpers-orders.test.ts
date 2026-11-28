@@ -1,6 +1,6 @@
 /**
  * Integration tests for `msg.orders()`.
- * Covers D-12 positional OBX grouping + ORC orderControl attachment.
+ * Covers positional OBX grouping + ORC orderControl attachment.
  */
 
 import { describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ const TWO_ORDERS =
   "OBR|2|PLACER2|FILLER2|HGB^Hemoglobin^LN\r" +
   "OBX|1|NM|HGB^Hemoglobin^LN||14.5|g/dL";
 
-describe("helpers/orders: msg.orders(): HELPERS-05", () => {
+describe("helpers/orders: msg.orders()", () => {
   it("returns [] when no OBR present", () => {
     const msg = parseHL7(MSH + PID);
     expect(msg.orders()).toEqual([]);
@@ -52,7 +52,7 @@ describe("helpers/orders: msg.orders(): HELPERS-05", () => {
     expect("orderControl" in (orders[1] ?? {})).toBe(false);
   });
 
-  it("populates orderedBy as XCN (OBR-16, D-24 option a)", () => {
+  it("populates orderedBy as XCN (OBR-16)", () => {
     const o = parseHL7(TWO_ORDERS).orders()[0];
     expect(o?.orderedBy?.idNumber).toBe("XCN1");
     expect(o?.orderedBy?.familyName).toBe("Doe");

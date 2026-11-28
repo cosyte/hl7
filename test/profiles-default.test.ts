@@ -113,7 +113,7 @@ describe("effects equivalence: default profile === explicit profile", () => {
     expect(viaDefault.profile?.lineage).toEqual(["parent", "child"]);
   });
 
-  it("UNKNOWN_SEGMENT suppression lands equivalently (Plan 03 integration)", () => {
+  it("UNKNOWN_SEGMENT suppression lands equivalently", () => {
     const p = defineProfile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },

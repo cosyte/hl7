@@ -1,16 +1,16 @@
 /**
- * Unit tests for `src/serialize/to-json.ts::emitJson`. Organised by
- * decision block per the Plan 03 contract:
+ * Unit tests for `src/serialize/to-json.ts::emitJson`. Organized by
+ * behavior:
  *
- * - D-17 raw-tree mirror (encodingCharacters + segments + isNull + verbatim subs).
- * - D-17 + Claude's-Discretion: `repetitions` is ALWAYS `[]` when empty (never omitted).
- * - D-19 warnings array always present.
- * - D-20 profile conditional: when present, exactly `{name, lineage}` keys.
- * - D-18 `JSON.stringify(msg)` auto-invokes `toJSON` and produces the same string.
- * - D-07 / D-30 purity + no caching (new reference each call; never throws;
+ * - raw-tree mirror (encodingCharacters + segments + isNull + verbatim subs).
+ * - `repetitions` is ALWAYS `[]` when empty (never omitted).
+ * - warnings array always present.
+ * - profile conditional: when present, exactly `{name, lineage}` keys.
+ * - `JSON.stringify(msg)` auto-invokes `toJSON` and produces the same string.
+ * - purity + no caching (new reference each call; never throws;
  *   non-mutating; deterministic).
- * - D-21 `SerializedMessage` type annotation compiles (smoke: one annotated const).
- * - W5 top-level boundary freeze; inner arrays NOT deep-frozen (D-30 cost doctrine).
+ * - `SerializedMessage` type annotation compiles (smoke: one annotated const).
+ * - W5 top-level boundary freeze; inner arrays NOT deep-frozen (cost doctrine).
  */
 
 import { describe, expect, it } from "vitest";
@@ -35,7 +35,7 @@ const ABSENT_FIELD_FIXTURE = "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" +
 const ESCAPED_FIXTURE =
   "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" + "PID|1||MRN001||Smith\\F\\Jones^John\r";
 
-// MLLP-framed fixture: Phase 2 emits MLLP_FRAMING_STRIPPED warning by default.
+// MLLP-framed fixture: the parser emits MLLP_FRAMING_STRIPPED warning by default.
 const MLLP_FRAMED = `\u000BMSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\rPID|1||MRN001\r\u001C\u000D`;
 
 describe("emitJson: Block 1: raw-tree mirror shape", () => {
@@ -90,7 +90,7 @@ describe("emitJson: Block 1: raw-tree mirror shape", () => {
   });
 
   it("subcomponents verbatim (decoded: NOT re-escaped)", () => {
-    // Plan 02 shared invariant: tokenize unescapes on parse. The raw tree
+    // Shared invariant: tokenize unescapes on parse. The raw tree
     // stores `Smith|Jones` (decoded), NOT `Smith\F\Jones`. emitJson mirrors
     // the decoded raw tree directly: no re-escape.
     const msg = parseHL7(ESCAPED_FIXTURE);
@@ -104,7 +104,7 @@ describe("emitJson: Block 1: raw-tree mirror shape", () => {
   });
 });
 
-describe("emitJson: Block 2: repetitions always present as [] (D-17 + discretion)", () => {
+describe("emitJson: Block 2: repetitions always present as [] (never omitted)", () => {
   it("empty-field repetitions === []", () => {
     const msg = parseHL7(ABSENT_FIELD_FIXTURE);
     const snap = msg.toJSON();
@@ -155,7 +155,7 @@ describe("emitJson: Block 3: warnings", () => {
   });
 });
 
-describe("emitJson: Block 4: profile (D-20 structural two-keys contract)", () => {
+describe("emitJson: Block 4: profile (structural two-keys contract)", () => {
   it("profile key absent when msg.profile is undefined", () => {
     const msg = parseHL7(CLEAN_FIXTURE);
     expect(msg.profile).toBeUndefined();
@@ -173,7 +173,7 @@ describe("emitJson: Block 4: profile (D-20 structural two-keys contract)", () =>
     expect(snap.profile?.lineage).toEqual(["epic"]);
   });
 
-  it("profile contains EXACTLY the keys `name` and `lineage` (D-20 structural contract)", () => {
+  it("profile contains EXACTLY the keys `name` and `lineage` (structural contract)", () => {
     const msg = parseHL7(CLEAN_FIXTURE, {
       profile: { name: "epic", lineage: ["epic"] },
     });
@@ -219,7 +219,7 @@ describe("emitJson: Block 6: purity + non-mutation + no caching", () => {
     expect(msg.toJSON()).toEqual(msg.toJSON());
   });
 
-  it("two calls return NEW references (D-30 no caching)", () => {
+  it("two calls return NEW references (no caching)", () => {
     const msg = parseHL7(CLEAN_FIXTURE);
     expect(msg.toJSON()).not.toBe(msg.toJSON());
   });
@@ -247,7 +247,7 @@ describe("emitJson: Block 8: W5 boundary freeze", () => {
     expect(Object.isFrozen(snap)).toBe(true);
   });
 
-  it("inner arrays are NOT deep-frozen (D-30 cost doctrine: boundary-freeze only)", () => {
+  it("inner arrays are NOT deep-frozen (cost doctrine: boundary-freeze only)", () => {
     const msg = parseHL7(CLEAN_FIXTURE);
     const snap = msg.toJSON();
     // Codifies the intentional runtime-mutability of inner arrays: TS readonly

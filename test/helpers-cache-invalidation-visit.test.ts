@@ -1,9 +1,7 @@
 /**
  * Cache memoization + invalidation tests for `msg.visit`.
- * Parallel to Plan 02's `helpers-cache-invalidation.test.ts` (which covers
- * meta + patient + the D-06 collection assertion). This file is intentionally
- * disjoint so Plans 02 and 03 can run in parallel on Wave 2 without editing
- * the same test file.
+ * A companion to `helpers-cache-invalidation.test.ts` (which covers
+ * meta + patient + the collection assertion).
  *
  * Coverage:
  *   - Memoization: `msg.visit === msg.visit` across reads.

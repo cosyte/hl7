@@ -12,7 +12,7 @@
  *   - every `warning.code` is a member of the public `WARNING_CODES` set
  *     (no ad-hoc / unregistered codes leak out);
  *   - every warning carries positional context (`position.segmentIndex` is a
- *     finite number, per the TOL-02 "positional context present" requirement).
+ *     finite number: positional context is always present).
  *
  * This is the generative analogue of `test/parser-malformed-sweep.test.ts`
  * (which pins the 4 fatal fixtures) and `test/parser-warnings.test.ts`.

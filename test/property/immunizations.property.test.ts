@@ -3,8 +3,8 @@
  *
  * The load-bearing claims, over thousands of generated RXA segments:
  *   1. `immunizations()` NEVER throws on arbitrary RXA content (including
- *      malformed/empty fields and adversarial dose amounts): HELPERS-07 holds
- *      for the VXU extractor.
+ *      malformed/empty fields and adversarial dose amounts): the never-throws
+ *      contract holds for the VXU extractor.
  *   2. A well-formed CVX vaccine code + dose amount survives parse → project
  *      verbatim (identifier, coding-system provenance, strict-parsed numeric).
  *   3. The action code (RXA-21) is surfaced VERBATIM and never defaulted: a

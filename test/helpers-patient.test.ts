@@ -1,8 +1,7 @@
 /**
- * Integration tests for `msg.patient` (HELPERS-02 +
- * HELPERS-07). Verifies D-04 undefined-on-no-PID, D-07/D-08 MRN pick, D-17
- * Western fullName, D-18 flat Date, D-19 locked name shortcuts, D-20 phones
- * concat, D-01 frozen, D-23 auto-unescape, HELPERS-07 never-throw.
+ * Integration tests for `msg.patient`. Verifies undefined-on-no-PID, the
+ * MRN pick, the Western fullName, the flat Date, the name shortcuts, phone
+ * concatenation, freezing, auto-unescape, and never throwing.
  */
 
 import { describe, expect, it } from "vitest";

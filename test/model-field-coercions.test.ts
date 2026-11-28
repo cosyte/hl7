@@ -1,8 +1,8 @@
 /**
  * Field coercion integration tests: verify that every `Field.asXxx()` method
- * wires through to the corresponding Plan 02 / Plan 03 composite parser and
+ * wires through to the corresponding composite parser and
  * returns a correctly-shaped result against a real `parseHL7`-produced
- * message. Also verifies the empty-field fallback (no throw) and the D-09
+ * message. Also verifies the empty-field fallback (no throw) and the
  * "not memoized" guarantee.
  */
 

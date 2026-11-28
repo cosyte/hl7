@@ -1,5 +1,5 @@
 /**
- * TEST-05 + TEST-06 sweep. For every fixture in
+ * Strict-mode sweep. For every fixture in
  * `test/fixtures/vendor-quirks/`, asserts:
  *   - lenient parse succeeds (every fixture is a structurally valid
  *     HL7 message that the parser can accept)
@@ -12,12 +12,11 @@
  *     an emit site auto-promotes the todo into a passing test without
  *     touching this file.
  *
- * The fixture filename is the kebab-case of its target code (Plan 07-04
- * D-12); adding a new fixture file to the directory auto-joins the
+ * The fixture filename is the kebab-case of its target code; adding a new fixture file to the directory auto-joins the
  * sweep (`readdirSync` + `describe.each`). See
  * `test/fixtures/vendor-quirks/README.md` for per-fixture notes.
  *
- * Per D-14, co-triggered warnings are permitted; we use `.toContain` on
+ * Co-triggered warnings are permitted; we use `.toContain` on
  * the codes array, not `.toEqual([code])`.
  */
 

@@ -13,19 +13,19 @@ import { parseHL7 } from "../src/index.js";
 const MSH_PLAIN = "MSH|^~\\&|APP|FAC|LAB|REF|20260102||ORM^O01|CTRL1|P|2.5.1\r";
 const MSH_PROFILES =
   "MSH|^~\\&|APP|FAC|LAB|REF|20260102||ORM^O01|CTRL1|P|2.5.1|||||||||" +
-  "PROF-1^CLINIC^2.16.840.1.113883.19.1^ISO~~PROF-2\r";
+  "PRV1^CLINIC^2.16.840.1.113883.19.1^ISO~~PRV2\r";
 
 describe("meta.messageProfileIdentifiers (MSH-21)", () => {
   it("reads every MSH-21 repetition as an EI and skips an empty one", () => {
     const meta = parseHL7(MSH_PROFILES + "PID|1||MRN0001").meta;
     expect(meta.messageProfileIdentifiers).toStrictEqual([
       {
-        entityIdentifier: "PROF-1",
+        entityIdentifier: "PRV1",
         namespaceId: "CLINIC",
         universalId: "2.16.840.1.113883.19.1",
         universalIdType: "ISO",
       },
-      { entityIdentifier: "PROF-2" },
+      { entityIdentifier: "PRV2" },
     ]);
     expect(Object.isFrozen(meta.messageProfileIdentifiers)).toBe(true);
     expect(Object.isFrozen(meta.messageProfileIdentifiers?.[0])).toBe(true);

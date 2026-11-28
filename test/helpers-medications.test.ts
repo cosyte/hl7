@@ -2,7 +2,7 @@
  * Integration tests for `msg.medications()` (RXO/RXE/RXD/RXA with
  * RXR/RXC grouped positionally). Covers the four contexts, give-code
  * provenance, the amount-vs-strength separation (never reconciled), positional
- * grouping, the HELPERS-07 never-throws contract, and the ORC-1 order control
+ * grouping, the never-throws contract, and the ORC-1 order control
  * each medication carries from the ORC that opened its order group.
  */
 
@@ -85,7 +85,7 @@ describe("helpers/medications: contexts", () => {
   });
 });
 
-describe("helpers/medications: amount vs strength are never reconciled (Phase D §4)", () => {
+describe("helpers/medications: amount vs strength are never reconciled", () => {
   it("surfaces BOTH the coded drug and the disagreeing explicit strength", () => {
     const m = parseHL7(loadFixture("ndc-redundant-strength")).medications()[0];
     // The NDC give code implies a 10 mg product...
@@ -185,7 +185,7 @@ describe("helpers/medications: fail-safe + immutability", () => {
       const raw = loadFixture(name);
       const msg = parseHL7(raw);
       expect(() => msg.medications()).not.toThrow();
-      // SER-02 structural round-trip.
+      // structural round-trip.
       const rt = parseHL7(msg.toString());
       expect(rt.rawSegments).toEqual(msg.rawSegments);
     }

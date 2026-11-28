@@ -1,5 +1,5 @@
 /**
- * Plan 06-03 Task 4: D-22 `profile.onWarning` chain.
+ * The `profile.onWarning` chain.
  *
  * Covers the observable ordering + isolation contract for the profile
  * onWarning chain hoisted into `makeEmitter` in Task 2:

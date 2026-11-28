@@ -7,7 +7,7 @@
  * `removeSegment`). These properties assert, over generated messages, that:
  *
  *   1. The `warnings` array is frozen and survives mutation by reference
- *      (mutation methods never touch it: model/message.ts D-16).
+ *      (mutation methods in model/message.ts never touch it).
  *   2. Cached wrapper arrays (`segments(type)` / `allSegments()`) are rebuilt
  *      (new identity) after a mutation: i.e. a mutation cannot leave a stale
  *      wrapper aliasing freed internals.

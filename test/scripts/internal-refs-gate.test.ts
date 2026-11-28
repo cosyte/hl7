@@ -15,7 +15,7 @@
  * finding this file exists to produce, and the two that matter most in a clinical parser are
  * opposite failures:
  *
- *   * A GATE THAT SEES LESS ships internal identifiers, meta-repo paths and process commentary
+ *   * A GATE THAT SEES LESS ships internal identifiers, private file paths and process commentary
  *     inside a published clinical toolkit and inside the JSDoc that renders in every consumer's
  *     editor. A published tarball cannot be recalled.
  *   * A GATE THAT SEES MORE tells a remediator to rewrite `MSH-2`, `PID-3`, `PKG-1`,
@@ -92,8 +92,7 @@ const SCRIPT_KEY = "check:no-internal-refs";
 
 /**
  * The number of cases in this file when the corpus first went green against the local shell
- * gate, recorded in `pipeline/active/S0340-hl7-internal-refs-adoption/notes.md` for THE
- * LOCAL-GREEN COMMIT. The floor only ever moves UP: a case removed to make a swap pass is the
+ * gate. The floor only ever moves UP: a case removed to make a swap pass is the
  * failure mode this number exists to catch.
  */
 const CASE_FLOOR = 62;

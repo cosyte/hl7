@@ -6,7 +6,7 @@
  * 1. **Spec-valid** generators (`specCleanMessageRaw`, plus the `RawField`
  *    builders) produce HL7 that the serializer can emit and the parser can
  *    re-read with byte/structural fidelity. They deliberately AVOID the
- *    documented round-trip traps (trailing-empty strip D-02, whitespace
+ *    documented round-trip traps (trailing-empty strip, whitespace
  *    trimming, the explicit-null `""` collision) so a structural-equality
  *    failure means a real bug, not a known lossy transform.
  *
@@ -43,7 +43,7 @@ const DELIMITER_CHARS = ["|", "^", "~", "\\", "&", "\n"] as const;
 /**
  * A non-empty, trim-stable plain value drawn from {@link SAFE_CHARS}. No
  * leading/trailing ASCII whitespace (so `trimFields` never fires), never the
- * two-char string `""`, and never empty (so it survives the D-02
+ * two-char string `""`, and never empty (so it survives the
  * trailing-empty strip as its own subcomponent).
  */
 export function safeValue(): fc.Arbitrary<string> {
@@ -83,7 +83,7 @@ export function leafValue(): fc.Arbitrary<string> {
 /**
  * A single spec-valid `RawField`: 1 to 3 repetitions, each 1 to 3 components, each
  * 1 to 2 subcomponents, every leaf a non-empty {@link leafValue}. Because every
- * leaf is non-empty there are no trailing empties for the D-02 strip to
+ * leaf is non-empty there are no trailing empties for the strip to
  * remove, so the field survives serialize→parse structurally unchanged.
  *
  * `isNull` is always `false` here; explicit-null behavior is covered by
@@ -107,8 +107,8 @@ export function nullField(): fc.Arbitrary<RawField> {
  * A field-or-string entry suitable for `addSegment`. Mixes plain safe strings,
  * full structured fields, and the empty string (absent field). Crucially it
  * does NOT emit a lone explicit-null because two adjacent absent fields and a
- * trailing absent field are positionally indistinguishable after the D-02
- * segment-level rules: using structured/non-empty values keeps the round-trip
+ * trailing absent field are positionally indistinguishable after the
+ * segment-level trailing-empty rules: using structured/non-empty values keeps the round-trip
  * exact while still covering repetitions, components, and subcomponents.
  */
 export function segmentFieldEntry(): fc.Arbitrary<string | RawField> {

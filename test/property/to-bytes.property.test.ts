@@ -40,14 +40,14 @@ const SINGLE_BYTE_SETS = [
   "8859/11",
   "ISO IR87",
   "UNICODE UTF-16",
-  "SYNTH-SET",
+  "NOSUCH-SET",
 ] as const;
 
 /** The MSH-18 values written as UTF-8: blank (the ASCII default) and UTF-8. */
 const UTF8_SETS = ["", "UNICODE UTF-8"] as const;
 
 /** The sets the library does not decode, which a message from text may use only in ASCII. */
-const UNDECODED_SETS = ["8859/9", "8859/11", "ISO IR87", "SYNTH-SET"] as const;
+const UNDECODED_SETS = ["8859/9", "8859/11", "ISO IR87", "NOSUCH-SET"] as const;
 
 /** The sets no single-byte writing can be, ASCII included. */
 const WIDE_SETS = ["UNICODE UTF-16", "UNICODE UTF-32"] as const;

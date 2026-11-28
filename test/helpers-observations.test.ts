@@ -1,9 +1,9 @@
 /**
- * Integration tests for `msg.observations()` (HELPERS-04,
- * HELPERS-07). Covers the D-13 value-type-discriminated union across every v1
- * valueType (NM / ST / TX / FT / TS / DT / CWE / CE / ID + unknown), D-15
- * common field shape, D-05 empty-list semantics, D-06 no-memoization, D-18
- * flat Date, and D-22 never-throws.
+ * Integration tests for `msg.observations()`. Covers the
+ * value-type-discriminated union across every v1
+ * valueType (NM / ST / TX / FT / TS / DT / CWE / CE / ID + unknown), the
+ * common field shape, empty-list semantics, no memoization, the
+ * flat Date, and never throwing.
  */
 
 import { describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ function obx(valueType: string, value: string): string {
   return `OBX|1|${valueType}|GLU^Glucose^LN||${value}|mg/dL|80-110||||F|||20250102153100\r`;
 }
 
-describe("helpers/observations: msg.observations(): D-13 value-type dispatch", () => {
+describe("helpers/observations: msg.observations(): value-type dispatch", () => {
   it("NM → value is a number", () => {
     const msg = parseHL7(MSH + obx("NM", "120"));
     const o = msg.observations()[0];
@@ -34,7 +34,7 @@ describe("helpers/observations: msg.observations(): D-13 value-type dispatch", (
     expect(o?.value).toBe(120);
   });
 
-  it("NM unparseable → value undefined (D-22 never throws)", () => {
+  it("NM unparseable → value undefined (never throws)", () => {
     const msg = parseHL7(MSH + obx("NM", "abc"));
     const o = msg.observations()[0];
     expect(o?.valueType).toBe("NM");
@@ -147,7 +147,7 @@ describe("helpers/observations: shape + common fields", () => {
     expect(o?.observedDateTime?.valid).toBe(true);
   });
 
-  it("identifier is always present (D-15 locked: even for an empty OBX-3)", () => {
+  it("identifier is always present (locked: even for an empty OBX-3)", () => {
     const fx = MSH + "OBX|1|NM||||||||||F\r";
     const o = parseHL7(fx).observations()[0];
     expect(o?.identifier).toBeDefined();
@@ -177,7 +177,7 @@ describe("helpers/observations: collection contract", () => {
     expect(Object.isFrozen(msg.observations())).toBe(true);
   });
 
-  it("returns distinct references on repeat calls (D-06 NOT memoized)", () => {
+  it("returns distinct references on repeat calls (NOT memoized)", () => {
     const msg = parseHL7(MSH + obx("NM", "120"));
     const a = msg.observations();
     const b = msg.observations();
@@ -239,7 +239,7 @@ describe("helpers/observations: SN structured-numeric", () => {
     expect(o?.value).toBeUndefined();
   });
 
-  it("the inner SN value object is frozen (D-01 deep immutability)", () => {
+  it("the inner SN value object is frozen (deep immutability)", () => {
     const msg = parseHL7(MSH + obx("SN", ">^90"));
     const o = msg.observations()[0];
     expect(Object.isFrozen(o?.value)).toBe(true);
@@ -269,7 +269,7 @@ describe("helpers/observations: OBX-6 UCUM flag", () => {
   });
 });
 
-describe("helpers/observations: buildObservation export (Plan 04 reuse)", () => {
+describe("helpers/observations: buildObservation export (reused by other helpers)", () => {
   it("observations()[0] shape matches per-segment behavior", () => {
     const msg = parseHL7(MSH + obx("NM", "120"));
     const obx0 = msg.segments("OBX")[0];
