@@ -39,7 +39,7 @@ export const RELEASE_JOB_ID = "release";
 
 /** The reusable workflow the release job must delegate to, ref included. */
 export const SHARED_RELEASE_WORKFLOW =
-  "cosyte/.github/.github/workflows/release.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc";
+  "cosyte/.github/.github/workflows/release.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1";
 
 const WORKFLOW_LABEL = "`" + RELEASE_WORKFLOW_PATH + "`";
 const JOB_LABEL = "`" + RELEASE_JOB_ID + "`";
