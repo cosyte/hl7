@@ -973,7 +973,8 @@ describe("the publishable tarball", () => {
     const packed = spawnSync(
       "npm",
       ["pack", "--ignore-scripts", "--pack-destination", packDir, "--loglevel", "error"],
-      { cwd: REPO_ROOT, encoding: "utf8", shell: false, timeout: SLOW },
+      // On Windows `npm` is a `.cmd` shim, which Node starts only through a shell.
+      { cwd: REPO_ROOT, encoding: "utf8", shell: process.platform === "win32", timeout: SLOW },
     );
     expect(packed.status, `${packed.stdout ?? ""}${packed.stderr ?? ""}`).toBe(0);
 

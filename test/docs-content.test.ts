@@ -39,14 +39,22 @@ const root = join(import.meta.dirname, "..");
 const distEntry = join(root, "dist", "index.mjs");
 const distArbitraries = join(root, "dist", "arbitraries.mjs");
 const distTables = join(root, "dist", "tables.mjs");
-const resolve = (specifier: string): string | undefined =>
-  specifier === "@cosyte/hl7"
-    ? distEntry
-    : specifier === "@cosyte/hl7/arbitraries"
-      ? distArbitraries
-      : specifier === "@cosyte/hl7/tables"
-        ? distTables
-        : undefined;
+/**
+ * The built file a sample's import of the package names, as a `file:` URL: the runner writes the
+ * result into the sample's `import`, and on Windows an absolute path there is read as a URL whose
+ * scheme is the drive letter.
+ */
+const resolve = (specifier: string): string | undefined => {
+  const file =
+    specifier === "@cosyte/hl7"
+      ? distEntry
+      : specifier === "@cosyte/hl7/arbitraries"
+        ? distArbitraries
+        : specifier === "@cosyte/hl7/tables"
+          ? distTables
+          : undefined;
+  return file === undefined ? undefined : pathToFileURL(file).href;
+};
 
 beforeAll(() => {
   // On Windows `pnpm` is a `.cmd` shim, which Node runs only through a shell.

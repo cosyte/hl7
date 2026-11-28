@@ -40,7 +40,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
+
+import { requireBinScript } from "../_helpers/bin-script.js";
 
 const REPO_ROOT = process.cwd();
 const GATE_BIN = join(REPO_ROOT, "node_modules", ".bin", "cosyte-attw");
@@ -63,13 +65,24 @@ interface RunResult {
   out: string;
 }
 
+/**
+ * Run one of this repository's installed bins (`GATE_BIN` or `ATTW_BIN`). The JavaScript file the
+ * bin names is started with the running Node, because on Windows `node_modules/.bin/<name>` is a
+ * shell script Node cannot start; on every system the bin's own code runs with the same arguments.
+ */
 function run(
   bin: string,
   args: string[],
   cwd: string,
   env: NodeJS.ProcessEnv = process.env,
 ): RunResult {
-  const r = spawnSync(bin, args, { cwd, encoding: "utf8", timeout: 100_000, env });
+  const script = requireBinScript(REPO_ROOT, basename(bin));
+  const r = spawnSync(process.execPath, [script, ...args], {
+    cwd,
+    encoding: "utf8",
+    timeout: 100_000,
+    env,
+  });
   return { code: r.status ?? -1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
