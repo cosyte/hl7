@@ -75,7 +75,7 @@ function composeFullName(name: XPN): string | undefined {
  * const fullName = msg.patient?.fullName; // "Jane Q Smith, Jr", synthetic
  * console.log(msg.patient?.dateOfBirth?.precision); // "day": a fidelity TS
  * const phones = (msg.patient?.phoneNumbers ?? []).map((p) => p.telephoneNumber);
- * // phones: ["555-1234"], synthetic
+ * // phones: ["555-0134"], synthetic
  * ```
  *
  * @internal

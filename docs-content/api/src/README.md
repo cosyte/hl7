@@ -627,7 +627,7 @@ Telecommunication Number).
 
 ```ts
 const phone = msg.segments("PID")[0]?.field(13)?.asXtn();
-const number = phone?.telephoneNumber; // "555-1234", synthetic
+const number = phone?.telephoneNumber; // "555-0134", synthetic
 ```
 
 ##### render()
@@ -14795,7 +14795,7 @@ Component positions (HL7 1-indexed; this interface is 0-indexed by key):
 ```ts
 import type { XTN } from "@cosyte/hl7";
 const phone: XTN = {
-  telephoneNumber: "(555) 555-1234",
+  telephoneNumber: "(555) 555-0134",
   telecommunicationUseCode: "WPN",
   telecommunicationEquipmentType: "PH",
 };
@@ -19398,7 +19398,7 @@ Encode an XTN (telecom, 12 components) to a spec-clean field.
 
 ```ts
 import { encodeXtn } from "@cosyte/hl7";
-encodeXtn({ telephoneNumber: "555-1234", telecommunicationUseCode: "PRN" });
+encodeXtn({ telephoneNumber: "555-0134", telecommunicationUseCode: "PRN" });
 ```
 
 ***
@@ -21608,12 +21608,12 @@ position 12 are silently ignored in v1.
 ```ts
 import { parseXtn, DEFAULT_ENCODING_CHARACTERS } from "@cosyte/hl7";
 const rep = { components: [
-  { subcomponents: ["555-1234"] },
+  { subcomponents: ["555-0134"] },
   { subcomponents: ["PRN"] },
   { subcomponents: ["PH"] },
 ] };
 const xtn = parseXtn(rep, DEFAULT_ENCODING_CHARACTERS);
-const phone = xtn.telephoneNumber; // "555-1234", synthetic
+const phone = xtn.telephoneNumber; // "555-0134", synthetic
 ```
 
 ***

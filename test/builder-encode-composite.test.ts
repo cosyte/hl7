@@ -158,7 +158,7 @@ describe("Phase T: typed-composite encoders (emit ∘ parse identity)", () => {
 
   it("XTN round-trips phone components", () => {
     const v = {
-      telephoneNumber: "555-1234",
+      telephoneNumber: "555-0134",
       telecommunicationUseCode: "PRN",
       telecommunicationEquipmentType: "PH",
     };

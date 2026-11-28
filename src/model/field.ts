@@ -316,7 +316,7 @@ export class Field {
    * @example
    * ```ts
    * const phone = msg.segments("PID")[0]?.field(13)?.asXtn();
-   * const number = phone?.telephoneNumber; // "555-1234", synthetic
+   * const number = phone?.telephoneNumber; // "555-0134", synthetic
    * ```
    */
   public asXtn(): XTN {

@@ -18,7 +18,7 @@ const FULL =
   `${MSH}\r` +
   "PID|1||MRN123^^^HOSP^MR~ALT456||Smith^Jane^Q^Jr^Mrs^MD||19800115|F|||" +
   "123 Main St^Apt 4^Boston^MA^02101^USA||" +
-  "(555)555-1234^PRN^PH~(555)555-5678^WPN^PH";
+  "(555)555-0134^PRN^PH~(555)555-0178^WPN^PH";
 
 const NO_PID = MSH;
 const MIN_PID = `${MSH}\r` + "PID|1";
@@ -151,9 +151,9 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
   it("concatenates PID-13 + PID-14 into frozen phoneNumbers (D-20)", () => {
     const phones = parseHL7(FULL).patient?.phoneNumbers;
     expect(phones).toHaveLength(2);
-    expect(phones?.[0]?.telephoneNumber).toBe("(555)555-1234");
+    expect(phones?.[0]?.telephoneNumber).toBe("(555)555-0134");
     expect(phones?.[0]?.telecommunicationUseCode).toBe("PRN");
-    expect(phones?.[1]?.telephoneNumber).toBe("(555)555-5678");
+    expect(phones?.[1]?.telephoneNumber).toBe("(555)555-0178");
     expect(phones?.[1]?.telecommunicationUseCode).toBe("WPN");
     expect(Object.isFrozen(phones)).toBe(true);
   });
