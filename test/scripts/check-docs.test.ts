@@ -701,7 +701,14 @@ describe("links into the generated reference", () => {
 describe("code contract refusals", () => {
   it("refuses a code the source defines but the reference page omits, printing the code", () => {
     const docs = newTree();
-    rewrite(docs, "warning-and-fatal-codes.md", "`EXTRA_FIELDS`", "`EXTRA__FIELDS`");
+    // Every mention goes, the table row and the note on codes nothing emits yet, so the page
+    // names the code nowhere.
+    const text = page(docs, "warning-and-fatal-codes.md");
+    expect(text).toContain("`EXTRA_FIELDS`");
+    writeFileSync(
+      join(docs, "warning-and-fatal-codes.md"),
+      text.replaceAll("`EXTRA_FIELDS`", "`EXTRA__FIELDS`"),
+    );
     const r = run(docs);
     expect(r.code).not.toBe(0);
     expect(r.output).toContain("EXTRA_FIELDS is defined in the source registries but absent");
