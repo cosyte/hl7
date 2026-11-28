@@ -14,18 +14,18 @@ Firsthand-vendored artifacts backing the Phase V (FHIR-bridge readiness) coverag
 
 ## Artifacts
 
-| Local path                                  | Upstream path (@ commit)                                                                      |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Local path                                  | Upstream path (@ commit)                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `sample-mdm-t02.hl7`                        | `samples/messages/Message.hl7_MDM_T02.txt` (**PHI-safe synthetic transcription**, see below) |
-| `ig-segment-maps/MSH-MessageHeader.csv`     | `mappings/segments/HL7 Segment - FHIR R4_ MSH[MessageHeader] - R4.csv`                        |
-| `ig-segment-maps/EVN-Provenance.csv`        | `mappings/segments/HL7 Segment - FHIR R4_ EVN[Provenance] - Sheet1.csv`                       |
-| `ig-segment-maps/PID-Patient.csv`           | `mappings/segments/HL7 Segment - FHIR R4_ PID[Patient] - PID.csv`                             |
-| `ig-segment-maps/PV1-Encounter.csv`         | `mappings/segments/HL7 Segment - FHIR R4_ PV1[Encounter] - PV1.csv`                           |
-| `ig-segment-maps/ORC-ServiceRequest.csv`    | `mappings/segments/HL7 Segment - FHIR R4_ ORC[ServiceRequest] - ORC.csv`                      |
-| `ig-segment-maps/TQ1-ServiceRequest.csv`    | `mappings/segments/HL7 Segment - FHIR R4_ TQ1[ServiceRequest] - TQ1.csv`                      |
-| `ig-segment-maps/OBR-DiagnosticReport.csv`  | `mappings/segments/HL7 Segment - FHIR R4_ OBR[DiagnosticReport] - OBR.csv`                    |
-| `ig-segment-maps/TXA-DocumentReference.csv` | `mappings/segments/HL7 Segment - FHIR R4_ TXA[DocumentReference] - Sheet1.csv`                |
-| `ig-segment-maps/OBX-Observation.csv`       | `mappings/segments/HL7 Segment - FHIR R4_ OBX[Observation] - OBX.csv`                         |
+| `ig-segment-maps/MSH-MessageHeader.csv`     | `mappings/segments/HL7 Segment - FHIR R4_ MSH[MessageHeader] - R4.csv`                       |
+| `ig-segment-maps/EVN-Provenance.csv`        | `mappings/segments/HL7 Segment - FHIR R4_ EVN[Provenance] - Sheet1.csv`                      |
+| `ig-segment-maps/PID-Patient.csv`           | `mappings/segments/HL7 Segment - FHIR R4_ PID[Patient] - PID.csv`                            |
+| `ig-segment-maps/PV1-Encounter.csv`         | `mappings/segments/HL7 Segment - FHIR R4_ PV1[Encounter] - PV1.csv`                          |
+| `ig-segment-maps/ORC-ServiceRequest.csv`    | `mappings/segments/HL7 Segment - FHIR R4_ ORC[ServiceRequest] - ORC.csv`                     |
+| `ig-segment-maps/TQ1-ServiceRequest.csv`    | `mappings/segments/HL7 Segment - FHIR R4_ TQ1[ServiceRequest] - TQ1.csv`                     |
+| `ig-segment-maps/OBR-DiagnosticReport.csv`  | `mappings/segments/HL7 Segment - FHIR R4_ OBR[DiagnosticReport] - OBR.csv`                   |
+| `ig-segment-maps/TXA-DocumentReference.csv` | `mappings/segments/HL7 Segment - FHIR R4_ TXA[DocumentReference] - Sheet1.csv`               |
+| `ig-segment-maps/OBX-Observation.csv`       | `mappings/segments/HL7 Segment - FHIR R4_ OBX[Observation] - OBX.csv`                        |
 
 CSV **content is verbatim** upstream (the machine-readable source-path references live in the
 `Identifier` column). Only the filenames are normalized (`SEG-Resource.csv`) for a space-free repo

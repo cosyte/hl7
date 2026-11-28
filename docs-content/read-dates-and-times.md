@@ -43,11 +43,11 @@ sent?.offsetMinutes; // => -300
 Three functions convert a fidelity `TS`. Every Cosyte parser that reads dates exports the same three
 names with the same meaning.
 
-| Function                  | Returns                            | What you get                                           |
-| ------------------------- | ---------------------------------- | ------------------------------------------------------ |
-| `toObject(value)`         | frozen `DateParts`, or `undefined` | the stated calendar parts as a plain object            |
-| `toISO(value)`            | `string`, or `undefined`           | ISO 8601, cut to the stated precision                  |
-| `toDate(value, options?)` | `Date`, or `undefined`             | an instant, only when the timezone is known            |
+| Function                  | Returns                            | What you get                                |
+| ------------------------- | ---------------------------------- | ------------------------------------------- |
+| `toObject(value)`         | frozen `DateParts`, or `undefined` | the stated calendar parts as a plain object |
+| `toISO(value)`            | `string`, or `undefined`           | ISO 8601, cut to the stated precision       |
+| `toDate(value, options?)` | `Date`, or `undefined`             | an instant, only when the timezone is known |
 
 ```ts runnable
 import { parseDtm, toISO, toObject } from "@cosyte/hl7";
@@ -125,9 +125,8 @@ UTC, which is what `+HH:MM` can state. Anything else names no timezone:
 import { parseHL7, toDate, toISO } from "@cosyte/hl7";
 
 // A timestamp on the wire, read by the lenient fallback, stating +99:99.
-const ts = parseHL7(
-  "MSH|^~\\&|SEND|FAC|RECV|FAC|2024-02-29T12:00:00+99:99||ADT^A01|MSG1|P|2.5\r",
-).meta.timestamp;
+const ts = parseHL7("MSH|^~\\&|SEND|FAC|RECV|FAC|2024-02-29T12:00:00+99:99||ADT^A01|MSG1|P|2.5\r")
+  .meta.timestamp;
 
 toISO(ts); // => undefined
 toDate(ts); // => undefined

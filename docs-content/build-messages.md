@@ -46,16 +46,16 @@ Each typed builder is the counterpart of a read helper. It takes structured valu
 `CX` identifiers, a `TS` timestamp) and puts every component in place. A delimiter inside a value is
 escaped, never read as structure, and the result parses back with no warnings.
 
-| Builder                      | Message                                                     | Read it back with                                  |
-| ---------------------------- | ----------------------------------------------------------- | -------------------------------------------------- |
+| Builder                      | Message                                                              | Read it back with                                  |
+| ---------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
 | `buildAdt(event, init)`      | `ADT` admit, discharge, transfer, merge, move, and identifier change | `msg.patient`, `msg.visit`, `msg.identityEvents()` |
-| `buildOru(init)`             | `ORU^R01` observation result                                | `msg.observations()`                               |
-| `buildOrm(init)`             | `ORM^O01` general order                                     | `msg.orders()`                                     |
-| `buildSiu(event, init)`      | `SIU` scheduling notification                               | `msg.appointments()`                               |
-| `buildMdm(event, init)`      | `MDM` clinical document                                     | `msg.documents()`                                  |
-| `buildDft(event, init)`      | `DFT` detail financial transaction                          | `msg.charges()`                                    |
-| `buildVxu(init)`             | `VXU^V04` vaccination record update                         | `msg.immunizations()`                              |
-| `buildAck(inbound, options)` | `ACK` acknowledgment                                        | `interpretAck(msg)`                                |
+| `buildOru(init)`             | `ORU^R01` observation result                                         | `msg.observations()`                               |
+| `buildOrm(init)`             | `ORM^O01` general order                                              | `msg.orders()`                                     |
+| `buildSiu(event, init)`      | `SIU` scheduling notification                                        | `msg.appointments()`                               |
+| `buildMdm(event, init)`      | `MDM` clinical document                                              | `msg.documents()`                                  |
+| `buildDft(event, init)`      | `DFT` detail financial transaction                                   | `msg.charges()`                                    |
+| `buildVxu(init)`             | `VXU^V04` vaccination record update                                  | `msg.immunizations()`                              |
+| `buildAck(inbound, options)` | `ACK` acknowledgment                                                 | `interpretAck(msg)`                                |
 
 ```ts runnable
 import { buildAdt, parseHL7 } from "@cosyte/hl7";

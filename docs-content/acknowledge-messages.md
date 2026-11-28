@@ -82,8 +82,7 @@ ack.warnings.map((w) => w.code); // => ["ACK_NO_CORRELATION_ID"]
 import { interpretAck, parseHL7 } from "@cosyte/hl7";
 
 const received = parseHL7(
-  "MSH|^~\\&|EHR|REF|LAB|MAIN|20260419143005||ACK^R01^ACK|ACK00001|P|2.5\r" +
-    "MSA|AR|EX00042",
+  "MSH|^~\\&|EHR|REF|LAB|MAIN|20260419143005||ACK^R01^ACK|ACK00001|P|2.5\r" + "MSA|AR|EX00042",
 );
 
 const answer = interpretAck(received);

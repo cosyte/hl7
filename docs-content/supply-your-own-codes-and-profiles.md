@@ -74,7 +74,10 @@ const intake: ConformanceProfile = {
 };
 const registry: ConformanceProfile = {
   name: "example-registry",
-  segments: [{ segment: "PID", usage: "R" }, { segment: "RXA", usage: "R" }],
+  segments: [
+    { segment: "PID", usage: "R" },
+    { segment: "RXA", usage: "R" },
+  ],
 };
 
 const ours: readonly MessageProfileEntry[] = [
@@ -133,11 +136,11 @@ trimming.
 
 `outcome` says which case you have, so an unknown profile is never a silent pass:
 
-| `outcome`    | Means                                                                             |
-| ------------ | --------------------------------------------------------------------------------- |
-| `undeclared` | MSH-21 is empty: the message names no profile                                     |
-| `none`       | MSH-21 names one or more profiles, and none of them is in your list               |
-| `one`        | every match is to one profile                                                     |
+| `outcome`    | Means                                                                               |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `undeclared` | MSH-21 is empty: the message names no profile                                       |
+| `none`       | MSH-21 names one or more profiles, and none of them is in your list                 |
+| `one`        | every match is to one profile                                                       |
 | `several`    | the matches reach two or more profiles, from two repetitions or two of your entries |
 
 `profiles` holds each distinct profile matched, in MSH-21 order and then your list's order.
@@ -170,9 +173,13 @@ const ours = [
   { identifier: { entityIdentifier: "EXPROF-3", namespaceId: "EXAMPLEORG" }, profile: local },
 ];
 
-const header = "MSH|^~\\&|EXAPP|EXFAC|EXREG|EXSTATE|20260102080000||ADT^A01|EX00203|P|2.5.1|||||||||";
+const header =
+  "MSH|^~\\&|EXAPP|EXFAC|EXREG|EXSTATE|20260102080000||ADT^A01|EX00203|P|2.5.1|||||||||";
 
-const both = findMessageProfiles(parseHL7(header + "EXPROF-1^EXAMPLEORG~EXPROF-3^EXAMPLEORG"), ours);
+const both = findMessageProfiles(
+  parseHL7(header + "EXPROF-1^EXAMPLEORG~EXPROF-3^EXAMPLEORG"),
+  ours,
+);
 both.outcome; // => "several"
 both.matches.map((m) => [m.repetition, m.entry.profile.name]); // => [[0, "example-intake"], [1, "example-local"]]
 

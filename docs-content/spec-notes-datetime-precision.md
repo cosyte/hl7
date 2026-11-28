@@ -28,8 +28,8 @@ for one.
 
 - `type DtmPrecision = "year"|"month"|"day"|"hour"|"minute"|"second"|"fraction"`.
 - `interface DtmParts { raw; valid; precision?; year?; month?(1 to 12, spec-native); day?; hour?; minute?;
-  second?; fractionalSeconds?(verbatim digits, no dot); hasTimezone; offsetMinutes?(signed, iff tz);
-  matchedFormat?(a declared or built-in format matched); ambiguity?(order refused, see below) }`.
+second?; fractionalSeconds?(verbatim digits, no dot); hasTimezone; offsetMinutes?(signed, iff tz);
+matchedFormat?(a declared or built-in format matched); ambiguity?(order refused, see below) }`.
 - `parseDtm(raw): DtmParts`: pure structural parse of the HL7 DTM shape. **No zero-fill, no `Date`, no
   UTC.** Precision from populated length. Calendar-range check (month 1 to 12, day 1 to 31, hour 0 to 23,
   min/sec 0 to 59, offset hours ≤ 24 with minutes ≤ 59) → on bad shape/range `valid:false`, raw kept, parts omitted, never a
@@ -88,7 +88,7 @@ A read layer over `DtmParts`, carrying the three names every `@cosyte` parser ex
 it never re-parses, and it changes nothing about how a value was parsed.
 
 - `interface DateParts { year?; month?(1 to 12, spec-native); day?; hour?; minute?; second?;
-  millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Frozen. Names singular.
+millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Frozen. Names singular.
 - `toObject(value): DateParts | undefined`: only the stated components, so `Object.keys()` recovers
   the precision. A component the value did not state is **absent**, not present-with-undefined. No
   `raw`, `valid`, `precision`, `hasTimezone`, or `matchedFormat` key. `millisecond` is the first three

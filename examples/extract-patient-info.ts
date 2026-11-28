@@ -36,6 +36,4 @@ console.log("Has a name:", fullName !== undefined);
 console.log("Birth date precision:", dateOfBirth?.precision);
 console.log("Message time precision:", msg.meta.timestamp?.precision);
 console.log("Warnings:", msg.warnings.length);
-console.log(
-  "-> read 5 fields via msg.patient + msg.meta (zero HL7-path knowledge required)",
-);
+console.log("-> read 5 fields via msg.patient + msg.meta (zero HL7-path knowledge required)");

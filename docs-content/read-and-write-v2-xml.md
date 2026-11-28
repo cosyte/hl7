@@ -52,7 +52,10 @@ msg.patient?.mrn; // => "TESTID01" /* synthetic */
 msg.observations()[0]?.value; // => 4.2
 msg.get("PID.5.1"); // => "Test" /* synthetic */
 msg.get("NTE.3"); // => "Seen at 1 | 2 & recheck" /* synthetic */
-const lines = msg.toString().split("\r").filter((line) => line !== "");
+const lines = msg
+  .toString()
+  .split("\r")
+  .filter((line) => line !== "");
 lines.map((line) => line.slice(0, 3)); // => ["MSH", "PID", "OBR", "OBX", "NTE"]
 ```
 
