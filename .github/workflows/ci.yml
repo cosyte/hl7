@@ -34,7 +34,7 @@ jobs:
   # A skipped job satisfies a required check, so require each of the first three only while its
   # input below stays on.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # workflows-2026-11-10-398cd4ded647
+    uses: cosyte/.github/.github/workflows/ci.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       run-phi-scan: true
       run-coverage-ratchet: true
