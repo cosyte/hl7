@@ -289,4 +289,14 @@ describe("the workflow callers", () => {
       'property-runs: "10000"',
     );
   });
+
+  it("release.yml checks the packed tarball before it publishes, at the reference ci.yml uses", () => {
+    const release = read(".github", "workflows", "release.yml");
+    expect(sharedCommit(release, "release.yml")).toBe(
+      sharedCommit(read(".github", "workflows", "ci.yml"), "ci.yml"),
+    );
+    expect(release).toMatch(/^ {6}run-package-checks: true$/mu);
+    // The mutation gate is on by default; setting either input could only loosen it.
+    expect(release).not.toMatch(/^ {6}mutation-(?:workflow|max-age-days):/mu);
+  });
 });
