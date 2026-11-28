@@ -10,7 +10,7 @@
  *      (mutation methods never touch it: model/message.ts D-16).
  *   2. Cached wrapper arrays (`segments(type)` / `allSegments()`) are rebuilt
  *      (new identity) after a mutation: i.e. a mutation cannot leave a stale
- *      wrapper aliasing freed internals (D-17).
+ *      wrapper aliasing freed internals.
  *   3. A read of one message is not perturbed by mutating a SEPARATE parse of
  *      the same bytes: no shared mutable tree leaks across `parseHL7` calls.
  *   4. `setField` does not retroactively alter the value seen through a

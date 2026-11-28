@@ -1,5 +1,5 @@
 /**
- * Property tests for the conformance-profile engine (roadmap Phase U). These
+ * Property tests for the conformance-profile engine. These
  * are the generative analogues of the example-based
  * `test/conformance-validate.test.ts`, pinning the acceptance invariants across
  * thousands of message × profile pairs:

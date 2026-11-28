@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase B SN (Structured Numeric) safety contract.
+ * Property tests for the SN (Structured Numeric) safety contract.
  *
  * The load-bearing clinical claim: a comparator or range carried in an
  * `OBX-2 = SN` result is NEVER silently dropped. The pre-Phase-B parser sent

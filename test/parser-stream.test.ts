@@ -1,7 +1,7 @@
 /**
- * Example-based tests for `parseStream()` (roadmap Phase S: streaming /
+ * Example-based tests for `parseStream()` (streaming /
  * incremental parse). Drives the four canonical stream fixtures plus targeted
- * cases for the Phase-S acceptance criteria:
+ * cases for the acceptance criteria:
  *
  *   - yields one message per MSH boundary as it completes;
  *   - a message split across chunk boundaries (mid-segment, mid-field, even

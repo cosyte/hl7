@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase Q scheduling / document / charge safety contract.
+ * Property tests for the scheduling / document / charge safety contract.
  *
  * The load-bearing claims, over thousands of generated SCH / TXA / FT1 segments:
  *   1. `appointments()` / `documents()` / `charges()` NEVER throw on arbitrary
@@ -38,7 +38,7 @@ function seg(name: string, fields: Record<number, string>, max: number): string 
   return `${name}|${arr.join("|")}`;
 }
 
-describe("property: Phase Q helpers never throw (HELPERS-07)", () => {
+describe("property: helpers never throw", () => {
   it("appointments() tolerates arbitrary SCH + AI* content", () => {
     checkProperty(
       fc.property(junkArb, junkArb, junkArb, (s1, s25, ais3) => {

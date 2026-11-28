@@ -138,7 +138,7 @@ describe("model/field: .asXxx() composite coercions", () => {
     expect(pid.field(5).asNm()).toStrictEqual({ raw: "", value: undefined });
   });
 
-  it("coercions are NOT memoized (D-09): two calls → two distinct objects", () => {
+  it("coercions are NOT memoized: two calls → two distinct objects", () => {
     const msg = parseHL7(FIXTURE);
     const pid5 = msg.segments("PID")[0]?.field(5);
     if (pid5 === undefined) throw new Error("PID-5 missing");

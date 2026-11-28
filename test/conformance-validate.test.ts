@@ -1,5 +1,5 @@
 /**
- * Conformance-profile engine tests (roadmap Phase U: `validateAgainstProfile`).
+ * Conformance-profile engine tests.
  *
  * Covers the four acceptance invariants directly:
  *   - **Never throws**: malformed profile / message yields findings, not an error.

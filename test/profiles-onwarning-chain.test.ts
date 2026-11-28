@@ -9,7 +9,7 @@
  *   - Per-handler try/catch isolation: a throw in either handler does NOT
  *     prevent the other from receiving the warning, and does NOT surface
  *     to the parseHL7 caller.
- *   - Strict mode short-circuits BOTH handlers (existing Phase 2 contract
+ *   - Strict mode short-circuits BOTH handlers (existing contract
  *     preserved).
  *   - Option A hoist coverage: early-pipeline warnings (MLLP framing)
  *     route through both handlers too: distinguishes from a lazy-getter
@@ -29,7 +29,7 @@ import { defineProfile } from "../src/profiles/define.js";
 // fires once per parse.
 const WARN_MSH = "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rZZZ|foo\r";
 
-describe("D-22: profile.onWarning fires BEFORE options.onWarning", () => {
+describe("profile.onWarning fires BEFORE options.onWarning", () => {
   it("both handlers fire in profile-first order on a single emitted warning", () => {
     const callLog: Array<{ who: string; code: string }> = [];
     const profile = defineProfile({

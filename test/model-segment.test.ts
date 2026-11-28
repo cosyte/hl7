@@ -35,7 +35,7 @@ describe("model/segment: Segment wrapper", () => {
     expect(seg.type).toBe("PID");
   });
 
-  it("caches Field wrappers by position: seg.field(3) === seg.field(3) (D-12)", () => {
+  it("caches Field wrappers by position: seg.field(3) === seg.field(3)", () => {
     const msg = parseHL7(FIXTURE);
     const rawPid = msg.rawSegments[1];
     if (rawPid === undefined) throw new Error("no PID");
@@ -57,7 +57,7 @@ describe("model/segment: Segment wrapper", () => {
     expect(f0.value).toBe("PID");
   });
 
-  it("returns a synthetic empty Field for out-of-range positions (MODEL-05)", () => {
+  it("returns a synthetic empty Field for out-of-range positions", () => {
     const msg = parseHL7(FIXTURE);
     const rawPid = msg.rawSegments[1];
     if (rawPid === undefined) throw new Error("no PID");

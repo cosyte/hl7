@@ -1,7 +1,7 @@
 /**
- * Phase 4 Plan 04: integration tests for `msg.nextOfKin()`, `msg.allergies()`,
- * `msg.diagnoses()`, `msg.insurance()` (HELPERS-06 + HELPERS-07).
- * Plus a universal "never throws" sweep covering every Phase 4 helper.
+ * Integration tests for `msg.nextOfKin()`, `msg.allergies()`,
+ * `msg.diagnoses()`, `msg.insurance()`.
+ * Plus a universal "never throws" sweep covering every helper.
  */
 
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ const MSH = "MSH|^~\\&|APP|FAC|||20250102||ADT^A01|1|P|2.5\r";
 const PID = "PID|||X\r";
 
 describe("helpers/collections: nextOfKin (HELPERS-06, NK1)", () => {
-  it("returns [] when no NK1 present (D-05)", () => {
+  it("returns [] when no NK1 present", () => {
     expect(parseHL7(MSH + PID).nextOfKin()).toEqual([]);
   });
 
@@ -27,7 +27,7 @@ describe("helpers/collections: nextOfKin (HELPERS-06, NK1)", () => {
     expect(nk[0]?.contactRole?.identifier).toBe("FTHR");
   });
 
-  it("frozen + NOT memoized (D-06)", () => {
+  it("frozen + NOT memoized", () => {
     const msg = parseHL7(MSH + PID + "NK1|1|Doe");
     const a = msg.nextOfKin();
     expect(Object.isFrozen(a)).toBe(true);
@@ -124,7 +124,7 @@ describe("helpers/collections: insurance (HELPERS-06, IN1 + IN2/IN3 flags)", () 
 });
 
 describe("helpers/collections: universal HELPERS-07 never-throws sweep", () => {
-  // HELPERS-07: every helper must return undefined/[]/default on missing/malformed
+  // every helper must return undefined/[]/default on missing/malformed
   // data without throwing.
   const EMPTY_MSH_ONLY = "MSH|^~\\&|||||||ADT^A01|1|P|2.5";
 

@@ -1,5 +1,5 @@
 /**
- * Phase C: `buildAck` / `interpretAck` / `detectAckMode` coverage.
+ * `buildAck` / `interpretAck` / `detectAckMode` coverage.
  *
  * Three concerns are exercised here:
  *
@@ -496,7 +496,7 @@ describe("downgradePositiveAck: the single upstream downgrade primitive", () => 
   });
 });
 
-describe("buildAck: escape-fidelity MSA-2 echo (HL7-ESC, byte-verbatim)", () => {
+describe("buildAck: escape-fidelity MSA-2 echo (escape fidelity, byte-verbatim)", () => {
   const inboundWith = (controlId: string): string =>
     `MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260101120000||ADT^A01|${controlId}|P|2.5`;
 
@@ -519,7 +519,7 @@ describe("buildAck: escape-fidelity MSA-2 echo (HL7-ESC, byte-verbatim)", () => 
       .toString()
       .split("\r")
       .find((l) => l.startsWith("MSA"));
-    // HL7-ESC: the escape-fidelity overlay preserves the sender's exact wire
+    // the escape-fidelity overlay preserves the sender's exact wire
     // bytes so a byte-level correlation on MSH-10 matches MSA-2.
     expect(msaLine).toBe("MSA|AA|A\\X41\\B");
   });
@@ -561,7 +561,7 @@ describe("buildAck: escape-fidelity MSA-2 echo (HL7-ESC, byte-verbatim)", () => 
     expect(parseHL7(ack.toString()).warnings).toEqual([]);
   });
 
-  // Regression (HL7-ESC refuter): the fidelity overlay carries the inbound's
+  // Regression (escape fidelity): the fidelity overlay carries the inbound's
   // raw bytes in the SENDER's alphabet. Echoing them verbatim under the ACK's
   // DEFAULT alphabet corrupted MSA-2 for a custom-delimiter sender whose escape
   // bytes collide with a default delimiter: breaking §2.9.2.2 correlation. The

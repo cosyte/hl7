@@ -157,7 +157,7 @@ describe("emitSegment: basics", () => {
     expect(emitSegment({ name: "NTE", fields: [placeholder] }, ENC)).toBe("NTE");
   });
 
-  it("D-04 reescape applied through emitField for non-MSH segments", () => {
+  it("reescape applied through emitField for non-MSH segments", () => {
     const seg: RawSegment = {
       name: "PID",
       fields: [placeholder, field([rep(sub("Smith|Jones"))])],
@@ -166,7 +166,7 @@ describe("emitSegment: basics", () => {
   });
 });
 
-describe("emitSegment: MSH guard (D-06)", () => {
+describe("emitSegment: MSH guard", () => {
   const placeholder: RawField = { repetitions: [], isNull: false };
 
   it("throws an Error on MSH input", () => {

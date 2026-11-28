@@ -127,7 +127,7 @@ describe("model/dot-path: resolvePath: acceptance paths", () => {
     expect(resolvePath("MSH.12", msg.rawSegments, msg.encodingCharacters)).toBe("2.5");
   });
 
-  it("returns undefined for a missing segment (MODEL-05)", () => {
+  it("returns undefined for a missing segment", () => {
     const msg = parseHL7(FIXTURE);
     expect(resolvePath("NOT.9.9", msg.rawSegments, msg.encodingCharacters)).toBeUndefined();
   });
@@ -152,7 +152,7 @@ describe("model/dot-path: resolvePath: acceptance paths", () => {
     expect(resolvePath("PID.3[5].1", msg.rawSegments, msg.encodingCharacters)).toBeUndefined();
   });
 
-  it("auto-unescapes at the leaf (D-03)", () => {
+  it("auto-unescapes at the leaf", () => {
     const msg = parseHL7(FIXTURE);
     // PID-5-1 raw is "Smith\F\Jr": after unescape becomes "Smith|Jr".
     expect(resolvePath("PID.5.1", msg.rawSegments, msg.encodingCharacters)).toBe("Smith|Jr");

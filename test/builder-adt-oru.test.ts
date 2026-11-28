@@ -1,7 +1,7 @@
 /**
- * Tests for the Phase T typed message builders `buildAdt` / `buildOru`.
+ * Tests for the typed message builders `buildAdt` / `buildOru`.
  *
- * Acceptance exercised here (roadmap Phase T):
+ * Acceptance exercised here:
  *   - **spec-clean golden**: the builder emits byte-for-byte the recorded
  *     golden for fixed inputs.
  *   - **zero-warning + structurally complete**: a built message re-parses with
@@ -292,7 +292,7 @@ describe("buildOru", () => {
   });
 });
 
-describe("Phase T: every typed input field is emitted (full population)", () => {
+describe("every typed input field is emitted (full population)", () => {
   it("buildAdt emits every supplied PID/PV1/EVN field, zero-warning", () => {
     const msg = buildAdt("A04", {
       sendingApp: "S",

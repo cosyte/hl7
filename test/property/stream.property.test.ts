@@ -1,7 +1,7 @@
 /**
- * Property tests for `parseStream()` (roadmap Phase S). The generative
+ * Property tests for `parseStream()`. The generative
  * analogues of the example-based `test/parser-stream.test.ts` sweep. The
- * headline invariants, restated from the Phase-S acceptance:
+ * headline invariants, restated from the acceptance:
  *
  *   1. Chunk-boundary invariance: feeding the same bytes under ANY chunking
  *      (including 1-byte chunks) yields identical messages to one whole chunk,

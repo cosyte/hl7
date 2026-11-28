@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase D medications safety contract.
+ * Property tests for the medications safety contract.
  *
  * The load-bearing claims, over thousands of generated RX* segments:
  *   1. `medications()` NEVER throws on arbitrary RXO/RXE/RXD/RXA content
@@ -35,7 +35,7 @@ const idArb = fc.stringMatching(/^[A-Za-z0-9]{1,12}$/u);
 const numArb = fc.integer({ min: 0, max: 100_000 });
 const rxTypeArb = fc.constantFrom("RXO", "RXE", "RXD", "RXA");
 
-describe("property: medications() never throws (HELPERS-07)", () => {
+describe("property: medications() never throws", () => {
   it("tolerates arbitrary RX* field content across all four contexts", () => {
     checkProperty(
       fc.property(rxTypeArb, junkArb, junkArb, junkArb, junkArb, (rxType, f1, f2, f3, f4) => {

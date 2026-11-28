@@ -171,7 +171,8 @@ describe("property: PHI safety in warning paths", () => {
   });
 
   it("property: escape-char and whitespace-shaped field VALUES never appear in warnings", () => {
-    // This is the exact property that would have caught HL7-TOKENIZE-PHI:
+    // This is the exact property that would have caught a past leak of message text into a
+    // warning:
     // markers embedded behind a stray/unknown escape character (\Z..\ and an
     // unterminated \..) and surrounded by leading/trailing whitespace, run
     // through the real tokenizer + escape layer.

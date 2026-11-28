@@ -1,5 +1,5 @@
 /**
- * Phase 4 Plan 02: integration tests for `msg.patient` (HELPERS-02 +
+ * Integration tests for `msg.patient` (HELPERS-02 +
  * HELPERS-07). Verifies D-04 undefined-on-no-PID, D-07/D-08 MRN pick, D-17
  * Western fullName, D-18 flat Date, D-19 locked name shortcuts, D-20 phones
  * concat, D-01 frozen, D-23 auto-unescape, HELPERS-07 never-throw.
@@ -23,32 +23,32 @@ const FULL =
 const NO_PID = MSH;
 const MIN_PID = `${MSH}\r` + "PID|1";
 
-describe("helpers/patient: msg.patient (HELPERS-02)", () => {
-  it("returns undefined when no PID exists (D-04)", () => {
+describe("helpers/patient: msg.patient", () => {
+  it("returns undefined when no PID exists", () => {
     expect(parseHL7(NO_PID).patient).toBeUndefined();
   });
 
-  it("returns a frozen Patient when PID exists (D-01)", () => {
+  it("returns a frozen Patient when PID exists", () => {
     const p = parseHL7(FULL).patient;
     expect(p).toBeDefined();
     expect(Object.isFrozen(p)).toBe(true);
   });
 
-  it("picks MR-typed MRN from PID-3 (D-07)", () => {
+  it("picks MR-typed MRN from PID-3", () => {
     expect(parseHL7(FULL).patient?.mrn).toBe("MRN123");
   });
 
-  it("falls back to first CX.idNumber when no MR-typed CX (D-08)", () => {
+  it("falls back to first CX.idNumber when no MR-typed CX", () => {
     const fx = `${MSH}\r` + "PID|||X1~ALT";
     expect(parseHL7(fx).patient?.mrn).toBe("X1");
   });
 
-  it("MR match is case-sensitive: lowercase 'mr' falls back (D-10)", () => {
+  it("MR match is case-sensitive: lowercase 'mr' falls back", () => {
     const fx = `${MSH}\r` + "PID|||ALT~MRN^^^HOSP^mr";
     expect(parseHL7(fx).patient?.mrn).toBe("ALT");
   });
 
-  it("exposes PID-3 identifiers as a frozen readonly CX[] (D-09)", () => {
+  it("exposes PID-3 identifiers as a frozen readonly CX[]", () => {
     const p = parseHL7(FULL).patient;
     expect(p?.identifiers).toHaveLength(2);
     expect(p?.identifiers[0]?.idNumber).toBe("MRN123");
@@ -63,7 +63,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect(Object.isFrozen(p?.identifiers)).toBe(true);
   });
 
-  it("exposes XPN name via .name and flat familyName/givenName/middleName (D-19)", () => {
+  it("exposes XPN name via .name and flat familyName/givenName/middleName", () => {
     const p = parseHL7(FULL).patient;
     expect(p?.name.familyName).toBe("Smith");
     expect(p?.name.givenName).toBe("Jane");
@@ -71,7 +71,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect(p?.name.suffix).toBe("Jr");
     expect(p?.familyName).toBe("Smith");
     expect(p?.givenName).toBe("Jane");
-    expect(p?.middleName).toBe("Q"); // mapped from XPN.secondName per D-19
+    expect(p?.middleName).toBe("Q"); // mapped from XPN.secondName
   });
 
   it("returns empty XPN ({}) for .name when PID-5 is absent", () => {
@@ -82,7 +82,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect("middleName" in (p ?? {})).toBe(false);
   });
 
-  it("composes fullName in Western order (D-17)", () => {
+  it("composes fullName in Western order", () => {
     expect(parseHL7(FULL).patient?.fullName).toBe("Jane Q Smith, Jr");
   });
 
@@ -106,7 +106,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect("fullName" in (p ?? {})).toBe(false);
   });
 
-  it("exposes the fidelity TS for dateOfBirth at day precision (Phase N)", () => {
+  it("exposes the fidelity TS for dateOfBirth at day precision", () => {
     const p = parseHL7(FULL).patient;
     expect(p?.dateOfBirth).toMatchObject({
       raw: "19800115",
@@ -133,7 +133,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect("sex" in (p ?? {})).toBe(false);
   });
 
-  it("exposes address as XAD (D-19)", () => {
+  it("exposes address as XAD", () => {
     const addr = parseHL7(FULL).patient?.address;
     expect(addr).toBeDefined();
     expect(addr?.street).toBe("123 Main St");
@@ -148,7 +148,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect("address" in (p ?? {})).toBe(false);
   });
 
-  it("concatenates PID-13 + PID-14 into frozen phoneNumbers (D-20)", () => {
+  it("concatenates PID-13 + PID-14 into frozen phoneNumbers", () => {
     const phones = parseHL7(FULL).patient?.phoneNumbers;
     expect(phones).toHaveLength(2);
     expect(phones?.[0]?.telephoneNumber).toBe("(555)555-1234");
@@ -172,7 +172,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     expect(phones?.[0]?.telephoneNumber).toBe("(555)123-4567");
   });
 
-  it("never throws on any absent optional fields (HELPERS-07, D-22)", () => {
+  it("never throws on any absent optional fields", () => {
     expect(() => {
       const p = parseHL7(MIN_PID).patient;
       void p?.mrn;
@@ -185,7 +185,7 @@ describe("helpers/patient: msg.patient (HELPERS-02)", () => {
     }).not.toThrow();
   });
 
-  it("auto-unescapes string fields (D-23)", () => {
+  it("auto-unescapes string fields", () => {
     const fx = `${MSH}\r` + "PID|||X||O\\F\\Brien^Patrick";
     const p = parseHL7(fx).patient;
     expect(p?.familyName).toBe("O|Brien"); // \F\ → "|"

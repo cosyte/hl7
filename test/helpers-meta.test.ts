@@ -1,6 +1,6 @@
 /**
- * Phase 4 Plan 02: integration tests for `msg.meta` (HELPERS-01).
- * Verifies the locked field list (D-03, D-18, D-22, D-23) against realistic
+ * Integration tests for `msg.meta`.
+ * Verifies the locked field list against realistic
  * MSH fixtures. All assertions exercise the public read surface: no
  * reach-through to rawSegments.
  */
@@ -14,7 +14,7 @@ const FULL =
 
 const MIN_MSH = "MSH|^~\\&|||||20250102||ADT^A01|1|P|2.5";
 
-describe("helpers/meta: msg.meta (HELPERS-01)", () => {
+describe("helpers/meta: msg.meta", () => {
   it("reads MSH-9 full type string and components", () => {
     const msg = parseHL7(FULL);
     expect(msg.meta.type).toBe("ADT^A01^ADT_A01");
@@ -28,7 +28,7 @@ describe("helpers/meta: msg.meta (HELPERS-01)", () => {
     expect(msg.meta.controlId).toBe("MSG001");
   });
 
-  it("reads MSH-7 timestamp as the fidelity TS (Phase N: no eager UTC)", () => {
+  it("reads MSH-7 timestamp as the fidelity TS (no eager UTC)", () => {
     const msg = parseHL7(FULL);
     expect(msg.meta.timestamp).toMatchObject({
       raw: "20250102153045",
@@ -93,17 +93,17 @@ describe("helpers/meta: msg.meta (HELPERS-01)", () => {
     expect(msg.meta.timestamp?.hour).toBeUndefined();
   });
 
-  it("omits timestamp when MSH-7 is unparseable (D-22)", () => {
+  it("omits timestamp when MSH-7 is unparseable", () => {
     const msg = parseHL7("MSH|^~\\&|||||ABC||ADT^A01|1|P|2.5");
     expect("timestamp" in msg.meta).toBe(false);
   });
 
-  it("is frozen at the top level (D-01)", () => {
+  it("is frozen at the top level", () => {
     const msg = parseHL7(FULL);
     expect(Object.isFrozen(msg.meta)).toBe(true);
   });
 
-  it("never throws on an empty MSH (HELPERS-07, D-22)", () => {
+  it("never throws on an empty MSH", () => {
     expect(() => {
       const msg = parseHL7("MSH|^~\\&|||||||ADT^A01|1|P|2.5");
       void msg.meta.type;
@@ -113,7 +113,7 @@ describe("helpers/meta: msg.meta (HELPERS-01)", () => {
     }).not.toThrow();
   });
 
-  it("auto-unescapes string fields (D-23)", () => {
+  it("auto-unescapes string fields", () => {
     const msg = parseHL7("MSH|^~\\&|A\\F\\B|FAC|||20250102||ADT^A01|1|P|2.5");
     expect(msg.meta.sendingApp).toBe("A|B");
   });

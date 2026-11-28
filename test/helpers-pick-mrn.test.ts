@@ -14,7 +14,7 @@ describe("helpers/pick-mrn: pickMrn", () => {
     expect(pickMrn(identifiers)).toBe("MRN001");
   });
 
-  it("MR wins over an earlier non-MR entry (D-07)", () => {
+  it("MR wins over an earlier non-MR entry", () => {
     const identifiers: readonly CX[] = [
       { idNumber: "X1" },
       { idNumber: "MRN001", identifierTypeCode: "MR" },
@@ -22,7 +22,7 @@ describe("helpers/pick-mrn: pickMrn", () => {
     expect(pickMrn(identifiers)).toBe("MRN001");
   });
 
-  it("falls back to the first CX's idNumber when no MR-typed entry exists (D-08)", () => {
+  it("falls back to the first CX's idNumber when no MR-typed entry exists", () => {
     const identifiers: readonly CX[] = [
       { idNumber: "X1" },
       { idNumber: "X2", identifierTypeCode: "PI" },
@@ -30,7 +30,7 @@ describe("helpers/pick-mrn: pickMrn", () => {
     expect(pickMrn(identifiers)).toBe("X1");
   });
 
-  it("is case-sensitive on 'MR': lowercase 'mr' falls through to first idNumber (D-10)", () => {
+  it("is case-sensitive on 'MR': lowercase 'mr' falls through to first idNumber", () => {
     const identifiers: readonly CX[] = [{ idNumber: "mrn001", identifierTypeCode: "mr" }];
     // lowercase 'mr' does NOT match; fallback is the first CX's idNumber.
     expect(pickMrn(identifiers)).toBe("mrn001");
@@ -38,7 +38,7 @@ describe("helpers/pick-mrn: pickMrn", () => {
 
   it("returns undefined when the first CX has no idNumber and no MR anywhere", () => {
     const identifiers: readonly CX[] = [{ checkDigit: "5" }, { idNumber: "X" }];
-    // D-08: fallback is the FIRST CX's idNumber. First has none → undefined.
+    // Fallback is the FIRST CX's idNumber. First has none → undefined.
     expect(pickMrn(identifiers)).toBeUndefined();
   });
 

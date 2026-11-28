@@ -50,7 +50,7 @@ function parseOrAssertFatal(raw: string | Buffer): ReturnType<typeof parseHL7> |
     if (err instanceof Hl7ParseError) {
       // And only with one of the 4 Tier-3 codes.
       expect(FATAL_CODE_SET.has(err.code)).toBe(true);
-      // Fatals must still carry positional context + a string snippet (TOL-02).
+      // Fatals must still carry positional context + a string snippet.
       expect(typeof err.position).toBe("object");
       expect(typeof err.position.segmentIndex).toBe("number");
       expect(typeof err.snippet).toBe("string");

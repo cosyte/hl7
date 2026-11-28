@@ -1,5 +1,5 @@
 /**
- * Phase 4 Plan 03: integration tests for `msg.observations()` (HELPERS-04,
+ * Integration tests for `msg.observations()` (HELPERS-04,
  * HELPERS-07). Covers the D-13 value-type-discriminated union across every v1
  * valueType (NM / ST / TX / FT / TS / DT / CWE / CE / ID + unknown), D-15
  * common field shape, D-05 empty-list semantics, D-06 no-memoization, D-18
@@ -41,7 +41,7 @@ describe("helpers/observations: msg.observations(): D-13 value-type dispatch", (
     expect(o?.value).toBeUndefined();
   });
 
-  it("TS → value is the fidelity TS (Phase N)", () => {
+  it("TS → value is the fidelity TS", () => {
     const msg = parseHL7(MSH + obx("TS", "20250115120000"));
     const o = msg.observations()[0];
     expect(o?.valueType).toBe("TS");
@@ -68,7 +68,7 @@ describe("helpers/observations: msg.observations(): D-13 value-type dispatch", (
     expect(msg.observations()[0]?.value).toBeUndefined();
   });
 
-  it("CWE → value is a parsed composite (D-14)", () => {
+  it("CWE → value is a parsed composite", () => {
     const msg = parseHL7(MSH + obx("CWE", "E11.9^Type 2 DM^I10"));
     const o = msg.observations()[0];
     expect(o?.valueType).toBe("CWE");
@@ -133,7 +133,7 @@ describe("helpers/observations: msg.observations(): D-13 value-type dispatch", (
   });
 });
 
-describe("helpers/observations: shape + common fields (D-15)", () => {
+describe("helpers/observations: shape + common fields", () => {
   it("setId/identifier/units/referenceRange/status/observedDateTime populated", () => {
     const msg = parseHL7(MSH + obx("NM", "120"));
     const o = msg.observations()[0];
@@ -166,8 +166,8 @@ describe("helpers/observations: shape + common fields (D-15)", () => {
   });
 });
 
-describe("helpers/observations: collection contract (D-05 + D-06 + HELPERS-07)", () => {
-  it("returns [] when no OBX (D-05)", () => {
+describe("helpers/observations: collection contract", () => {
+  it("returns [] when no OBX", () => {
     const msg = parseHL7(MSH + "PID|||X");
     expect(msg.observations()).toEqual([]);
   });
@@ -185,7 +185,7 @@ describe("helpers/observations: collection contract (D-05 + D-06 + HELPERS-07)",
     expect(a).toStrictEqual(b);
   });
 
-  it("never throws on any OBX shape (HELPERS-07)", () => {
+  it("never throws on any OBX shape", () => {
     expect(() => {
       const msg = parseHL7(MSH + "OBX|||||||\r" + "OBX\r");
       void msg.observations();
@@ -203,7 +203,7 @@ describe("helpers/observations: collection contract (D-05 + D-06 + HELPERS-07)",
   });
 });
 
-describe("helpers/observations: SN structured-numeric (Phase B, D-13)", () => {
+describe("helpers/observations: SN structured-numeric", () => {
   it("SN comparator+value is typed, not flattened to the bare comparator string", () => {
     const msg = parseHL7(MSH + obx("SN", "<^10"));
     const o = msg.observations()[0];
@@ -246,7 +246,7 @@ describe("helpers/observations: SN structured-numeric (Phase B, D-13)", () => {
   });
 });
 
-describe("helpers/observations: OBX-6 UCUM flag (Phase B)", () => {
+describe("helpers/observations: OBX-6 UCUM flag", () => {
   it("unitsAreUcum is true when OBX-6 CWE.3 == UCUM", () => {
     const fx = MSH + "OBX|1|NM|GLU^Glucose^LN||120|mg/dL^^UCUM|80-110||||F\r";
     const o = parseHL7(fx).observations()[0];
@@ -280,7 +280,7 @@ describe("helpers/observations: buildObservation export (Plan 04 reuse)", () => 
     expect(o?.setId).toBe("1");
   });
 
-  it("each observation is frozen (D-01)", () => {
+  it("each observation is frozen", () => {
     const msg = parseHL7(MSH + obx("NM", "120"));
     const o = msg.observations()[0];
     expect(Object.isFrozen(o)).toBe(true);

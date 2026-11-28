@@ -1,9 +1,9 @@
 /**
- * Phase 4: cache memoization + invalidation tests (D-02).
+ * Cache memoization + invalidation tests.
  *
  * Proves `msg.meta` / `msg.patient` are memoized across repeat reads and
  * dropped wholesale by every mutation method (`setField`, `addSegment`,
- * `removeSegment`). Collection helpers are NOT memoized per D-06: we verify
+ * `removeSegment`). Collection helpers are NOT memoized: we verify
  * they re-evaluate on every call.
  *
  * Plan 02 owns this file; Plan 03 adds visit-specific mutation cases in a
@@ -21,7 +21,7 @@ const FIXTURE =
 
 const NO_PID = "MSH|^~\\&|APP|FAC|||20250102||ADT^A01|1|P|2.5";
 
-describe("helpers cache memoization (D-02)", () => {
+describe("helpers cache memoization", () => {
   it("msg.meta === msg.meta across repeat reads", () => {
     const msg = parseHL7(FIXTURE);
     expect(msg.meta).toBe(msg.meta);
@@ -40,7 +40,7 @@ describe("helpers cache memoization (D-02)", () => {
   });
 });
 
-describe("helpers cache invalidation on mutation (D-02 + D-17)", () => {
+describe("helpers cache invalidation on mutation", () => {
   it("msg.setField('MSH.10', ...) drops the meta cache", () => {
     const msg = parseHL7(FIXTURE);
     const before = msg.meta;
@@ -91,7 +91,7 @@ describe("helpers cache invalidation on mutation (D-02 + D-17)", () => {
   });
 });
 
-describe("collection helpers are NOT memoized (D-06)", () => {
+describe("collection helpers are NOT memoized", () => {
   it("msg.observations() returns a fresh array reference on every call", () => {
     // FIXTURE has no OBX → both calls return empty arrays, but distinct refs.
     // Plan 03 fills the observations() stub; during Plan 02's window the stub
@@ -101,7 +101,7 @@ describe("collection helpers are NOT memoized (D-06)", () => {
     try {
       const a = msg.observations();
       const b = msg.observations();
-      expect(a).not.toBe(b); // D-06: no memoization
+      expect(a).not.toBe(b); // no memoization
       expect(a).toStrictEqual(b);
     } catch (err: unknown) {
       if (err instanceof Error && err.message.includes("NOT IMPLEMENTED")) {

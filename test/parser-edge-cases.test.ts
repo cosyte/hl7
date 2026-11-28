@@ -27,7 +27,7 @@ function loadFixture(name: string): string {
   return readFileSync(path.join(FIXTURE_DIR, `${name}.hl7`), "utf8");
 }
 
-describe("TEST-03 edge-cases: line endings (PARSE-08 Tier-1 silent)", () => {
+describe("edge-cases: line endings (PARSE-08 Tier-1 silent)", () => {
   it("LF-only line endings parse without warning", () => {
     const msg = parseHL7(loadFixture("lf-line-endings"));
     expect(msg.rawSegments.map((s) => s.name)).toEqual(["MSH", "EVN", "PID", "PV1"]);
@@ -47,7 +47,7 @@ describe("TEST-03 edge-cases: line endings (PARSE-08 Tier-1 silent)", () => {
   });
 });
 
-describe("TEST-03 edge-cases: trailing-newline handling (PARSE-08)", () => {
+describe("edge-cases: trailing-newline handling", () => {
   it("trailing \\r byte is absorbed silently", () => {
     const msg = parseHL7(loadFixture("trailing-newline"));
     // MSH + EVN + PID + PV1: the trailing byte must NOT create a phantom
@@ -63,7 +63,7 @@ describe("TEST-03 edge-cases: trailing-newline handling (PARSE-08)", () => {
   });
 });
 
-describe("TEST-03 edge-cases: empty vs null fields (PARSE-06)", () => {
+describe("edge-cases: empty vs null fields", () => {
   it("empty fields (||) yield RawField.isNull === false", () => {
     const msg = parseHL7(loadFixture("empty-fields"));
     const pid = msg.rawSegments.find((s) => s.name === "PID");
@@ -77,19 +77,19 @@ describe("TEST-03 edge-cases: empty vs null fields (PARSE-06)", () => {
   });
 });
 
-describe("TEST-03 edge-cases: consecutive delimiters (PARSE-05)", () => {
+describe("edge-cases: consecutive delimiters", () => {
   it("multiple adjacent | preserve field count (not collapsed)", () => {
     const msg = parseHL7(loadFixture("consecutive-delimiters"));
     const pid = msg.rawSegments.find((s) => s.name === "PID");
     expect(pid).toBeDefined();
     // The PID body ends with 10 adjacent pipes; the resulting field count
     // must reflect the empty fields (parser does not collapse consecutive
-    // delimiters per PARSE-05). 19 fields total including the name slot.
+    // delimiters). 19 fields total including the name slot.
     expect(pid?.fields.length).toBeGreaterThan(15);
   });
 });
 
-describe("TEST-03 edge-cases: unknown escape sequences (TOL-10)", () => {
+describe("edge-cases: unknown escape sequences", () => {
   it("emits UNKNOWN_ESCAPE_SEQUENCE warning for \\Z99\\", () => {
     const msg = parseHL7(loadFixture("unknown-escapes"));
     expect(msg.warnings.map((w) => w.code)).toContain("UNKNOWN_ESCAPE_SEQUENCE");
@@ -100,7 +100,7 @@ describe("TEST-03 edge-cases: unknown escape sequences (TOL-10)", () => {
     const obx = msg.rawSegments.find((s) => s.name === "OBX");
     expect(obx).toBeDefined();
     const obx5 = obx?.fields[5]?.repetitions[0]?.components[0]?.subcomponents[0];
-    // TOL-10: the verbatim sequence is preserved (the parser does NOT
+    // the verbatim sequence is preserved (the parser does NOT
     // strip an unknown escape: it surfaces a warning and keeps the
     // payload). The full "\Z99\" substring must remain in the decoded
     // value.
@@ -109,7 +109,7 @@ describe("TEST-03 edge-cases: unknown escape sequences (TOL-10)", () => {
   });
 });
 
-describe("TEST-03 edge-cases: custom MSH delimiters (PARSE-02)", () => {
+describe("edge-cases: custom MSH delimiters", () => {
   it("custom delimiters honored on MSH-1 / MSH-2 discovery", () => {
     const msg = parseHL7(loadFixture("custom-msh-delimiters"));
     // MSH-1 = "@", MSH-2 = "~&#\" per the fixture: the parser MUST
@@ -133,7 +133,7 @@ describe("TEST-03 edge-cases: custom MSH delimiters (PARSE-02)", () => {
   });
 });
 
-describe("TEST-03 edge-cases: Unicode names (UTF-8 preservation)", () => {
+describe("edge-cases: Unicode names (UTF-8 preservation)", () => {
   it("accented + CJK characters parse correctly into PID-5 components", () => {
     const msg = parseHL7(loadFixture("unicode-names"));
     const pid = msg.rawSegments.find((s) => s.name === "PID");
@@ -162,7 +162,7 @@ describe("TEST-03 edge-cases: Unicode names (UTF-8 preservation)", () => {
   });
 });
 
-describe("Roadmap Phase A: v2.7+ truncation char (5-char MSH-2)", () => {
+describe("v2.7+ truncation char (5-char MSH-2)", () => {
   it("MSH-2 of length 5 parses without fatal (was INVALID_ENCODING_CHARACTERS)", () => {
     const msg = parseHL7(loadFixture("truncation-char-msh2"));
     // Pre-fix: a v2.7 `^~\&#` 5-char MSH-2 was rejected with the
@@ -210,7 +210,7 @@ describe("Roadmap Phase A: v2.7+ truncation char (5-char MSH-2)", () => {
   });
 });
 
-describe("Roadmap Phase A: highlight + formatting + charset escapes recognized", () => {
+describe("highlight + formatting + charset escapes recognized", () => {
   it("\\H\\…\\N\\ is recognized: no UNKNOWN_ESCAPE_SEQUENCE warning emitted", () => {
     const msg = parseHL7(loadFixture("escape-highlight"));
     expect(msg.warnings.find((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
@@ -262,10 +262,10 @@ describe("Roadmap Phase A: highlight + formatting + charset escapes recognized",
   });
 });
 
-describe("TEST-03 edge-cases: missing optional segments (HELPERS-03)", () => {
+describe("edge-cases: missing optional segments", () => {
   it("ADT^A01 without PV1 yields msg.visit === undefined", () => {
     const msg = parseHL7(loadFixture("missing-optional-segments"));
-    // HELPERS-03: `msg.visit` is undefined when no PV1 segment exists.
+    // `msg.visit` is undefined when no PV1 segment exists.
     // The parser must NOT throw and helpers MUST return undefined rather
     // than a partially-populated Visit.
     expect(msg.visit).toBeUndefined();

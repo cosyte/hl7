@@ -1,5 +1,5 @@
 /**
- * Dedicated fuzz harness (HL7-J Part B): the single "never throw except a
+ * Dedicated fuzz harness: the single "never throw except a
  * 4-fatal `Hl7ParseError`" invariant, run at a high iteration count across
  * three distinct hostile-input shapes that the existing
  * `lenient.property.test.ts` doesn't already generate:
@@ -21,7 +21,7 @@
  * Complements (does not replace) `lenient.property.test.ts`: that file
  * covers the same core invariant against `hostileInput()`/`quirkyMessageRaw()`;
  * this file adds real-corpus delimiter mutation + truncation at fuzz-scale
- * run counts, per HL7-J Part B.
+ * run counts Part B.
  */
 
 import { readFileSync, readdirSync } from "node:fs";

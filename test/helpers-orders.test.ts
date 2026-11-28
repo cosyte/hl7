@@ -1,5 +1,5 @@
 /**
- * Phase 4 Plan 04: integration tests for `msg.orders()` (HELPERS-05, HELPERS-07).
+ * Integration tests for `msg.orders()`.
  * Covers D-12 positional OBX grouping + ORC orderControl attachment.
  */
 
@@ -20,7 +20,7 @@ const TWO_ORDERS =
   "OBX|1|NM|HGB^Hemoglobin^LN||14.5|g/dL";
 
 describe("helpers/orders: msg.orders(): HELPERS-05", () => {
-  it("returns [] when no OBR present (D-05)", () => {
+  it("returns [] when no OBR present", () => {
     const msg = parseHL7(MSH + PID);
     expect(msg.orders()).toEqual([]);
   });
@@ -32,20 +32,20 @@ describe("helpers/orders: msg.orders(): HELPERS-05", () => {
     expect(orders[1]?.observations).toHaveLength(1);
   });
 
-  it("populates placerOrderNumber/fillerOrderNumber (D-16)", () => {
+  it("populates placerOrderNumber/fillerOrderNumber", () => {
     const o = parseHL7(TWO_ORDERS).orders()[0];
     expect(o?.placerOrderNumber).toBe("PLACER1");
     expect(o?.fillerOrderNumber).toBe("FILLER1");
   });
 
-  it("populates universalServiceId as CWE (D-16)", () => {
+  it("populates universalServiceId as CWE", () => {
     const o = parseHL7(TWO_ORDERS).orders()[0];
     expect(o?.universalServiceId?.identifier).toBe("GLU");
     expect(o?.universalServiceId?.text).toBe("Glucose");
     expect(o?.universalServiceId?.nameOfCodingSystem).toBe("LN");
   });
 
-  it("attaches ORC-1 as orderControl when ORC precedes OBR (D-16)", () => {
+  it("attaches ORC-1 as orderControl when ORC precedes OBR", () => {
     const orders = parseHL7(TWO_ORDERS).orders();
     expect(orders[0]?.orderControl).toBe("NW");
     // Second OBR has no preceding ORC: orderControl absent.
@@ -59,14 +59,14 @@ describe("helpers/orders: msg.orders(): HELPERS-05", () => {
     expect(o?.orderedBy?.givenName).toBe("John");
   });
 
-  it("embeds OBX as Observation[] via buildObservation (D-12)", () => {
+  it("embeds OBX as Observation[] via buildObservation", () => {
     const o = parseHL7(TWO_ORDERS).orders()[0];
     expect(o?.observations[0]?.valueType).toBe("NM");
     expect(o?.observations[0]?.value).toBe(120);
     expect(o?.observations[0]?.identifier.identifier).toBe("GLU");
   });
 
-  it("OBX before any OBR is NOT attached to an order (D-12)", () => {
+  it("OBX before any OBR is NOT attached to an order", () => {
     const fx =
       MSH + PID + "OBX|1|NM|EARLY^Early^X||42\r" + "OBR|1|P|F|SVC\r" + "OBX|1|NM|IN^InOrder^X||7";
     const msg = parseHL7(fx);
@@ -92,7 +92,7 @@ describe("helpers/orders: msg.orders(): HELPERS-05", () => {
     expect("orderControl" in (orders[0] ?? {})).toBe(false);
   });
 
-  it("returned array is frozen and not memoized (D-06)", () => {
+  it("returned array is frozen and not memoized", () => {
     const msg = parseHL7(TWO_ORDERS);
     const a = msg.orders();
     const b = msg.orders();
@@ -101,7 +101,7 @@ describe("helpers/orders: msg.orders(): HELPERS-05", () => {
     expect(a).toStrictEqual(b);
   });
 
-  it("never throws on malformed OBR/OBX (HELPERS-07)", () => {
+  it("never throws on malformed OBR/OBX", () => {
     expect(() => {
       const msg = parseHL7(MSH + PID + "OBR\r" + "OBX\r");
       void msg.orders();

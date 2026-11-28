@@ -1,5 +1,5 @@
 /**
- * Phase E: integration tests for `msg.immunizations()` (VXU^V04: ORC→RXA→
+ * Integration tests for `msg.immunizations()` (VXU^V04: ORC→RXA→
  * [RXR]→[{OBX}] order groups). Covers the RXA field map, CVX provenance +
  * dual-coding, NCIT route provenance, the NIP001 administered-vs-historical
  * derivation, verbatim action code, the 999 unknown-dose sentinel, positional
@@ -27,7 +27,7 @@ const MSH = "MSH|^~\\&|APP|FAC|||20250102||VXU^V04|1|T|2.5.1\r";
 const PID = "PID|||X\r";
 
 describe("helpers/immunizations: structure", () => {
-  it("returns [] when no RXA segment present (D-05)", () => {
+  it("returns [] when no RXA segment present", () => {
     expect(parseHL7(MSH + PID).immunizations()).toEqual([]);
   });
 
@@ -36,7 +36,7 @@ describe("helpers/immunizations: structure", () => {
     expect(imms).toHaveLength(2);
   });
 
-  it("the result and its child arrays are frozen (D-01); not memoized (D-06)", () => {
+  it("the result and its child arrays are frozen; not memoized", () => {
     const msg = parseHL7(loadFixture("vxu-v04"));
     const a = msg.immunizations();
     const b = msg.immunizations();
@@ -174,7 +174,7 @@ describe("helpers/immunizations: refusal (RXA-18 + completion status RE)", () =>
   });
 });
 
-describe("helpers/immunizations: never throws (HELPERS-07)", () => {
+describe("helpers/immunizations: never throws", () => {
   it("returns [] for a non-VXU message with no RXA", () => {
     const adt = "MSH|^~\\&|A|B|||20250102||ADT^A01|1|T|2.5\rPID|||X\r";
     expect(() => parseHL7(adt).immunizations()).not.toThrow();

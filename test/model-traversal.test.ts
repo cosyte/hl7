@@ -34,17 +34,17 @@ describe("model/message: traversal methods", () => {
     expect(obx[2]?.field(3).value).toBe("PLT");
   });
 
-  it("msg.segments is cached: same array reference across calls (D-11)", () => {
+  it("msg.segments is cached: same array reference across calls", () => {
     const msg = parseHL7(FIXTURE);
     expect(msg.segments("OBX")).toBe(msg.segments("OBX"));
   });
 
-  it("individual Segment instances are stable (D-11)", () => {
+  it("individual Segment instances are stable", () => {
     const msg = parseHL7(FIXTURE);
     expect(msg.segments("OBX")[0]).toBe(msg.segments("OBX")[0]);
   });
 
-  it("getAll and segments return the same array reference (D-07)", () => {
+  it("getAll and segments return the same array reference", () => {
     const msg = parseHL7(FIXTURE);
     expect(msg.getAll("OBX")).toBe(msg.segments("OBX"));
   });

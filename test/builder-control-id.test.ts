@@ -70,7 +70,7 @@ describe("byteSource: random bytes drawn many at a time and handed out one at a 
   });
 });
 
-describe("generateControlId (D-12)", () => {
+describe("generateControlId", () => {
   it("returns a 23-character string", () => {
     const id = generateControlId();
     expect(id).toHaveLength(23);

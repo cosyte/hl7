@@ -1,5 +1,5 @@
 /**
- * Property tests for Phase O charset decoding: the two safety invariants the
+ * Property tests for charset decoding: the two safety invariants the
  * fail-safe design guarantees over arbitrary MSH-18 declarations + byte content:
  *
  *   1. **A decodable single-byte set never mojibakes.** For any ISO-8859-1

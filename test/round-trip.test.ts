@@ -10,12 +10,12 @@
  *
  * Also covers specific preservation checks for the 3 migrated edge-case
  * fixtures (null-fields, embedded-delimiters, decoded-br: now under
- * `test/fixtures/edge-cases/` per Phase 7 Plan 01 D-08), plus the
+ * `test/fixtures/edge-cases/` Plan 01 D-08), plus the
  * oru-r01 repetition-count check and the adt-a01 segment-roster check.
  *
  * The shared `assertStructuralRoundTrip` helper is extracted to
- * `test/_helpers/structural-equivalence.ts` (D-19) so canonical-messages
- * (Plan 02) and any future round-trip-checking test can import it.
+ * `test/_helpers/structural-equivalence.ts` so canonical-messages
+ * and any future round-trip-checking test can import it.
  */
 
 import { readFileSync } from "node:fs";
@@ -49,7 +49,7 @@ function loadEdgeCaseFixture(name: string): string {
 }
 
 /**
- * D-03 idempotency: byte-identical from the second pass onward.
+ * Idempotency: byte-identical from the second pass onward.
  */
 function assertIdempotency(raw: string): void {
   const once = parseHL7(raw).toString();
@@ -65,7 +65,7 @@ describe("round-trip: SER-02 structural-equivalence sweep", () => {
       assertStructuralRoundTrip(loadFixture(name));
     });
 
-    it(`${name} is idempotent from the second pass onward (D-03)`, () => {
+    it(`${name} is idempotent from the second pass onward`, () => {
       assertIdempotency(loadFixture(name));
     });
   }
@@ -99,7 +99,7 @@ describe("round-trip: specific preservation checks", () => {
     expect(roundTripped.rawSegments).toEqual(original.rawSegments);
     // PID-5 is XPN with 5 components, each containing one of the 5 literal
     // delimiter chars in its decoded form (the raw tree holds DECODED
-    // subcomponents per the Phase 2 tokenize unescape-on-parse contract).
+    // subcomponents per the tokenize unescape-on-parse contract).
     const pidOriginal = original.rawSegments.find((s) => s.name === "PID");
     expect(pidOriginal).toBeDefined();
     const pid5 = pidOriginal?.fields[5]?.repetitions[0]?.components;

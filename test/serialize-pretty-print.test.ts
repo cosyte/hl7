@@ -1,7 +1,7 @@
 /**
- * Unit tests for `src/serialize/pretty-print.ts::emitPrettyPrint` (SER-04).
+ * Unit tests for `src/serialize/pretty-print.ts::emitPrettyPrint`.
  *
- * Organised by Phase 5 Plan 04 decision block:
+ * Organised by decision block:
  * - Block 1 (D-25 header): exact format, missing-meta renders as `-`, always
  *   ends with `(N segments)`, two-space separator between header fields.
  * - Block 2 (D-23 segment lines): labeled `[N]=value` fields, MSH starts at
@@ -15,7 +15,7 @@
  * - Block 5 (line structure): LF separator, no trailing newline, no CR.
  * - Block 6 (D-26 purity): deterministic, non-mutating, never throws.
  *
- * The shared Phase 2 tokenize invariant (Plan 02): `rawSegments` holds
+ * The shared tokenizer invariant: `rawSegments` holds
  * DECODED subcomponents. An input `\F\` becomes a literal `|` in the raw
  * tree; emit-time `emitField` re-escapes back to `\F\`. These tests verify
  * that pretty-print output shows the escape form (round-trip fidelity),
@@ -97,7 +97,7 @@ function makeMshSegment(): RawSegment {
   };
 }
 
-// --- Block 1: Header (D-25) ----------------------------------------------
+// --- Block 1: Header ----------------------------------------------
 
 describe("emitPrettyPrint - Block 1: D-25 header", () => {
   it("header starts with 'HL7 '", () => {
@@ -131,10 +131,10 @@ describe("emitPrettyPrint - Block 1: D-25 header", () => {
     expect(firstLine).toContain("controlId=-");
   });
 
-  it("header contains the raw HL7 timestamp when present (Phase N: no UTC coercion)", () => {
+  it("header contains the raw HL7 timestamp when present (no UTC coercion)", () => {
     const out = parseHL7(CANONICAL_ADT).prettyPrint();
     const [firstLine] = out.split("\n");
-    // Phase N: the header renders MSH-7 verbatim, preserving precision + zone,
+    // The header renders MSH-7 verbatim, preserving precision + zone,
     // rather than coercing an offset-less value to a UTC ISO instant.
     expect(firstLine).toContain("timestamp=20260419101500");
   });
@@ -158,7 +158,7 @@ describe("emitPrettyPrint - Block 1: D-25 header", () => {
   });
 });
 
-// --- Block 2: Segment lines (D-23) ---------------------------------------
+// --- Block 2: Segment lines ---------------------------------------
 
 describe("emitPrettyPrint - Block 2: D-23 segment lines", () => {
   it("MSH line starts at [3] (never [1] or [2])", () => {
@@ -256,7 +256,7 @@ describe("emitPrettyPrint - Block 2: D-23 segment lines", () => {
   });
 });
 
-// --- Block 3: Depth (D-24) -----------------------------------------------
+// --- Block 3: Depth -----------------------------------------------
 
 describe("emitPrettyPrint - Block 3: D-24 depth stops at field level", () => {
   it("subcomponent-containing field renders raw HL7 string", () => {
@@ -276,7 +276,7 @@ describe("emitPrettyPrint - Block 3: D-24 depth stops at field level", () => {
 describe("emitPrettyPrint - Block 4: W2 raw-escape rendering via emitField", () => {
   it("user content with embedded `|` renders as `\\F\\`", () => {
     // Input PID-5 with escaped `|` inside the family name subcomponent.
-    // Phase 2 tokenize decodes `\F\` -> `|` in the raw tree; emitField
+    // the tokenizer decodes `\F\` -> `|` in the raw tree; emitField
     // re-escapes back to `\F\` on emit.
     const raw =
       "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" + "PID|1||MRN001||Smith\\F\\Jones^John\r";
@@ -379,7 +379,7 @@ describe("emitPrettyPrint - Block 5: line structure", () => {
   });
 });
 
-// --- Block 6: Purity (D-26) ----------------------------------------------
+// --- Block 6: Purity ----------------------------------------------
 
 describe("emitPrettyPrint - Block 6: D-26 purity", () => {
   it("never throws on any parseable input (3 diverse fixtures)", () => {

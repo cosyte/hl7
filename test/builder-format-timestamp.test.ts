@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatHl7Timestamp } from "../src/builder/format-timestamp.js";
 
-describe("formatHl7Timestamp (D-13)", () => {
+describe("formatHl7Timestamp", () => {
   it("formats a known UTC datetime to YYYYMMDDHHmmss", () => {
     const d = new Date("2026-04-19T10:15:00Z");
     expect(formatHl7Timestamp(d)).toBe("20260419101500");
@@ -17,7 +17,7 @@ describe("formatHl7Timestamp (D-13)", () => {
     expect(formatHl7Timestamp(d)).toBe("19991231235959");
   });
 
-  it("truncates sub-second precision (D-13)", () => {
+  it("truncates sub-second precision", () => {
     const d = new Date("2026-04-19T10:15:00.999Z");
     expect(formatHl7Timestamp(d)).toBe("20260419101500");
   });

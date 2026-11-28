@@ -1,5 +1,5 @@
 /**
- * Property tests for `buildAck` (Phase C). Two invariants the generator pins
+ * Property tests for `buildAck`. Two invariants the generator pins
  * across thousands of synthetic inbound messages:
  *
  *   1. **Clean round-trip**: a built ACK always re-parses without warnings
@@ -78,7 +78,7 @@ describe("property: buildAck verbatim echo for delimiter-bearing control ids", (
   // separator and CR (would change segment structure) and the bare escape
   // char (covered by a fixed unit test). A TRAILING delimiter is excluded:
   // HL7 treats trailing empty components/repetitions as insignificant, and
-  // the spec-clean serializer canonicalizes them away (D-02): that
+  // the spec-clean serializer canonicalizes them away: that
   // canonicalization is documented, not a truncation.
   const quirkyControlId = fc
     .string({

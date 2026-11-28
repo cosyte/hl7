@@ -1,5 +1,5 @@
 /**
- * Phase Q: integration tests for `msg.charges()` (DFT^P03: one Charge per FT1).
+ * Integration tests for `msg.charges()` (DFT^P03: one Charge per FT1).
  * Covers the FT1 field map (FT1-6 transaction type, FT1-7 code, FT1-11/12
  * extended/unit amount as VERBATIM wire text: never money-as-float, FT1-19
  * repeating diagnosis linkage), one-per-FT1 document order, and the
@@ -26,7 +26,7 @@ function loadFixture(name: string): string {
 const MSH = "MSH|^~\\&|BILLAPP|HOSP|FIN|MAIN|20260419170000||DFT^P03^DFT_P03|M1|P|2.5.1\r";
 
 describe("helpers/charges: structure", () => {
-  it("returns [] when no FT1 segment present (D-05)", () => {
+  it("returns [] when no FT1 segment present", () => {
     expect(parseHL7(MSH + "PID|||X\r").charges()).toEqual([]);
   });
 
@@ -34,7 +34,7 @@ describe("helpers/charges: structure", () => {
     expect(parseHL7(loadFixture("dft-p03-charge")).charges()).toHaveLength(2);
   });
 
-  it("the result and its child arrays are frozen (D-01); not memoized (D-06)", () => {
+  it("the result and its child arrays are frozen; not memoized", () => {
     const msg = parseHL7(loadFixture("dft-p03-charge"));
     const a = msg.charges();
     const b = msg.charges();
@@ -88,7 +88,7 @@ describe("helpers/charges: amounts are verbatim wire text, never money-as-float"
   });
 });
 
-describe("helpers/charges: never throws (HELPERS-07)", () => {
+describe("helpers/charges: never throws", () => {
   it("tolerates a bare FT1 with no fields", () => {
     expect(() => parseHL7(MSH + "FT1\r").charges()).not.toThrow();
     expect(parseHL7(MSH + "FT1|1\r").charges()[0]?.diagnoses).toEqual([]);

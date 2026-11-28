@@ -1,5 +1,5 @@
 /**
- * Phase G: message-type & structure awareness. Covers the misroute/truncation
+ * Message-type & structure awareness. Covers the misroute/truncation
  * safety net on both the read-side (`msg.structure`) and the parse-side
  * (`MISSING_EXPECTED_GROUP` warning emission), plus the two accuracy guarantees
  * that make it shippable:
@@ -44,7 +44,7 @@ function structuralWarnings(raw: string): readonly { readonly message: string }[
   return parseHL7(raw).warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP);
 }
 
-describe("Phase G: a warning only ever names a genuinely absent required segment", () => {
+describe("a warning only ever names a genuinely absent required segment", () => {
   it.each(readdirSync(FIXTURE_DIR).filter((n) => n.endsWith(".hl7")))(
     "%s warns exactly for the required segments it does not carry",
     (fixture) => {
@@ -86,7 +86,7 @@ describe("Phase G: a warning only ever names a genuinely absent required segment
   });
 });
 
-describe("Phase G: truncation signature warns additively", () => {
+describe("truncation signature warns additively", () => {
   it("ORU^R01 with no OBR warns once, naming OBR and its published structure", () => {
     const raw = "MSH|^~\\&|A|F|||20250102||ORU^R01|1|T|2.5.1\rPID|||X\r";
     const ws = structuralWarnings(raw);
@@ -113,7 +113,7 @@ describe("Phase G: truncation signature warns additively", () => {
   });
 });
 
-describe("Phase G: unrecognized types are silent (conservative)", () => {
+describe("unrecognized types are silent (conservative)", () => {
   it("an unmodelled message code emits no structural warning", () => {
     // QRY^A19 is a real type the registry does not cover.
     const raw = "MSH|^~\\&|A|F|||20250102||QRY^A19|1|T|2.5.1\r";
@@ -129,7 +129,7 @@ describe("Phase G: unrecognized types are silent (conservative)", () => {
   });
 });
 
-describe("Phase G: warning carries no PHI", () => {
+describe("warning carries no PHI", () => {
   it("the message never echoes a field value, only structural facts", () => {
     const raw =
       "MSH|^~\\&|A|F|||20250102||ORU^R01|1|T|2.5.1\rPID|||MRN-SECRET-001^^^FAC^MR||DOE^JANE\r";
@@ -141,7 +141,7 @@ describe("Phase G: warning carries no PHI", () => {
   });
 });
 
-describe("Phase G: msg.structure read-side view", () => {
+describe("msg.structure read-side view", () => {
   it("recognized + present groups for a well-formed ORU^R01", () => {
     const s = parseHL7(loadFixture("oru-r01")).structure;
     expect(s.recognized).toBe(true);
@@ -172,19 +172,19 @@ describe("Phase G: msg.structure read-side view", () => {
     expect(s.structureIds).toEqual([]);
   });
 
-  it("is memoized (D-02): same reference across reads", () => {
+  it("is memoized: same reference across reads", () => {
     const msg = parseHL7(loadFixture("oru-r01"));
     expect(msg.structure).toBe(msg.structure);
   });
 
-  it("is deeply frozen (D-01)", () => {
+  it("is deeply frozen", () => {
     const s = parseHL7(loadFixture("oru-r01")).structure;
     expect(Object.isFrozen(s)).toBe(true);
     expect(Object.isFrozen(s.expectedGroups)).toBe(true);
   });
 });
 
-describe("Phase G: pure analyzeMessageStructure", () => {
+describe("pure analyzeMessageStructure", () => {
   it("ACK matches on message code alone (empty trigger event)", () => {
     const s = analyzeMessageStructure("ACK", "", new Set(["MSH"]));
     expect(s.recognized).toBe(true);

@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase T typed-composite **encoders**. Two invariants
+ * Property tests for the typed-composite **encoders**. Two invariants
  * pinned across thousands of generated composites whose leaves are drawn from
  * the delimiter-laden alphabet (so the escape path is heavily exercised):
  *
@@ -80,7 +80,7 @@ const optHd = () =>
     (hd) => (Object.keys(hd).length > 0 ? hd : undefined),
   );
 
-describe("Phase T property: emit ∘ parse identity", () => {
+describe("property: emit ∘ parse identity", () => {
   it("XPN", () => {
     const arb = record({
       familyName: leafValue(),
@@ -218,7 +218,7 @@ describe("Phase T property: emit ∘ parse identity", () => {
   });
 });
 
-describe("Phase T property: no delimiter injection", () => {
+describe("property: no delimiter injection", () => {
   it("a delimiter-laden XPN never forges a component boundary", () => {
     checkProperty(
       fc.property(leafValue(), leafValue(), (family, given) => {

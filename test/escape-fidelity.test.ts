@@ -1,5 +1,5 @@
 /**
- * HL7-ESC escape-fidelity round-trip: the serializer must re-emit a parsed
+ * Escape-fidelity round-trip: the serializer must re-emit a parsed
  * field's escape sequences **byte-verbatim**, not canonicalized. Before this
  * work the decoded tree conflated recognize-and-preserve escapes (`\H\`,
  * `\Z..\`, charset/formatting) and hex escapes (`\X41\`) with literal
@@ -33,7 +33,7 @@ function obxWith(content: string): string {
   );
 }
 
-describe("HL7-ESC: preserved-escape families emit byte-verbatim", () => {
+describe("preserved-escape families emit byte-verbatim", () => {
   it.each([
     ["highlight \\H\\ / \\N\\", "Critical \\H\\value\\N\\ here"],
     ["formatting .in/.sp/.ce/.fi/.nf", "\\.in\\indented\\.sp\\\\.ce\\c\\.fi\\r\\.nf\\pre"],
@@ -47,7 +47,7 @@ describe("HL7-ESC: preserved-escape families emit byte-verbatim", () => {
   });
 });
 
-describe("HL7-ESC: hex escapes preserve original bytes (decode-on-read, re-encode-on-emit)", () => {
+describe("hex escapes preserve original bytes (decode-on-read, re-encode-on-emit)", () => {
   it("\\X41\\ emits as \\X41\\ (NOT decoded to A)", () => {
     const line = emittedSegment(obxWith("A\\X41\\B"), "OBX");
     expect(line).toBe("OBX|1|TX|CODE^Text^L||A\\X41\\B||||||F");
@@ -70,7 +70,7 @@ describe("HL7-ESC: hex escapes preserve original bytes (decode-on-read, re-encod
   });
 });
 
-describe("HL7-ESC: delimiter escapes keep the reescape path (no overlay, still verbatim)", () => {
+describe("delimiter escapes keep the reescape path (no overlay, still verbatim)", () => {
   it.each([
     ["field \\F\\", "a\\F\\b"],
     ["component \\S\\", "a\\S\\b"],
@@ -90,7 +90,7 @@ describe("HL7-ESC: delimiter escapes keep the reescape path (no overlay, still v
   });
 });
 
-describe("HL7-ESC: the overlay is off the common path", () => {
+describe("the overlay is off the common path", () => {
   it("plain content produces NO rawSubcomponents overlay anywhere in the tree", () => {
     const msg = parseHL7(
       "MSH|^~\\&|A|B|C|D|20260101100000||ADT^A01|ID1|P|2.5\r" +
@@ -120,7 +120,7 @@ describe("HL7-ESC: the overlay is off the common path", () => {
   });
 });
 
-describe("HL7-ESC: whole-message idempotency across the escape alphabet", () => {
+describe("whole-message idempotency across the escape alphabet", () => {
   it.each([
     "Critical \\H\\value\\N\\ here",
     "\\.in\\a\\.sp\\b\\.ce\\c\\.fi\\d\\.nf\\e",

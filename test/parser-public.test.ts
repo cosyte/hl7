@@ -159,7 +159,7 @@ describe("parseHL7: Tier-2 warnings (lenient mode) + onWarning callback", () => 
   });
 });
 
-describe("parseHL7: strict-mode escalation (TOL-01)", () => {
+describe("parseHL7: strict-mode escalation", () => {
   const MLLP_WRAPPED = `\u000B${VALID_MSG}\u001C\u000D`;
 
   it("throws Hl7ParseError instead of pushing MLLP_FRAMING_STRIPPED under strict: true", () => {
@@ -208,7 +208,7 @@ describe("parseHL7: strict-mode escalation (TOL-01)", () => {
   });
 });
 
-describe("parseHL7: argument discrimination (D-06)", () => {
+describe("parseHL7: argument discrimination", () => {
   const epicProfile: Profile = { name: "epic", lineage: ["base", "epic"] };
 
   it("treats a Profile-shaped argument as the profile overload", () => {
@@ -246,7 +246,7 @@ describe("parseHL7: PARSE-01 end-to-end: well-formed v2.x messages parse correct
     expect(msg.encodingCharacters.component).toBe("$");
   });
 
-  it("preserves segment order including repeating and Z-segments (PARSE-04)", () => {
+  it("preserves segment order including repeating and Z-segments", () => {
     const msg = parseHL7(
       "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||1\rNK1|1\rNK1|2\rZPI|custom",
     );
@@ -259,7 +259,7 @@ describe("parseHL7: PARSE-01 end-to-end: well-formed v2.x messages parse correct
   });
 });
 
-describe("PARSE-09: MSH-18 charset wiring", () => {
+describe("MSH-18 charset wiring", () => {
   // Build a message whose MSH-18 declares the supplied charset. PID-5 carries
   // the supplied patient-surname token (which may be a single non-ASCII
   // character that round-trips only under the declared charset). Fields are
@@ -384,7 +384,7 @@ describe("PARSE-09: MSH-18 charset wiring", () => {
     const buf = Buffer.from(framed, "latin1");
     // MLLP-ordered-before-decode: extractor sees \u000B first, returns
     // undefined, so MSH-18 is silently ignored and UTF-8 is used. This is
-    // the pinned limitation (T-02-07-05). Asserting no-throw and that
+    // the pinned limitation. Asserting no-throw and that
     // parsing completes is the contract.
     expect(() => parseHL7(buf)).not.toThrow();
     const msg = parseHL7(buf);
