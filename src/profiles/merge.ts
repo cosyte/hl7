@@ -20,13 +20,13 @@
 import type { CustomSegmentDefinition, OnWarningCallback, Profile } from "../parser/types.js";
 
 /**
- * Normalise the `extends` input to a readonly array. Accepts either a
+ * Normalize the `extends` input to a readonly array. Accepts either a
  * single `Profile` or an array; returns `[]` for `undefined` so callers
  * can treat "no parents" identically to "zero parents".
  *
  * @internal
  */
-export function normaliseParents(
+export function normalizeParents(
   ext: Profile | readonly Profile[] | undefined,
 ): readonly Profile[] {
   if (ext === undefined) return [];

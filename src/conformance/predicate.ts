@@ -17,7 +17,7 @@
  * nothing assessed is exactly the case an empty findings list must not cover
  * silently.
  *
- * The split is not a judgement call, it follows from what each statement asks:
+ * The split is not a judgment call, it follows from what each statement asks:
  *
  * - A **presence** statement (`is valued` / `is not valued`) is ALWAYS
  *   determinate. An element the message does not carry is simply not valued,
@@ -604,10 +604,10 @@ export function evaluatePredicate(
   predicate: ConditionPredicate,
   depth = 1,
 ): PredicateEvaluation {
-  // Defence in depth: the shape check already refused anything deeper, so this
+  // Defense in depth: the shape check already refused anything deeper, so this
   // can only fire for a predicate that never went through it.
   if (depth > MAX_PREDICATE_DEPTH) return { outcome: "unevaluatable", undecided: [] };
-  // Defence in depth again, and the same shape check's other guarantee: exactly
+  // Defense in depth again, and the same shape check's other guarantee: exactly
   // one discriminant KEY, counted by the same function, so the `in` tests below
   // read the statement the check admitted rather than a second opinion about
   // which statement it is. A predicate that never went through the check is

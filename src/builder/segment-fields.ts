@@ -76,7 +76,7 @@ function resolveTimestamp(ts: Date | string | undefined): string {
 }
 
 /**
- * Synthesise the MSH `RawSegment` (fields[0..11]) for a typed builder from an
+ * Synthesize the MSH `RawSegment` (fields[0..11]) for a typed builder from an
  * {@link MessageEnvelope} and a `^`-delimited MSH-9 type string. Encoding
  * characters are always the HL7 default set; control id / timestamp default
  * exactly as `buildMessage` does, so the three builders emit identical MSH
@@ -154,7 +154,7 @@ export function structuredField(components: readonly (readonly string[])[]): Raw
  * Assemble a non-MSH `RawSegment` from a sparse 1-indexed field map. Gaps
  * between populated positions become absent fields, so a caller can set (say)
  * PID-3, PID-5, and PID-7 without hand-listing the empty positions in between.
- * `fields[0]` (the name placeholder) is synthesised. An entry whose value is
+ * `fields[0]` (the name placeholder) is synthesized. An entry whose value is
  * `undefined` is skipped (treated as absent).
  * @internal
  */

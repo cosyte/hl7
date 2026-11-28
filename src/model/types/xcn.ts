@@ -23,7 +23,7 @@ import { parseHd, type HD } from "./hd.js";
  * the underlying component is absent (exactOptionalPropertyTypes).
  *
  * Component positions (HL7 1-indexed; this interface is 0-indexed by key):
- * 1. idNumber: e.g. employee ID, NPI digits, DEA number (CX-1 analogue)
+ * 1. idNumber: e.g. employee ID, NPI digits, DEA number (CX-1 analog)
  * 2. familyName (XPN-1)
  * 3. givenName (XPN-2)
  * 4. secondName: second and further given names (XPN-3)
@@ -31,11 +31,11 @@ import { parseHd, type HD } from "./hd.js";
  * 6. prefix: Dr., Mrs., etc. (XPN-5)
  * 7. degree: MD, PhD, etc. (XPN-6)
  * 8. sourceTable
- * 9. assigningAuthority: nested HD (CX-4 analogue)
+ * 9. assigningAuthority: nested HD (CX-4 analog)
  * 10. nameTypeCode: L=Legal, M=Maiden, N=Nickname, ... (XPN-7)
  * 11. identifierCheckDigit
  * 12. checkDigitScheme: ISO 7064, M10, M11, NPI
- * 13. identifierTypeCode: "NPI", "DN" (DEA number), ... (CX-5 analogue)
+ * 13. identifierTypeCode: "NPI", "DN" (DEA number), ... (CX-5 analog)
  *
  * @example
  * ```ts

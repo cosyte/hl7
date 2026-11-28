@@ -9,7 +9,7 @@
  *
  * **Structurally complete + zero-warning.** The emitted message carries the
  * segments the published structure marks required for the SIU events it
- * recognises (SCH and the RGS resource group), so it re-parses with **zero
+ * recognizes (SCH and the RGS resource group), so it re-parses with **zero
  * warnings** and `msg.structure.missingGroups` empty. At least one resource
  * group is therefore **required**: a scheduling notification with no resource
  * group is a typed `TypeError`, not a message that arrives incomplete.
@@ -257,7 +257,7 @@ function resourceSegment(resource: SiuResource): RawSegment {
  * `"S12"` new appointment, `"S14"` appointment modification, `"S15"`
  * appointment cancellation) from typed inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and
  * `msg.appointments()` reads back the identifiers, timing and resources
  * supplied.

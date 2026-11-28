@@ -223,7 +223,7 @@ function rxrSegment(r: VxuRoute): RawSegment {
  * Build a spec-clean `VXU^V04` vaccination-record-update message from typed
  * inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and
  * `msg.immunizations()` reads back the doses supplied, in the order supplied.
  *

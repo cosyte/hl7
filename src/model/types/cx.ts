@@ -7,11 +7,11 @@
  * Component 4 (`assigningAuthority`) is the ONE nested-composite field in
  * this plan: its subcomponents form a 3-field HD (namespaceId, universalId,
  * universalIdType). To reuse `parseHd` without duplicating logic, the parser
- * synthesises a `RawRepetition` whose components wrap the subcomponents of
+ * synthesizes a `RawRepetition` whose components wrap the subcomponents of
  * CX component 4.
  *
  * Component 6 (`assigningFacility`) is simplified to a flat `string` in v1
- *: the HL7 spec treats it as HD-shaped, but v1 favours simplicity. Callers
+ *: the HL7 spec treats it as HD-shaped, but v1 favors simplicity. Callers
  * who need the full HD can parse the raw string separately.
  *
  * Zero runtime deps: pure function over the raw positional tree + `unescape`.

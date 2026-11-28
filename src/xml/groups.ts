@@ -64,7 +64,7 @@ export interface XmlMessageStructure {
  * The message structures whose groups the v2 XML writer knows, by HL7 version (MSH-12) and then
  * by structure id. It is empty: we ship no group table, so `toHl7Xml` refuses every structure with
  * `GROUPS_UNKNOWN` unless it is given one in `groups`. The ORU_R01 table it once held for v2.5 was
- * taken from an HL7 schema whose licence is unsettled, and was removed until that is settled.
+ * taken from an HL7 schema whose license is unsettled, and was removed until that is settled.
  *
  * @example
  * ```ts

@@ -55,7 +55,7 @@ export interface V2Table {
   readonly entries: readonly V2TableEntry[];
 }
 
-/** Where the tables came from: the publication, its licence and the notice that travels with it. */
+/** Where the tables came from: the publication, its license and the notice that travels with it. */
 export interface V2TableSource {
   /** `"HL7 Terminology"`. */
   readonly name: string;
@@ -65,9 +65,9 @@ export interface V2TableSource {
   readonly version: string;
   /** The publication's versioned home. */
   readonly url: string;
-  /** The SPDX identifier of the publication's licence, `"CC0-1.0"`. */
+  /** The SPDX identifier of the publication's license, `"CC0-1.0"`. */
   readonly license: string;
-  /** The licence page the source's own copyright statement names. */
+  /** The license page the source's own copyright statement names. */
   readonly licenseUrl: string;
   /** The repository HL7 publishes the source from. */
   readonly repository: string;

@@ -18,7 +18,7 @@ import {
   SUPPORTED_DATE_TOKENS,
   ambiguousAdjacency,
   isBareAlphanumericLiteral,
-  tokeniseDateFormat,
+  tokenizeDateFormat,
 } from "../parser/date-tokens.js";
 import { ProfileDefinitionError } from "../parser/errors.js";
 import { KNOWN_SEGMENTS, canonicalSegmentName } from "../parser/known-segments.js";
@@ -257,7 +257,7 @@ function validateFieldMap(
  */
 const TOKEN_LIST = SUPPORTED_DATE_TOKENS.join(", ");
 
-/** @internal `true` when the part is a bare, unescaped `Y` the tokeniser left over. */
+/** @internal `true` when the part is a bare, unescaped `Y` the tokenizer left over. */
 function isBareY(part: DateFormatPart | undefined): boolean {
   return (
     part !== undefined && part.kind === "literal" && part.source === "bare" && part.value === "Y"
@@ -267,7 +267,7 @@ function isBareY(part: DateFormatPart | undefined): boolean {
 /**
  * Length of the MAXIMAL run of consecutive bare `Y` literals beginning at
  * `index`, or 0 when `index` is not the start of one. This is how a two-digit
- * year is told apart from a `Y`-count typo: `YYYY` tokenises to one token and
+ * year is told apart from a `Y`-count typo: `YYYY` tokenizes to one token and
  * leaves no run at all, `YY` leaves a run of exactly two, and `YYY` or `YYYYY`
  * leave runs of some other length. Measuring from the MIDDLE of a run would
  * read the tail of `YYY` as a `YY`, which is a typo reported as the wrong
@@ -297,7 +297,7 @@ function bareYRunLength(parts: readonly DateFormatPart[], index: number): number
  * @internal
  */
 function dateFormatProblem(format: string): string | undefined {
-  const parts = tokeniseDateFormat(format);
+  const parts = tokenizeDateFormat(format);
 
   for (const part of parts) {
     if (part.kind === "literal" && part.source === "unterminated") {
@@ -378,7 +378,7 @@ function dateFormatProblem(format: string): string | undefined {
 /**
  * Validate date-format strings: EVERY character of each format must be
  * a supported token or a permitted literal, and the grammar's pairing and
- * adjacency rules must hold. A format that cannot be honoured is refused here,
+ * adjacency rules must hold. A format that cannot be honored is refused here,
  * at profile definition time, rather than accepted and then silently never
  * matched at parse time.
  *

@@ -8,7 +8,7 @@
  *
  * **Structurally complete + zero-warning.** The emitted message carries the
  * segments the published structure marks required for the DFT events it
- * recognises (EVN, PID, FT1), so it re-parses with **zero warnings** and
+ * recognizes (EVN, PID, FT1), so it re-parses with **zero warnings** and
  * `msg.structure.missingGroups` empty.
  *
  * **No money as a float, ever.** A transaction amount is supplied and emitted
@@ -195,7 +195,7 @@ function ft1Segment(charge: DftCharge): RawSegment {
  * `"P03"` post detail financial transaction, `"P11"` post detail financial
  * transactions with a new appointment) from typed inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and
  * `msg.charges()` reads back the transactions supplied, in the order supplied.
  *

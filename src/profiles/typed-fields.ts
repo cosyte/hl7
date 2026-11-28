@@ -1,6 +1,6 @@
 /**
  * Typed custom-segment field names: the compile-time view of a declaration the
- * runtime already honours.
+ * runtime already honors.
  *
  * A profile author already tells the parser exactly which field names a custom
  * Z-segment carries (`customSegments: { ZDP: { fields: { departmentCode: 3 } } }`),
@@ -13,7 +13,7 @@
  * Three properties keep this honest, and each is the reason a piece of it is
  * shaped the way it is:
  *
- * - **It is a view, not a behaviour.** Nothing here emits a value, and the
+ * - **It is a view, not a behavior.** Nothing here emits a value, and the
  *   runtime resolution path is untouched: the same positions resolve to the
  *   same fields, and every name that returned `undefined` before still does.
  * - **The fallback is permissive, everywhere the declaration is not statically

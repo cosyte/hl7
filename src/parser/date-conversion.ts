@@ -116,7 +116,7 @@ export interface DateParts {
   /**
    * Signed minutes east of UTC, present IF AND ONLY IF the value carried an
    * explicit offset. A stated zero offset (including HL7's `-0000`) is present
-   * as `0`. Never synthesised from the host machine's zone.
+   * as `0`. Never synthesized from the host machine's zone.
    */
   readonly offsetMinutes?: number;
 }
@@ -278,7 +278,7 @@ export function toObject(value: DtmParts | null | undefined): DateParts | undefi
     ...(value.fractionalSeconds !== undefined
       ? { millisecond: millisecondsFrom(value.fractionalSeconds) }
       : {}),
-    // `+ 0` normalises the `-0` that HL7's `-0000` offset parses to, so a
+    // `+ 0` normalizes the `-0` that HL7's `-0000` offset parses to, so a
     // stated zero offset is present as `0` here while `formatDtm` keeps the
     // sign for its byte-exact round trip.
     ...(value.hasTimezone && value.offsetMinutes !== undefined

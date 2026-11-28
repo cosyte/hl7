@@ -96,7 +96,7 @@ export interface BuildOruInit extends MessageEnvelope {
 /**
  * Build a spec-clean ORU^R01 observation-result message from typed inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and
  * `msg.observations()` reads back the results supplied.
  *

@@ -60,7 +60,7 @@ export interface Hl7Position {
 export type OnWarningCallback = (warning: Hl7ParseWarning) => void;
 
 /**
- * Options accepted by `parseHL7` to tune lenient/strict behaviour, inject a
+ * Options accepted by `parseHL7` to tune lenient/strict behavior, inject a
  * profile, and configure optional preprocessing steps. Every field is
  * optional; `parseHL7(raw, {})` is valid and produces the library defaults.
  *
@@ -128,7 +128,7 @@ export interface ParseOptions {
    * Override the character set used to decode `Buffer` input. When supplied
    * this wins over MSH-18 auto-discovery. When both are supplied and they
    * disagree (after alias normalization) the parser emits
-   * `ENCODING_MISMATCH` and honours this override. Ignored for `string`
+   * `ENCODING_MISMATCH` and honors this override. Ignored for `string`
    * input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
    * parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
    * Windows characters, where `8859/1` keeps them as C1 controls.
@@ -203,7 +203,7 @@ export interface Profile {
   readonly lineage?: readonly string[];
   /**
    * Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
-   * and honoured on every datetime the library returns, exactly as the option
+   * and honored on every datetime the library returns, exactly as the option
    * form is.
    */
   readonly dateFormats?: readonly string[];

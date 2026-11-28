@@ -3,8 +3,8 @@
  * target this library does not support raises.
  *
  * A TARGET NAMES THE FORMAT AND THE DIALECT TOGETHER. `json-schema-2020-12` is
- * one name, not a format plus a separate dialect argument, so an unrecognised
- * format (`openapi`) and an unrecognised dialect of a recognised format
+ * one name, not a format plus a separate dialect argument, so an unrecognized
+ * format (`openapi`) and an unrecognized dialect of a recognized format
  * (`json-schema-draft-07`) are the same kind of mistake and take the same
  * route: a throw naming what was asked for and what is on offer. A partial or
  * empty artifact is never returned.

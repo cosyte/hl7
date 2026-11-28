@@ -2,7 +2,7 @@
  * `defineProfile()`: public factory for building `Profile` objects with
  * validation + `describe()` attached.
  *
- * `opts.extends` is honoured: parents are merged into the returned
+ * `opts.extends` is honored: parents are merged into the returned
  * profile (lineage, `dateFormats`, `customSegments`, `segmentOverrides`,
  * `description` and `onWarning`), and the merged result is re-validated before
  * it is frozen.
@@ -29,7 +29,7 @@ import {
   mergeLineage,
   mergeScalar,
   mergeSegmentOverrides,
-  normaliseParents,
+  normalizeParents,
 } from "./merge.js";
 import {
   validateCustomSegments,
@@ -156,7 +156,7 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
   validateDateFormats(selfDateFormats, opts.name);
 
   // Full merge: lineage, dateFormats, customSegments and the onWarning chain.
-  const parents = normaliseParents(opts.extends);
+  const parents = normalizeParents(opts.extends);
   const lineage = mergeLineage(parents, opts.name);
   const dateFormats = mergeDateFormats(parents, selfDateFormats);
   const customSegments = mergeCustomSegments(parents, selfCustomSegments);
@@ -196,8 +196,8 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
   // `describe()` attached as a method: closes over the assembled
   // profile object so calling `.describe()` always reflects the
   // fully-assembled state (not a half-built intermediate).
-  const finalised: Profile = profile as Profile;
-  profile.describe = (): string => buildDescribe(finalised);
+  const finalized: Profile = profile as Profile;
+  profile.describe = (): string => buildDescribe(finalized);
 
   // Boundary-freeze: top-level only. Inner `customSegments` /
   // `lineage` / `dateFormats` stay `readonly` at the type level but

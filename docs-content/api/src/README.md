@@ -70,7 +70,7 @@ readonly `string`[]
 The date formats the caller declared for this message
 (`ParseOptions.dateFormats` ++ the applied profile's, deduplicated
 first-occurrence-wins), threaded down from `Hl7Message.dateFormats` so a
-typed `TS` coercion can honour them. Empty when neither route declared
+typed `TS` coercion can honor them. Empty when neither route declared
 any, which is the strict-only parse. Read by `asTs()` and by the two
 helper sites that parse a datetime subcomponent directly.
 
@@ -858,7 +858,7 @@ output after handoff.
 Merged `dateFormats` list: `options.dateFormats ++ profile.dateFormats`
 deduped first-occurrence. Empty array when neither source
 supplied any formats. This is the list every datetime in the message
-honours, from `meta.timestamp` to any `field.asTs()`, in exactly this
+honors, from `meta.timestamp` to any `field.asTs()`, in exactly this
 order; exposed so a caller can introspect what their options and profile
 added up to.
 
@@ -894,7 +894,7 @@ HL7 version the model asserts for this message, from MSH-12.1.1, e.g.
 Same reasoning as [Segment.type](#type): it presents as an identifier and
 consumers label with it. `meta.version` keeps MSH-12 exactly as it
 arrived, and is what version-scoped field selection reads, so this bound
-changes no parsing behaviour.
+changes no parsing behavior.
 
 ##### warnings
 
@@ -958,7 +958,7 @@ misroute/truncation safety net, NOT a conformance validator.
 Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
 Required segment groups are present and which are entirely absent
 (`missingGroups`: the same set the parser flags as
-`MISSING_EXPECTED_GROUP` warnings). For an unmodelled type, `recognized`
+`MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
 is `false` and `missingGroups` is empty. Memoized.
 
 ###### Example
@@ -1237,7 +1237,7 @@ const results = msg.getAll("OBX").map((obx) => obx.field(5).value);
 
 Every recognized ADT patient-identity event (merge / move / change /
 link / unlink / person add/update), with the MRG-sourced
-`prior` and PID/PV1-sourced `surviving` parties labelled by role and the
+`prior` and PID/PV1-sourced `surviving` parties labeled by role and the
 spec-constant `direction: "MRG_TO_PID"` on merge/move/change events.
 Returns `[]` when the trigger event is not in the identity family. The
 recognized set is floored by the published message structures: every ADT
@@ -2294,7 +2294,7 @@ named-field access.
 **`Internal`**
 
 The message's merged `dateFormats`, handed to every `Field` this
-segment builds so a typed `TS` coercion honours what the caller declared.
+segment builds so a typed `TS` coercion honors what the caller declared.
 Empty when neither `ParseOptions.dateFormats` nor the applied profile
 declared any.
 
@@ -2708,7 +2708,7 @@ PID-37 Strain.
 
 Typed MRG (merge patient information) content for [buildAdt](#buildadt): the
 **prior**, non-surviving identity that a merge or move event retires in
-favour of the `patient` identity. The direction is HL7's and is constant:
+favor of the `patient` identity. The direction is HL7's and is constant:
 the identifiers here merge INTO the ones on PID, never the reverse.
 
 #### Example
@@ -2740,7 +2740,7 @@ MRG-1 Prior Patient Identifier List: one or more CX identifiers.
 > `readonly` `optional` **legacyPatientId?**: [`CX`](#cx-1)
 
 MRG-4 Prior Patient ID. Backward compatibility only: withdrawn as of HL7
-v2.7 in favour of MRG-1, and the read side stops reading it on a message
+v2.7 in favor of MRG-1, and the read side stops reading it on a message
 whose MSH-12 declares v2.7 or later.
 
 ##### name?
@@ -4782,7 +4782,7 @@ depends on its usage code: `[1..1]` for `R`, `[0..1]` for `RE` and `O`,
 `[1..1]` reduces to "present with a value exactly once" and `[0..0]` to
 "absent or empty": the observable is a presence finding, never a count
 finding. Declaring a `cardinality` here is
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed), not a silently-honoured extra
+[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed), not a silently-honored extra
 constraint.
 
 **Declaring component rules CLOSES the field's component set.** A field rule
@@ -5633,7 +5633,7 @@ Month, 1 to 12 (spec-native, NOT the JS `Date` 0 to 11).
 
 Signed minutes east of UTC, present IF AND ONLY IF the value carried an
 explicit offset. A stated zero offset (including HL7's `-0000`) is present
-as `0`. Never synthesised from the host machine's zone.
+as `0`. Never synthesized from the host machine's zone.
 
 ##### second?
 
@@ -5696,7 +5696,7 @@ The merged declarations, at the literal segment types and field names.
 > `readonly` `optional` **dateFormats?**: readonly `string`[]
 
 Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
-and honoured on every datetime the library returns, exactly as the option
+and honored on every datetime the library returns, exactly as the option
 form is.
 
 ###### Inherited from
@@ -6598,7 +6598,7 @@ Bind [valueSet](#valueset) to the coding system its codes must be drawn from: a
 coding-system identifier this library recognizes, or any alias it
 recognizes for one. Declaring it turns "the code must be one of these"
 into "and it must
-be drawn from THIS system", so a feed sending a plausible code labelled
+be drawn from THIS system", so a feed sending a plausible code labeled
 with the wrong system stops validating clean.
 
 The message's own coding-system component is compared by RESOLVED
@@ -6906,10 +6906,10 @@ const pos: Hl7Position = { segmentIndex: 2, fieldIndex: 5 };
 One recognized patient-identity event. For `merge` / `move` / `change` kinds
 the `surviving` (PID/PV1-sourced) and `prior` (MRG-sourced) parties are also
 exposed directly, with the spec-constant `direction: "MRG_TO_PID"`: the
-prior identifiers are the ones being retired in favour of the surviving
+prior identifiers are the ones being retired in favor of the surviving
 ones, never the reverse (HL7 v2 Ch. 3, A18/A39/A40).
 
-`parties` is the complete role-labelled surface in document order: nothing
+`parties` is the complete role-labeled surface in document order: nothing
 present in the message is dropped, including a nonconforming MRG in a
 link/add message (surfaced as a `prior`-role party).
 
@@ -6957,7 +6957,7 @@ Classification of the trigger event.
 
 > `readonly` **parties**: readonly [`IdentityParty`](#identityparty)[]
 
-Every party in document order, role-labelled: the complete surface.
+Every party in document order, role-labeled: the complete surface.
 
 ##### prior?
 
@@ -6982,7 +6982,7 @@ Event-scoped fail-safe warnings (never PHI-bearing).
 
 ### IdentityParty
 
-One party (one patient identity) in an identity event, labelled by role
+One party (one patient identity) in an identity event, labeled by role
 with its source segment recorded as provenance. Absent fields are OMITTED
 (exactOptionalPropertyTypes). All arrays and the object itself are frozen.
 
@@ -9666,7 +9666,7 @@ const options: ParseHl7XmlOptions = { strict: true, limits: { maxDepth: 32 } };
 Override the character set used to decode `Buffer` input. When supplied
 this wins over MSH-18 auto-discovery. When both are supplied and they
 disagree (after alias normalization) the parser emits
-`ENCODING_MISMATCH` and honours this override. Ignored for `string`
+`ENCODING_MISMATCH` and honors this override. Ignored for `string`
 input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
 parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
 Windows characters, where `8859/1` keeps them as C1 controls.
@@ -9782,7 +9782,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ### ParseOptions
 
-Options accepted by `parseHL7` to tune lenient/strict behaviour, inject a
+Options accepted by `parseHL7` to tune lenient/strict behavior, inject a
 profile, and configure optional preprocessing steps. Every field is
 optional; `parseHL7(raw, {})` is valid and produces the library defaults.
 
@@ -9819,7 +9819,7 @@ parseHL7(raw, opts);
 Override the character set used to decode `Buffer` input. When supplied
 this wins over MSH-18 auto-discovery. When both are supplied and they
 disagree (after alias normalization) the parser emits
-`ENCODING_MISMATCH` and honours this override. Ignored for `string`
+`ENCODING_MISMATCH` and honors this override. Ignored for `string`
 input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
 parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
 Windows characters, where `8859/1` keeps them as C1 controls.
@@ -10271,7 +10271,7 @@ const epic: Profile = {
 > `readonly` `optional` **dateFormats?**: readonly `string`[]
 
 Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
-and honoured on every datetime the library returns, exactly as the option
+and honored on every datetime the library returns, exactly as the option
 form is.
 
 ##### describe?
@@ -10363,7 +10363,7 @@ const name = msg.part("PID")?.field(5).value; // undeclared type: any name compi
 Merged `dateFormats` list: `options.dateFormats ++ profile.dateFormats`
 deduped first-occurrence. Empty array when neither source
 supplied any formats. This is the list every datetime in the message
-honours, from `meta.timestamp` to any `field.asTs()`, in exactly this
+honors, from `meta.timestamp` to any `field.asTs()`, in exactly this
 order; exposed so a caller can introspect what their options and profile
 added up to.
 
@@ -10415,7 +10415,7 @@ HL7 version the model asserts for this message, from MSH-12.1.1, e.g.
 Same reasoning as [Segment.type](#type): it presents as an identifier and
 consumers label with it. `meta.version` keeps MSH-12 exactly as it
 arrived, and is what version-scoped field selection reads, so this bound
-changes no parsing behaviour.
+changes no parsing behavior.
 
 ###### Inherited from
 
@@ -10495,7 +10495,7 @@ misroute/truncation safety net, NOT a conformance validator.
 Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
 Required segment groups are present and which are entirely absent
 (`missingGroups`: the same set the parser flags as
-`MISSING_EXPECTED_GROUP` warnings). For an unmodelled type, `recognized`
+`MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
 is `false` and `missingGroups` is empty. Memoized.
 
 ###### Example
@@ -10815,7 +10815,7 @@ readonly [`Segment`](#segment)\<[`ProfileFieldName`](#profilefieldname)\<`P`, `S
 
 Every recognized ADT patient-identity event (merge / move / change /
 link / unlink / person add/update), with the MRG-sourced
-`prior` and PID/PV1-sourced `surviving` parties labelled by role and the
+`prior` and PID/PV1-sourced `surviving` parties labeled by role and the
 spec-constant `direction: "MRG_TO_PID"` on merge/move/change events.
 Returns `[]` when the trigger event is not in the identity family. The
 recognized set is floored by the published message structures: every ADT
@@ -12896,7 +12896,7 @@ unchanged, the message code and trigger event at literal types, and `part` /
 structure marks required.
 
 It is a view, not a subclass: `msg.is(key)` narrows the message you already
-have, allocates nothing, and changes no runtime behaviour. Nothing here is
+have, allocates nothing, and changes no runtime behavior. Nothing here is
 typed as guaranteed-present, because the parser tolerates a message that
 omits a required segment (and warns); `part` returns `Segment | undefined`
 and `parts` a possibly-empty list, exactly as `segments` does.
@@ -12933,7 +12933,7 @@ if (msg.is("ORU^R01")) {
 Merged `dateFormats` list: `options.dateFormats ++ profile.dateFormats`
 deduped first-occurrence. Empty array when neither source
 supplied any formats. This is the list every datetime in the message
-honours, from `meta.timestamp` to any `field.asTs()`, in exactly this
+honors, from `meta.timestamp` to any `field.asTs()`, in exactly this
 order; exposed so a caller can introspect what their options and profile
 added up to.
 
@@ -12995,7 +12995,7 @@ HL7 version the model asserts for this message, from MSH-12.1.1, e.g.
 Same reasoning as [Segment.type](#type): it presents as an identifier and
 consumers label with it. `meta.version` keeps MSH-12 exactly as it
 arrived, and is what version-scoped field selection reads, so this bound
-changes no parsing behaviour.
+changes no parsing behavior.
 
 ###### Inherited from
 
@@ -13048,7 +13048,7 @@ misroute/truncation safety net, NOT a conformance validator.
 Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
 Required segment groups are present and which are entirely absent
 (`missingGroups`: the same set the parser flags as
-`MISSING_EXPECTED_GROUP` warnings). For an unmodelled type, `recognized`
+`MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
 is `false` and `missingGroups` is empty. Memoized.
 
 ###### Example
@@ -13371,7 +13371,7 @@ const results = msg.getAll("OBX").map((obx) => obx.field(5).value);
 
 Every recognized ADT patient-identity event (merge / move / change /
 link / unlink / person add/update), with the MRG-sourced
-`prior` and PID/PV1-sourced `surviving` parties labelled by role and the
+`prior` and PID/PV1-sourced `surviving` parties labeled by role and the
 spec-constant `direction: "MRG_TO_PID"` on merge/move/change events.
 Returns `[]` when the trigger event is not in the identity family. The
 recognized set is floored by the published message structures: every ADT
@@ -14483,7 +14483,7 @@ Chapter 2.A.88. All 13 v1 components are optional. Fields are OMITTED when
 the underlying component is absent (exactOptionalPropertyTypes).
 
 Component positions (HL7 1-indexed; this interface is 0-indexed by key):
-1. idNumber: e.g. employee ID, NPI digits, DEA number (CX-1 analogue)
+1. idNumber: e.g. employee ID, NPI digits, DEA number (CX-1 analog)
 2. familyName (XPN-1)
 3. givenName (XPN-2)
 4. secondName: second and further given names (XPN-3)
@@ -14491,11 +14491,11 @@ Component positions (HL7 1-indexed; this interface is 0-indexed by key):
 6. prefix: Dr., Mrs., etc. (XPN-5)
 7. degree: MD, PhD, etc. (XPN-6)
 8. sourceTable
-9. assigningAuthority: nested HD (CX-4 analogue)
+9. assigningAuthority: nested HD (CX-4 analog)
 10. nameTypeCode: L=Legal, M=Maiden, N=Nickname, ... (XPN-7)
 11. identifierCheckDigit
 12. checkDigitScheme: ISO 7064, M10, M11, NPI
-13. identifierTypeCode: "NPI", "DN" (DEA number), ... (CX-5 analogue)
+13. identifierTypeCode: "NPI", "DN" (DEA number), ... (CX-5 analog)
 
 #### Example
 
@@ -15236,7 +15236,7 @@ const kind: IdentityEventKind = "merge";
 
 Role of one party in an identity event. `surviving` / `subject` / `linked`
 parties are ONLY ever sourced from PID (+ PV1); `prior` parties are ONLY
-ever sourced from MRG. That is the role-labelling invariant.
+ever sourced from MRG. That is the role-labeling invariant.
 
 #### Example
 
@@ -15958,11 +15958,11 @@ whether an element must, may, or must not appear:
   Present → [FINDING\_CODES.PROFILE\_NOT\_PERMITTED](#profile_not_permitted).
 - **`B`**: Backward Compatible. Presence is **not evaluated**, exactly as for
   `C`; the element's length / value-set / cardinality rules still apply when
-  it IS present. See the note below on where that behaviour comes from.
+  it IS present. See the note below on where that behavior comes from.
 
 **Two bounded decisions this library makes rather than inherits.**
 
-**`B`'s presence behaviour is this library's decision, not a sourced
+**`B`'s presence behavior is this library's decision, not a sourced
 requirement.** The HL7 conformance methodology's table of usage indicators
 allowable in a message profile lists `B` among them and carries no definition
 text for it, so no source settles what a validator should do with a `B`
@@ -16036,7 +16036,7 @@ instead: **isolated**, so the rest of the stream still yields.
 `raw` is the message's verbatim source (re-parseable by [parseHL7](#parsehl7));
 `position.segmentIndex` is the message's `MSH` (or, for stray pre-`MSH`
 content, its first) segment index in the overall stream: the streaming
-analogue of [splitBatch](#splitbatch)'s message position. `streamWarnings` holds
+analog of [splitBatch](#splitbatch)'s message position. `streamWarnings` holds
 **stream-level** diagnostics that are not per-message parse warnings: today
 only [unterminatedStreamMessage](#unterminatedstreammessage) on a final message that lacked a
 terminator. It is kept separate from `message.warnings` (which stays exactly
@@ -16763,7 +16763,7 @@ console.log(KNOWN_CODING_SYSTEMS.find((s) => s.id === "LN")?.name); // "LOINC"
 
 > `const` **KNOWN\_SEGMENTS**: `ReadonlySet`\<`string`\>
 
-Frozen set of every standard HL7 v2 segment name the library recognises.
+Frozen set of every standard HL7 v2 segment name the library recognizes.
 Consumers parsing any segment whose name is neither in this set nor
 declared by the active profile will see `UNKNOWN_SEGMENT` in
 `msg.warnings`.
@@ -17110,7 +17110,7 @@ Every date-format token the library's format matcher and the
 `defineProfile()` `dateFormats` validator recognize. Re-exported so profile
 authors can introspect the valid token set.
 
-Every token listed here is honoured by the matcher: none is silently
+Every token listed here is honored by the matcher: none is silently
 accepted at definition time and then treated as literal characters. The
 vocabulary carries **no two-digit-year token** (no century window is
 applied, so a two-digit year cannot be resolved) and **no timezone token**
@@ -17490,7 +17490,7 @@ try {
 The message structures whose groups the v2 XML writer knows, by HL7 version (MSH-12) and then
 by structure id. It is empty: we ship no group table, so `toHl7Xml` refuses every structure with
 `GROUPS_UNKNOWN` unless it is given one in `groups`. The ORU_R01 table it once held for v2.5 was
-taken from an HL7 schema whose licence is unsettled, and was removed until that is settled.
+taken from an HL7 schema whose license is unsettled, and was removed until that is settled.
 
 #### Example
 
@@ -17774,7 +17774,7 @@ parseHL7(ack.toString()).meta.type;     // "ACK" (round-trips clean)
 Build a spec-clean ADT message for `event` (the MSH-9.2 trigger, e.g.
 `"A01"`, `"A04"`, `"A08"`) from typed inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and
 `msg.patient` / `msg.visit` read back the values supplied.
 
@@ -17847,7 +17847,7 @@ Build a spec-clean DFT message for `event` (the MSH-9.2 trigger, e.g.
 `"P03"` post detail financial transaction, `"P11"` post detail financial
 transactions with a new appointment) from typed inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and
 `msg.charges()` reads back the transactions supplied, in the order supplied.
 
@@ -17911,7 +17911,7 @@ Build a spec-clean MDM message for `event` (the MSH-9.2 trigger, e.g.
 `"T02"` original document notification and content, `"T06"` document addendum
 notification and content) from typed inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and
 `msg.documents()` reads back the document header and body supplied.
 
@@ -17969,7 +17969,7 @@ round.documents()[0]?.observations[0]?.value; // "Discharge summary text."
 > **buildMessage**(`init`): [`Hl7Message`](#hl7message)
 
 Construct an outbound `Hl7Message` from semantic MSH fields.
-Synthesises a complete MSH `RawSegment` and hands it to
+Synthesizes a complete MSH `RawSegment` and hands it to
 `new Hl7Message({...})`. Callers chain `.addSegment(name, fields)`
 (mutation method) to append PID, OBX, etc.
 
@@ -17981,7 +17981,7 @@ Defaults applied when fields are omitted:
 - `sendingApp`/`sendingFacility`/`receivingApp`/`receivingFacility` → empty
 
 Encoding characters are always `DEFAULT_ENCODING_CHARACTERS`; no
-option to customise in v1.
+option to customize in v1.
 
 **Empty string vs. omitted field:** at the HL7 wire level, passing
 `sendingApp: ""` and omitting `sendingApp` produce IDENTICAL output
@@ -18032,7 +18032,7 @@ console.log(round.meta.type); // "ADT^A01"
 
 Build a spec-clean `ORM^O01` general-order message from typed inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and `msg.orders()`
 reads back the orders supplied, in the order supplied.
 
@@ -18086,7 +18086,7 @@ round.orders()[0]?.universalServiceId?.identifier;  // "CBC"
 
 Build a spec-clean ORU^R01 observation-result message from typed inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and
 `msg.observations()` reads back the results supplied.
 
@@ -18139,7 +18139,7 @@ Build a spec-clean SIU message for `event` (the MSH-9.2 trigger, e.g.
 `"S12"` new appointment, `"S14"` appointment modification, `"S15"`
 appointment cancellation) from typed inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and
 `msg.appointments()` reads back the identifiers, timing and resources
 supplied.
@@ -18207,7 +18207,7 @@ round.appointments()[0]?.resources.map((r) => r.kind); // ["location", "personne
 Build a spec-clean `VXU^V04` vaccination-record-update message from typed
 inputs.
 
-The result is a real [Hl7Message](#hl7message): `msg.toString()` serialises it,
+The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 `parseHL7(msg.toString())` round-trips with zero warnings, and
 `msg.immunizations()` reads back the doses supplied, in the order supplied.
 
@@ -18693,7 +18693,7 @@ zod.includes("import { z } from \"zod\";");          // true
 
 > **encodeCe**(`v`): [`RawField`](#rawfield)
 
-Encode a CE (coded element, 6 modelled + preserved `extraComponents`).
+Encode a CE (coded element, 6 modeled + preserved `extraComponents`).
 
 #### Parameters
 
@@ -19568,7 +19568,7 @@ if (lookup.outcome === "one" && profile !== undefined) validateAgainstProfile(ms
 > **findMessageStructureDefinition**(`messageCode`, `triggerEvent`): [`MessageStructureDefinition`](#messagestructuredefinition) \| `undefined`
 
 The registry entry behind a recognized (message code, trigger event) pair, or
-`undefined` when the pair is not modelled. Exposed so a consumer reading a
+`undefined` when the pair is not modeled. Exposed so a consumer reading a
 structural warning can reach the published structure it came from.
 
 #### Parameters

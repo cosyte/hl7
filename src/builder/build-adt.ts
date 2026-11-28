@@ -9,7 +9,7 @@
  *
  * **Structurally complete + zero-warning.** The emitted message carries the
  * segment groups the parser's own structure net marks Required for the ADT
- * events it recognises (patient = PID, visit = PV1), so it re-parses with
+ * events it recognizes (patient = PID, visit = PV1), so it re-parses with
  * **zero warnings** and `msg.structure.missingGroups` empty.
  *
  * **Merge, move and identifier-change events.** Supplying `priorIdentity` adds
@@ -110,7 +110,7 @@ export interface AdtEvent {
 /**
  * Typed MRG (merge patient information) content for {@link buildAdt}: the
  * **prior**, non-surviving identity that a merge or move event retires in
- * favour of the `patient` identity. The direction is HL7's and is constant:
+ * favor of the `patient` identity. The direction is HL7's and is constant:
  * the identifiers here merge INTO the ones on PID, never the reverse.
  *
  * @example
@@ -129,7 +129,7 @@ export interface AdtPriorIdentity {
   readonly accountNumber?: CX;
   /**
    * MRG-4 Prior Patient ID. Backward compatibility only: withdrawn as of HL7
-   * v2.7 in favour of MRG-1, and the read side stops reading it on a message
+   * v2.7 in favor of MRG-1, and the read side stops reading it on a message
    * whose MSH-12 declares v2.7 or later.
    */
   readonly legacyPatientId?: CX;
@@ -205,7 +205,7 @@ function mrgSegment(prior: AdtPriorIdentity): RawSegment {
  * Build a spec-clean ADT message for `event` (the MSH-9.2 trigger, e.g.
  * `"A01"`, `"A04"`, `"A08"`) from typed inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and
  * `msg.patient` / `msg.visit` read back the values supplied.
  *

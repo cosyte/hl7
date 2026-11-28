@@ -174,7 +174,7 @@ function txaSegment(doc: MdmDocument): RawSegment {
  * `"T02"` original document notification and content, `"T06"` document addendum
  * notification and content) from typed inputs.
  *
- * The result is a real {@link Hl7Message}: `msg.toString()` serialises it,
+ * The result is a real {@link Hl7Message}: `msg.toString()` serializes it,
  * `parseHL7(msg.toString())` round-trips with zero warnings, and
  * `msg.documents()` reads back the document header and body supplied.
  *
@@ -226,7 +226,7 @@ export function buildMdm(event: string, init: BuildMdmInit): Hl7Message {
     buildMshSegment(`MDM^${event}`, init),
     evnSegment(event, init.event),
     pidSegment(init.patient),
-    // Every MDM structure the registry recognises requires the visit group, so
+    // Every MDM structure the registry recognizes requires the visit group, so
     // an (empty) PV1 is emitted regardless: the structural fail-safe, never
     // fabricated content.
     pv1Segment(init.visit),

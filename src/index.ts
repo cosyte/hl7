@@ -484,7 +484,7 @@ export type {
 // and the message is untouched. Where the publication splits a structure into
 // variants, findings come back only when EVERY variant is violated, and they
 // are one named variant's. `validated: false` means the publication cannot
-// answer (unmodelled type, retained transcription, no readable type), which is
+// answer (unmodeled type, retained transcription, no readable type), which is
 // not the same answer as zero findings, and zero findings is still not a
 // conformance attestation.
 export { validateMessageStructure } from "./structure/validate.js";

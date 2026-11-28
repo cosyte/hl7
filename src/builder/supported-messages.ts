@@ -6,7 +6,7 @@
  * Two properties make the claim checkable rather than decorative:
  *
  * - **Derived, never hand-listed.** A pair is published only when the derived
- *   structure registry recognises it AND every segment that registry marks
+ *   structure registry recognizes it AND every segment that registry marks
  *   required for it can be supplied through the builder's typed init. A pair
  *   whose published structure requires a segment no init can supply (an
  *   `ADT^A15`, which requires `PRT`; an `ADT^A20`, which requires `NPU`) is

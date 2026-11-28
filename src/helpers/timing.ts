@@ -254,7 +254,7 @@ export function buildLegacyTiming(field: Field): OrderTiming | undefined {
 
   // TQ.4 / TQ.5 Start / End (TS): fidelity parse of the embedded value. Read
   // out of a subcomponent rather than through `field.asTs()`, so the message's
-  // declared `dateFormats` are passed explicitly: a legacy timing must honour
+  // declared `dateFormats` are passed explicitly: a legacy timing must honor
   // the caller's vendor formats exactly as a TQ1-7 does.
   const startRaw = fieldSub(field, 3, 0);
   if (startRaw !== undefined) out.startDateTime = parseDtmDeclared(startRaw, field.dateFormats);

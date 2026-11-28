@@ -25,7 +25,7 @@
  * beginning the publication allows.
  *
  * THE ONE RELAXATION IS THE ONE THE COUNT CHECK HAS ALREADY REPORTED. Reading
- * the order with every bound honoured means an absent required segment stops
+ * the order with every bound honored means an absent required segment stops
  * the sequence dead, and that would report a count defect twice: once as the
  * missing segment and again as everything that follows it being out of place.
  * So the bound the cardinality check reports for a segment name, and only that

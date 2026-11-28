@@ -15,7 +15,7 @@ import {
   DATE_TOKEN_SPECS,
   matchDateFormat,
   matchTokenParts,
-  tokeniseDateFormat,
+  tokenizeDateFormat,
 } from "../src/parser/date-tokens.js";
 import { defineProfile, parseHL7 } from "../src/index.js";
 import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
@@ -426,7 +426,7 @@ describe("parser/dates: the published token vocabulary is what the matcher honou
   it.each(SUPPORTED_DATE_TOKENS)(
     "'%s' is tokenised as a token, never as literal characters",
     (token) => {
-      const parts = tokeniseDateFormat(token);
+      const parts = tokenizeDateFormat(token);
       expect(parts).toHaveLength(1);
       expect(parts[0]?.kind).toBe("token");
       expect(DATE_TOKEN_SPECS[token as DateFormatToken]).toBeDefined();
@@ -645,7 +645,7 @@ describe("parser/dates: literal escaping with square brackets", () => {
   });
 
   it("tokenises a bracketed escape as one literal", () => {
-    const parts = tokeniseDateFormat("YYYY[T]HH");
+    const parts = tokenizeDateFormat("YYYY[T]HH");
     expect(parts.map((p) => p.kind)).toEqual(["token", "literal", "token"]);
     expect(parts[1]).toMatchObject({ value: "T", source: "escaped" });
   });
@@ -750,7 +750,7 @@ describe("parser/dates: the grammar document states the rules that bind the matc
   // definition time only answers "2:30" under "h:mm" with hour 2 and passes
   // every corpus case while doing it. So the prose is pinned here, against the
   // matcher it describes. `docs-content.test.ts` executes the page's runnable
-  // blocks; nothing but this pins its claims about no-match behaviour, which
+  // blocks; nothing but this pins its claims about no-match behavior, which
   // no runnable block can express.
   const grammarDoc = readFileSync(
     new URL("../docs-content/date-token-grammar.md", import.meta.url),
@@ -836,10 +836,10 @@ describe("parser/dates: formats valid under the previous vocabulary are unchange
 
 /**
  * The widened vocabulary reaches this repository through the whole message
- * path, not only through `matchDateFormat`, and two behaviours already on that
+ * path, not only through `matchDateFormat`, and two behaviors already on that
  * path have to survive it: the order-ambiguity refusal, which is produced by
  * the built-in stage and probes `DD/MM/YYYY` through the same matcher this
- * change rewrites, and the rule that a declared format is honoured on every
+ * change rewrites, and the rule that a declared format is honored on every
  * typed datetime rather than the header alone. A tolerant token is a new way to
  * declare an order, so the two meet: declaring `M/D/YYYY` or `D/M/YYYY` has to
  * resolve the value the built-ins refuse, and refusing to declare has to still
