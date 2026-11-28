@@ -40,7 +40,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, delimiter, join } from "node:path";
+
+import { requireBinScript } from "../_helpers/bin-script.js";
 
 const REPO_ROOT = process.cwd();
 const GATE_BIN = join(REPO_ROOT, "node_modules", ".bin", "cosyte-attw");
@@ -84,13 +86,24 @@ interface RunResult {
   out: string;
 }
 
+/**
+ * Run one of this repository's installed bins (`GATE_BIN` or `ATTW_BIN`). The JavaScript file the
+ * bin names is started with the running Node, because on Windows `node_modules/.bin/<name>` is a
+ * shell script Node cannot start; on every system the bin's own code runs with the same arguments.
+ */
 function run(
   bin: string,
   args: string[],
   cwd: string,
   env: NodeJS.ProcessEnv = process.env,
 ): RunResult {
-  const r = spawnSync(bin, args, { cwd, encoding: "utf8", timeout: 100_000, env });
+  const script = requireBinScript(REPO_ROOT, basename(bin));
+  const r = spawnSync(process.execPath, [script, ...args], {
+    cwd,
+    encoding: "utf8",
+    timeout: 100_000,
+    env,
+  });
   return { code: r.status ?? -1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
@@ -163,6 +176,13 @@ function writePkg(dir: string, pkg: Record<string, unknown>, files: Record<strin
   writeFileSync(join(dir, "node_modules", ".bin", "attw"), `#!/bin/sh\nexec "${ATTW_BIN}" "$@"\n`, {
     mode: 0o755,
   });
+  // On Windows the gate starts `attw.cmd`, the shim an install writes there, so the throwaway
+  // package gets one too: it runs this repository's attw script with the running Node.
+  const attwScript = requireBinScript(REPO_ROOT, "attw");
+  writeFileSync(
+    join(dir, "node_modules", ".bin", "attw.cmd"),
+    `@"${process.execPath}" "${attwScript}" %*\r\n`,
+  );
 }
 
 const DUAL_EXPORTS = {
@@ -508,15 +528,20 @@ describe("AC-14: the gate fails closed when the shared package is not installed"
       // this suite runs under pnpm, which puts this repository's bins there. Only entries inside
       // this repository go, because pnpm itself can live in a `node_modules/.bin` of its own (CI's
       // pnpm/action-setup installs it under `~/setup-pnpm`).
-      const path = (process.env["PATH"] ?? "")
-        .split(":")
+      // Windows spells the variable `Path` and separates entries with `;`.
+      const pathKey =
+        Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+      const path = (process.env[pathKey] ?? "")
+        .split(delimiter)
         .filter((entry) => !entry.startsWith(REPO_ROOT))
-        .join(":");
+        .join(delimiter);
+      // On Windows `pnpm` is a `.cmd` shim, which Node runs only through a shell.
       const r = spawnSync("pnpm", ["run", "attw"], {
         cwd: dir,
         encoding: "utf8",
         timeout: 100_000,
-        env: { ...process.env, PATH: path },
+        env: { ...process.env, [pathKey]: path },
+        shell: process.platform === "win32",
       });
       const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
       expect(r.status).not.toBe(0);
