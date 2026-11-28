@@ -277,7 +277,7 @@ describe("neither spelling of the query stops working", () => {
   });
 
   it("the dot-path keeps its uppercase-only contract, in both directions", () => {
-    // Unchanged from before this slice: a dot-path is the caller's own source
+    // Unchanged by case-insensitive segment reading: a dot-path is the caller's own source
     // text, and `parsePath` has always refused a lowercase segment name.
     const msg = parseHL7(oru("PID", "OBR", "obx"));
     expect(() => msg.get("obx.5")).toThrow(TypeError);

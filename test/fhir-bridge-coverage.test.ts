@@ -2,7 +2,7 @@
  * FHIR-bridge readiness: the **coverage proof** for the
  * IR-stability contract (`docs-content/spec-notes-fhir-bridge.md`).
  *
- * This suite is the executable half of Phase V. It does **not** add any v2→FHIR
+ * This suite is the executable half of that contract. It does **not** add any v2→FHIR
  * mapping: hl7 does not know about FHIR, and nothing here constructs a FHIR
  * resource, a ConceptMap, or a mapping table (that is `@cosyte/transform`'s
  * job). What it proves is narrow and honest:
@@ -198,8 +198,8 @@ describe("FHIR-bridge IR: firsthand IG grounding", () => {
     // The vendored artifacts are pinned to a 40-char IG commit sha (PROVENANCE.md).
     expect(IG_COMMIT).toHaveLength(40);
     // Firsthand finding, recorded honestly: the IG repo ships ONE v2 sample
-    // message (MDM^T02). The coverage proof runs over it: the roadmap's
-    // optimistic "samples/ (ADT/ORU/…)" is not matched by the published repo.
+    // message (MDM^T02). The coverage proof runs over it: an
+    // optimistic reading of "samples/ (ADT/ORU/…)" is not matched by the published repo.
     expect(msg.version).toBe("2.5.1");
     expect(msg.meta.type).toBe("MDM^T02^MDM_T02");
     // A clean parse: the mapping source must be warning-free for this corpus.

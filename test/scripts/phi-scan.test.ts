@@ -1573,12 +1573,10 @@ describe("phi-scan: a failure to scan exits 2, never 1", () => {
   });
 
   it("a walk root that is a regular FILE is scanned as one target, not refused", () => {
-    // A regular file where a walk root should be. SETTLED THE OTHER WAY on the
-    // config side, by config
-    // documentation/decisions/0003-the-phi-scan-engine-gap-settlements.md
-    // decision 1: a root's KIND is derived from the filesystem, and a regular
+    // A regular file where a walk root should be. SETTLED THE OTHER WAY in the
+    // shared engine: a root's KIND is derived from the filesystem, and a regular
     // file root is scanned as ONE TARGET rather than refused at exit 2. What that
-    // gives up is recorded there as narrowing N2. The directory that genuinely
+    // gives up is recorded in the engine's documentation. The directory that genuinely
     // cannot be listed is still refused at exit 2 by the engine, naming the
     // path; it is not reachable from this suite because a permission bit proves
     // nothing when the suite runs as root. What still holds, and is asserted: no
@@ -2148,9 +2146,8 @@ describe("phi-scan: the observation rule is PER-ROOT, not global", () => {
   it("refuses (exit 2) when `src` is a DANGLING symlink, and names that root", () => {
     // THE SHARPEST CASE, and it is written on `src` because `src` is the root
     // with no walked parent. The exit code is unchanged and the RULE that reaches
-    // it is not: settled on the config side by config
-    // documentation/decisions/0003-the-phi-scan-engine-gap-settlements.md
-    // decision 1, a root's kind is read with `lstat`, so a root naming a symbolic
+    // it is not: settled in the shared engine:
+    // a root's kind is read with `lstat`, so a root naming a symbolic
     // link, dangling or not, is refused as a non-regular entry before the walk
     // descends, rather than falling through to this block's starved-root rule.
     // It is named by its own path and never by what it points at.
@@ -2319,9 +2316,8 @@ describe("phi-scan: what the per-root rule does NOT cover", () => {
   it("NO LONGER A LIMIT: a root whose PARENT is not itself a root is REFUSED when it is a symlink", () => {
     // `src` is used here because its parent is the repo root, which nothing
     // walks, so no other rule classifies it as an entry. The expected outcome is
-    // SETTLED THE OTHER WAY on the config side, and it refuses MORE: config
-    // documentation/decisions/0003-the-phi-scan-engine-gap-settlements.md
-    // decision 1 derives a root's kind with `lstat`, and a root naming a
+    // SETTLED THE OTHER WAY in the shared engine, and it refuses MORE: the
+    // engine derives a root's kind with `lstat`, and a root naming a
     // symbolic link is refused rather than followed, so "a root yielded a file"
     // can no longer be satisfied by whatever sits on the other side of a link.
     // The refusal names the root and never the link target.
@@ -2480,10 +2476,8 @@ describe("phi-scan: the index corpus", () => {
   it("refuses (exit 2) a walk root that is itself a symlink, with tracked PHI behind it", () => {
     // Measured on the base commit before the index route existed: exit 0, with
     // the root followed and the per-root rule satisfied by whatever was on the
-    // other side of it. The expected outcome is SETTLED THE OTHER WAY on the
-    // config side, and it refuses MORE: config
-    // documentation/decisions/0003-the-phi-scan-engine-gap-settlements.md
-    // decision 1 refuses a root naming a symbolic link rather than following it,
+    // other side of it. The expected outcome is SETTLED THE OTHER WAY in the
+    // shared engine, and it refuses MORE: the engine refuses a root naming a symbolic link rather than following it,
     // so this state never reaches a verdict at all. It is still non-zero, so the
     // gate still blocks, and the refusal names the root and none of the PHI.
     const repo = makeScanRepo({ git: true });

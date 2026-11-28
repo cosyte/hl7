@@ -1,5 +1,5 @@
 /**
- * TEST-04 sweep: for every fixture in `test/fixtures/malformed/`,
+ * Malformed-input sweep: for every fixture in `test/fixtures/malformed/`,
  * asserts `parseHL7` throws `Hl7ParseError` with the expected fatal
  * code (filename → code via `fileToCode`), and that the thrown error
  * carries `position` + `snippet`.
@@ -58,7 +58,7 @@ describe("malformed fixture sweep", () => {
           expect(err.position).toBeDefined();
           expect(typeof err.position).toBe("object");
           // snippet may be the empty string for EMPTY_INPUT: presence
-          // (defined, typed as string) is what TOL-02 requires.
+          // (defined, typed as string) is what the error shape requires.
           expect(err.snippet).toBeDefined();
           expect(typeof err.snippet).toBe("string");
         }

@@ -1,10 +1,10 @@
 /**
  * Mutation API tests: cover setField/addSegment/removeSegment:
- * - D-15 chainability (returns `this`)
- * - D-16 frozen warnings preserved across mutations
- * - D-17 cache invalidation
- * - D-18 minimal setField validation
- * - D-19 addSegment / removeSegment name regex
+ * - chainability (returns `this`)
+ * - frozen warnings preserved across mutations
+ * - cache invalidation
+ * - minimal setField validation
+ * - addSegment / removeSegment name regex
  * - Auto-create missing rep/comp/sub within existing field; throw on missing segment
  * - removeSegment occurrence / all / no-op / MSH-protected / name-shape rejection
  */

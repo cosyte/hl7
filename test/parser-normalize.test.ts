@@ -11,7 +11,7 @@ describe("parser/normalize: string path", () => {
     expect(normalize(input)).toBe(input);
   });
 
-  it("passes a leading UTF-8 BOM through untouched (BOM strip is Plan 06's job)", () => {
+  it("passes a leading UTF-8 BOM through untouched (the BOM is stripped by a later stage)", () => {
     const out = normalize("\uFEFFMSH|^~\\&|X\rPID|1");
     expect(out.charCodeAt(0)).toBe(0xfeff);
     expect(out.slice(1).startsWith("MSH")).toBe(true);
@@ -24,7 +24,7 @@ describe("parser/normalize: string path", () => {
     expect(out).toBe("MSH|A\rPID|B\rEVN|C\rZPI|D");
   });
 
-  it("returns the empty string unchanged (EMPTY_INPUT is Plan 06's job)", () => {
+  it("returns the empty string unchanged (EMPTY_INPUT is raised by a later stage)", () => {
     expect(normalize("")).toBe("");
   });
 

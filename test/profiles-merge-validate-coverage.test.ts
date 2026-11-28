@@ -9,14 +9,14 @@
  * parent object missing `lineage`, or a `customSegments` map with a
  * `fields` entry whose value is `undefined`). The existing
  * `test/profiles-extends.test.ts` "rogue-parent" test already establishes
- * this pattern (a hand-crafted `Profile` cast via `as unknown as Profile`)
- * for D-05; this file extends the same pattern to close the remaining
+ * this pattern (a hand-crafted `Profile` cast via `as unknown as Profile`);
+ * this file extends the same pattern to close the remaining
  * `merge.ts` / `validate.ts` / `describe.ts` branch holes.
  *
  * Every test here asserts REAL behavior of the merge/validate/describe
  * helpers (not coverage-gaming no-ops): each one pins a documented
- * reducer or validator contract (D-03, D-09, D-10, D-11, D-06 defense-in-
- * depth, D-04) against a specific hand-crafted input shape.
+ * reducer or validator contract (including the
+ * defense-in-depth validators) against a specific hand-crafted input shape.
  */
 
 import { describe, expect, it } from "vitest";
@@ -134,7 +134,7 @@ describe("composeOnWarning: sanity (already covered elsewhere, kept here for loc
   });
 });
 
-describe("validateUniqueFieldNames: D-06 defense-in-depth (validate.ts)", () => {
+describe("validateUniqueFieldNames: defense-in-depth (validate.ts)", () => {
   it("cross-position aliasing (two DIFFERENT names, same position) does not throw", () => {
     // Legal: distinct field names may share one position.
     const map: Readonly<Record<string, CustomSegmentDefinition>> = {

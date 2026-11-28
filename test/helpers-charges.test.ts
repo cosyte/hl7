@@ -3,7 +3,7 @@
  * Covers the FT1 field map (FT1-6 transaction type, FT1-7 code, FT1-11/12
  * extended/unit amount as VERBATIM wire text: never money-as-float, FT1-19
  * repeating diagnosis linkage), one-per-FT1 document order, and the
- * HELPERS-07 / D-01 / D-06 contracts.
+ * never-throws, frozen, and not-memoized contracts.
  */
 
 import { readFileSync } from "node:fs";

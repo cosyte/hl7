@@ -11,7 +11,7 @@ function rep(s: string): RawRepetition {
   return { components: [{ subcomponents: [s] }] };
 }
 
-describe("model/types/ts: parseTs (Phase N fidelity)", () => {
+describe("model/types/ts: parseTs (precision and timezone fidelity)", () => {
   it("parses full HL7 DTM to typed parts, no timezone flagged (not UTC)", () => {
     const ts = parseTs(rep("20250102153045"), enc);
     expect(ts.raw).toBe("20250102153045");

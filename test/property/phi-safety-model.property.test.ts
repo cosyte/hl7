@@ -49,7 +49,7 @@ import { parseHL7 } from "../../src/index.js";
  * Longest legitimate value any bounded identifier can hold. Kept only as a
  * coarse backstop: the real assertion is {@link expectIdentifierShaped}.
  *
- * A length assertion alone is the weakness this whole slice is about. A
+ * A length assertion alone is the weakness these tests exist to close. A
  * regression from the shape test back to a 16-character truncation would emit
  * sixteen characters of a patient name and still satisfy `length <= 16`, which
  * is precisely the "green over an unreachable case" failure the message-only

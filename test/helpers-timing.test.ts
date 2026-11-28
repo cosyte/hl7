@@ -6,7 +6,7 @@
  *   - The repeat pattern is surfaced VERBATIM (`code`), never resolved to a
  *     schedule; a parametric `Q<n><unit>` integer is never dropped.
  *   - Total occurrences comes from TQ1-14, NOT TQ1-11 (Text Instruction).
- *   - Start/end keep Phase N `TS` precision + timezone fidelity.
+ *   - Start/end keep the `TS` precision + timezone fidelity.
  *   - TQ1 and legacy embedded TQ are chosen by presence (never double-counted,
  *     never dropped); the helper never throws.
  */
@@ -251,7 +251,7 @@ describe("helpers/timing: never throws", () => {
     }
   });
 
-  it("adds no new warning code (Phase M is a pure additive read surface)", () => {
+  it("adds no new warning code (timing is a pure additive read surface)", () => {
     const msg = parseHL7(loadFixture("tq1-bid"));
     expect(msg.warnings).toEqual([]);
   });

@@ -1,5 +1,5 @@
 /**
- * Property tests for Phase R: the first-class text codec and formatted-text
+ * Property tests for the first-class text codec and formatted-text
  * renderer.
  *
  * The load-bearing invariant is **encode-safety**: an arbitrary string, once

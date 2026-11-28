@@ -71,7 +71,7 @@ const KNOWN_DIVERGENCES: readonly KnownDivergence[] = [
   {
     id: "D02-trailing-empty-canonicalization",
     description:
-      "@cosyte/hl7's Field.text strips trailing empty components/subcomponents (D-02, " +
+      "@cosyte/hl7's Field.text strips trailing empty components/subcomponents (see " +
       "src/serialize/emit-field.ts) on its canonical wire-text output; python-hl7's str(field) " +
       "preserves the raw substring verbatim, trailing empties included.",
     matches: (ours, theirs) =>

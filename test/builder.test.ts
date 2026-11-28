@@ -185,11 +185,11 @@ describe("buildMessage", () => {
       expect(() => buildMessage({ type: 123 as unknown as string })).toThrow(TypeError);
     });
 
-    it("throws TypeError on `^` only (all components empty: WR-04)", () => {
+    it("throws TypeError on `^` only (all components empty)", () => {
       expect(() => buildMessage({ type: "^" })).toThrow(TypeError);
     });
 
-    it("throws TypeError on `^^` (three empty components: WR-04)", () => {
+    it("throws TypeError on `^^` (three empty components)", () => {
       expect(() => buildMessage({ type: "^^" })).toThrow(TypeError);
     });
 

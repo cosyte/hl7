@@ -3,7 +3,7 @@
  *
  * The load-bearing claims, over thousands of generated SCH / TXA / FT1 segments:
  *   1. `appointments()` / `documents()` / `charges()` NEVER throw on arbitrary
- *      segment content (malformed / empty / adversarial fields): HELPERS-07.
+ *      segment content (malformed / empty / adversarial fields).
  *   2. **MDM completion (TXA-17) and availability (TXA-19) are never conflated.**
  *      For any two distinct status tokens, the completion value lands on
  *      `completionStatus` and the availability value on `availabilityStatus`,

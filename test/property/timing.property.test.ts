@@ -3,7 +3,7 @@
  *
  * The load-bearing claims, over thousands of generated TQ1 segments:
  *   1. `orders()` / `medications()` NEVER throw on arbitrary TQ1 content
- *      (HELPERS-07 holds for the timing extractor).
+ *      (the never-throws contract holds for the timing extractor).
  *   2. The repeat pattern (TQ1-3) is surfaced as the decoded field value,
  *      never normalized, never resolved to a schedule: for any code string.
  *   3. A parametric `Q<integer><unit>` template's integer is NEVER dropped: the

@@ -1,10 +1,9 @@
 /**
- * Plan 06-03 Task 3: End-to-end coverage for the profile integration
- * pipeline delivered in Plan 06-03: Segment.get(name) named-field access
- * (PROF-07), UNKNOWN_SEGMENT emit site + profile suppression (D-31, part of
- * PROF-06), merged `dateFormats` precedence observable via
+ * End-to-end coverage for the profile integration
+ * pipeline: Segment.get(name) named-field access,
+ * the UNKNOWN_SEGMENT emit site + profile suppression, merged `dateFormats` precedence observable via
  * `msg.meta.timestamp`, Hl7Message storage for both, and the
- * PROF-09 round-trip guarantee (profile affects parse only; toString() is
+ * round-trip guarantee (profile affects parse only; toString() is
  * profile-agnostic).
  */
 
@@ -13,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { parseHL7, WARNING_CODES } from "../src/index.js";
 import { defineProfile } from "../src/profiles/define.js";
 
-// Base MSH with a valid HL7 TS in MSH-7 (`20250101120000`). Dedicated D-21
+// Base MSH with a valid HL7 TS in MSH-7 (`20250101120000`). Dedicated date-format
 // tests below override MSH-7 to exercise non-HL7 formats.
 const BASE_MSH = "MSH|^~\\&|SENDAPP|SENDFAC|RCVAPP|RCVFAC|20250101120000||ADT^A01|MSG001|P|2.5\r";
 
@@ -53,8 +52,8 @@ describe("Segment.get(name): happy paths", () => {
     expect(msg.segments("ZPI")[0]?.get("encounterId")).toBeUndefined();
   });
 
-  it("returns undefined on a standard segment (D-15 defense-in-depth)", () => {
-    // defineProfile rejects standard-segment customSegments via D-05, so we
+  it("returns undefined on a standard segment (defense-in-depth)", () => {
+    // defineProfile rejects standard-segment customSegments, so we
     // bypass it with a hand-crafted Profile-shaped object: same as the
     // rogue-parent test in profiles-extends.test.ts. This proves
     // Segment.get returns undefined for a standard segment even when one
@@ -150,8 +149,8 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
     // timestamp parse into the parse pipeline to surface
     // TIMESTAMP_FALLBACK_FORMAT in msg.warnings is a separate concern
     // (requires buildMeta to run eagerly during parseHL7 with live emit
-    // access) and is outside the Plan 06-03 scope: the Date itself is
-    // the observable contract for D-21 from this plan's perspective.
+    // access) and is not covered here: the Date itself is
+    // the observable contract for date formats.
   });
 
   it("profile.dateFormats alone makes a non-HL7 MSH-7 parse", () => {
@@ -181,7 +180,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
     expect(msg.meta.timestamp).toMatchObject({ valid: true, year: 2025, month: 1, day: 2 });
   });
 
-  it("msg.dateFormats exposes the merged list (D-21 observable)", () => {
+  it("msg.dateFormats exposes the merged list (observable)", () => {
     const profile = defineProfile({
       name: "test",
       dateFormats: ["DD/MM/YYYY", "YYYY-MM-DD"],
@@ -242,7 +241,7 @@ describe("backward compat: parse without profile still works", () => {
     expect(msg.warnings.length).toBeGreaterThan(0);
   });
 
-  it("parseHL7(raw, profile) still populates msg.profile.name + lineage (Phase 2 attribution)", () => {
+  it("parseHL7(raw, profile) still populates msg.profile.name + lineage (profile attribution)", () => {
     const profile = defineProfile({ name: "myProfile" });
     const msg = parseHL7(BASE_MSH + "PID\r", profile);
     expect(msg.profile?.name).toBe("myProfile");

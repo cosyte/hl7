@@ -3,13 +3,13 @@
  *
  * The load-bearing claims, over thousands of generated RX* segments:
  *   1. `medications()` NEVER throws on arbitrary RXO/RXE/RXD/RXA content
- *      (including malformed/empty fields and adversarial give amounts),
- *      HELPERS-07 holds for the pharmacy extractor.
+ *      (including malformed/empty fields and adversarial give amounts): the never-throws
+ *      contract holds for the pharmacy extractor.
  *   2. A well-formed give code + amount survives parse → project verbatim
  *      (identifier, coding-system provenance, strict-parsed numeric).
  *   3. The give *amount* and give *strength* are surfaced independently: a
  *      strength is never derived from, reconciled with, or overwritten by the
- *      amount (Phase D §4). When RXE-25 carries an explicit strength it always
+ *      amount. When RXE-25 carries an explicit strength it always
  *      survives unchanged regardless of the give amount.
  */
 
@@ -67,7 +67,7 @@ describe("property: well-formed give code + amount project verbatim", () => {
   });
 });
 
-describe("property: amount and strength are independent (Phase D §4)", () => {
+describe("property: amount and strength are independent", () => {
   it("an explicit RXE-25 strength survives unchanged for any give amount", () => {
     checkProperty(
       fc.property(numArb, numArb, (giveAmount, strength) => {

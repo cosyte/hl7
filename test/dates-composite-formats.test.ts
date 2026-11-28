@@ -155,7 +155,7 @@ function compositeSurfaces(
 
 /**
  * The OBX `TS`/`DT` typed value (OBX-2 declares the type, OBX-5 carries it).
- * Kept out of {@link compositeSurfaces} because D-22 collapses an INVALID
+ * Kept out of {@link compositeSurfaces} because the observation helper collapses an INVALID
  * typed value to `undefined` rather than surfacing the invalid `TS`, so it
  * cannot share the uniform expectations the other surfaces do.
  */
@@ -422,7 +422,7 @@ describe("dates/composite: every public TS surface honours declared formats (AC-
 });
 
 describe("dates/composite: the plumbing survives the caches it passes through", () => {
-  it("a cached Field wrapper still carries the declared formats (D-12 identity holds)", () => {
+  it("a cached Field wrapper still carries the declared formats (identity holds)", () => {
     const pid = parseHL7(clinicalMessage("1988-07-05"), {
       dateFormats: ISO_DATE,
     }).segments("PID")[0];

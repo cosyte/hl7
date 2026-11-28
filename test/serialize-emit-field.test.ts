@@ -1,10 +1,10 @@
 /**
- * Unit tests for `src/serialize/emit-field.ts`: the D-02/D-04 emit
+ * Unit tests for `src/serialize/emit-field.ts`: the emit
  * primitive that every other serializer composes on. Covers:
- * - D-02 trailing-empty strip + isNull preservation.
- * - D-04 reescape chokepoint across all 5 active delimiters + `\n`.
- * - D-06 MSH guard throw (the one deliberate deviation from D-07 purity).
- * - D-07 purity for non-MSH inputs.
+ * - trailing-empty strip + isNull preservation.
+ * - reescape chokepoint across all 5 active delimiters + `\n`.
+ * - MSH guard throw (the one deliberate deviation from purity).
+ * - purity for non-MSH inputs.
  */
 
 import { describe, expect, it } from "vitest";
@@ -32,7 +32,7 @@ function rep(...components: Array<{ readonly subcomponents: readonly string[] }>
   return { components };
 }
 
-describe("emitField: D-02 behavior", () => {
+describe("emitField: behavior", () => {
   it("absent field → empty string", () => {
     expect(emitField(field([]), ENC)).toBe("");
   });
@@ -90,7 +90,7 @@ describe("emitField: D-02 behavior", () => {
   });
 });
 
-describe("emitField: D-04 reescape", () => {
+describe("emitField: reescape", () => {
   it("subcomponent containing field delimiter → reescaped", () => {
     expect(emitField(field([rep(sub("Smith|Jones"))]), ENC)).toBe("Smith\\F\\Jones");
   });

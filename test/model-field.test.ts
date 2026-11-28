@@ -23,7 +23,7 @@ describe("model/field: Field wrapper", () => {
     expect(f.repetitions).toHaveLength(1);
   });
 
-  it("exposes raw RawField and enc for composite parsers (Plan 04 hook)", () => {
+  it("exposes raw RawField and enc for composite parsers", () => {
     const raw: RawField = { repetitions: [], isNull: false };
     const f = new Field(raw, DEFAULT_ENCODING_CHARACTERS, { segmentIndex: 0 });
     expect(f.raw).toBe(raw);

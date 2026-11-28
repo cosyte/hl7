@@ -72,7 +72,7 @@ describe("model/types/_shared: readExtraComponents", () => {
     expect(out).toEqual(["", "Y"]);
   });
 
-  it("strips trailing empties (D-02 parity)", () => {
+  it("strips trailing empties (parity)", () => {
     const out = readExtraComponents(rep([["A"], ["X"], [""], [""]]), 1, enc);
     expect(out).toEqual(["X"]);
   });

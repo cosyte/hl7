@@ -1,13 +1,13 @@
 /**
- * Unit tests for `src/serialize/to-string.ts::emitMessage`: the Plan
- * 02 top-level emitter. Covers:
- * - D-06 MSH-1 / MSH-2 emission trace (exact inverse of `readDelimiters`).
- * - D-05 strict CR segment terminator + trailing CR.
- * - D-04 re-escape through the `emitField` chokepoint.
- * - D-02 `isNull` preservation (literal `""`).
- * - D-07 purity (never throws; deterministic; non-mutating).
- * - D-08 no MLLP wrapping on output.
- * - D-03 byte-identical idempotency from the second pass.
+ * Unit tests for `src/serialize/to-string.ts::emitMessage`: the
+ * top-level emitter. Covers:
+ * - MSH-1 / MSH-2 emission trace (exact inverse of `readDelimiters`).
+ * - strict CR segment terminator + trailing CR.
+ * - re-escape through the `emitField` chokepoint.
+ * - `isNull` preservation (literal `""`).
+ * - purity (never throws; deterministic; non-mutating).
+ * - no MLLP wrapping on output.
+ * - byte-identical idempotency from the second pass.
  * - W3 trailing segment-level empty fields preserved.
  * - W4 explicit-input-shape 5-delimiter reescape.
  */
@@ -21,7 +21,7 @@ import { emitField } from "../src/serialize/emit-field.js";
 
 const BASE_MSH = "MSH|^~\\&|A|B|C|D|20260419|||MSG1|P|2.5\r";
 
-describe("emitMessage: D-06 MSH special-case emission", () => {
+describe("emitMessage: MSH special-case emission", () => {
   it("MSH-1 emits enc.field immediately after 'MSH'", () => {
     const msg = parseHL7(BASE_MSH);
     const out = msg.toString();
@@ -54,7 +54,7 @@ describe("emitMessage: D-06 MSH special-case emission", () => {
   });
 });
 
-describe("emitMessage: D-05 segment terminator", () => {
+describe("emitMessage: segment terminator", () => {
   it("minimal single-segment message emits trailing \\r exactly once", () => {
     const msg = parseHL7(BASE_MSH);
     const out = msg.toString();
@@ -95,12 +95,12 @@ describe("emitMessage: D-05 segment terminator", () => {
   });
 });
 
-describe("emitMessage: D-04 re-escape through emitField", () => {
+describe("emitMessage: re-escape through emitField", () => {
   it("embedded HL7 escape sequences round-trip through emit (unescape-on-parse + reescape-on-emit)", () => {
-    // the tokenizer runs every subcomponent through `unescape`, so the raw
+    // The tokenizer runs every subcomponent through `unescape`, so the raw
     // tree stores DECODED strings. Input `Smith\F\Jones` becomes the literal
     // subcomponent `Smith|Jones` in rawSegments. On emit, `reescape` inverts
-    // that back to `Smith\F\Jones`. This is the inverse pair that makes SER-02
+    // that back to `Smith\F\Jones`. This is the inverse pair that makes
     // structural round-trip equivalence hold.
     const raw =
       "MSH|^~\\&|A|B|C|D|20260419|||MSG1|P|2.5\r" + "PID|1||MRN001||Smith\\F\\Jones^John\r";
@@ -112,7 +112,7 @@ describe("emitMessage: D-04 re-escape through emitField", () => {
     const emitted = original.toString();
     expect(emitted).toContain("Smith\\F\\Jones");
     expect(emitted).not.toContain("\\E\\F\\E\\"); // no double-escape
-    // Re-parse produces identical raw tree (SER-02 structural equivalence).
+    // Re-parse produces identical raw tree (structural equivalence).
     const roundTripped = parseHL7(emitted);
     expect(roundTripped.rawSegments).toEqual(original.rawSegments);
   });
@@ -149,7 +149,7 @@ describe("emitMessage: D-04 re-escape through emitField", () => {
   });
 });
 
-describe("emitMessage: D-02 isNull preservation", () => {
+describe("emitMessage: isNull preservation", () => {
   it('explicit "" null field round-trips through emit', () => {
     const raw = "MSH|^~\\&|A|B|C|D|20260419|||MSG1|P|2.5\r" + 'PID|1|""|MRN001||Doe^John\r';
     const msg = parseHL7(raw);
@@ -168,7 +168,7 @@ describe("emitMessage: D-02 isNull preservation", () => {
   });
 });
 
-describe("emitMessage: D-07 purity", () => {
+describe("emitMessage: purity", () => {
   it("never throws on diverse parseable inputs", () => {
     const inputs = [
       BASE_MSH,
@@ -194,7 +194,7 @@ describe("emitMessage: D-07 purity", () => {
     expect(after).toBe(before);
   });
 
-  it("toString reflects mutation on repeat calls (no stale cache, D-30)", () => {
+  it("toString reflects mutation on repeat calls (no stale cache)", () => {
     const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260419|||MSG1|P|2.5\rPID|1||MRN001\r");
     const before = msg.toString();
     msg.setField("PID.3", "MRN999");
@@ -205,7 +205,7 @@ describe("emitMessage: D-07 purity", () => {
   });
 });
 
-describe("emitMessage: WR-01 zero-segment guard", () => {
+describe("emitMessage: zero-segment guard", () => {
   it("throws a typed Error when rawSegments is empty", () => {
     // Synthetic message with zero segments: only reachable via direct
     // `new Hl7Message({...})` construction. parseHL7 rejects such inputs
@@ -221,7 +221,7 @@ describe("emitMessage: WR-01 zero-segment guard", () => {
   });
 });
 
-describe("emitMessage: D-08 no MLLP framing", () => {
+describe("emitMessage: no MLLP framing", () => {
   it("no MLLP bytes on output even when input was MLLP-framed", () => {
     const raw = "\x0BMSH|^~\\&|A|B|C|D|20260419|||MSG1|P|2.5\rPID|1||MRN001\r\x1C\r";
     const msg = parseHL7(raw);
@@ -232,7 +232,7 @@ describe("emitMessage: D-08 no MLLP framing", () => {
   });
 });
 
-describe("emitMessage: D-03 idempotency (byte-identical from second pass)", () => {
+describe("emitMessage: idempotency (byte-identical from second pass)", () => {
   it("second pass is byte-identical to first: canonical", () => {
     const raw = BASE_MSH + "PID|1||MRN001||Doe^John\r";
     const once = parseHL7(raw).toString();

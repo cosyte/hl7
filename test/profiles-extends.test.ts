@@ -34,7 +34,7 @@ describe("extends: lineage", () => {
     expect(aPrime.lineage).toEqual(["a"]); // no ['a', 'a']
   });
 
-  it("no parents → lineage = [selfName] (Plan 01 backward compat)", () => {
+  it("no parents → lineage = [selfName] (single-profile behavior)", () => {
     const a = defineProfile({ name: "a" });
     expect(a.lineage).toEqual(["a"]);
   });
@@ -204,9 +204,9 @@ describe("extends: onWarning chain", () => {
   });
 });
 
-describe("extends: post-merge re-validation (D-05 rogue-parent)", () => {
+describe("extends: post-merge re-validation (rogue-parent)", () => {
   it("parent containing non-Z segment (bypass) makes child throw on merge", () => {
-    // Manually-crafted profile bypassing defineProfile validates D-05
+    // Manually-crafted profile bypassing defineProfile is still validated
     // at merge time.
     const rogueParent = {
       name: "rogue",
@@ -218,7 +218,7 @@ describe("extends: post-merge re-validation (D-05 rogue-parent)", () => {
     );
   });
 
-  // Note: the D-06 duplicate-name-different-position validator is
+  // Note: the duplicate-name-different-position validator is
   // present in validate.ts as defense-in-depth. Under the present
   // mergeCustomSegments strategy it is unreachable (the position-
   // indexed accumulator collapses same-name-different-position to a

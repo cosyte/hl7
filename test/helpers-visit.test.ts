@@ -1,9 +1,9 @@
 /**
  * Integration tests for `msg.visit`.
  * Verifies the 7 locked fields (patientClass, location, admitDateTime,
- * dischargeDateTime, attendingDoctor, referringDoctor, visitNumber), D-04
- * nullable (undefined on missing PV1), D-18 flat Date, D-24 option (a) XCN
- * for doctors, D-01 frozen, and HELPERS-07 never-throws.
+ * dischargeDateTime, attendingDoctor, referringDoctor, visitNumber), the
+ * nullable result (undefined on missing PV1), the flat Date, XCN
+ * for doctors, freezing, and never throwing.
  */
 
 import { describe, expect, it } from "vitest";
@@ -40,7 +40,7 @@ const NO_PV1 = MSH + PID;
 const MIN_PV1 = MSH + PID + "PV1|1|O";
 
 describe("helpers/visit: msg.visit", () => {
-  it("returns undefined when no PV1 exists (HELPERS-03 nullable)", () => {
+  it("returns undefined when no PV1 exists (nullable)", () => {
     expect(parseHL7(NO_PV1).visit).toBeUndefined();
   });
 
@@ -62,7 +62,7 @@ describe("helpers/visit: msg.visit", () => {
     expect(loc?.facility?.namespaceId).toBe("HOSP");
   });
 
-  it("exposes PV1-7 attendingDoctor as XCN (D-24 option a)", () => {
+  it("exposes PV1-7 attendingDoctor as XCN", () => {
     const doc = parseHL7(FULL).visit?.attendingDoctor;
     expect(doc?.idNumber).toBe("XCN123");
     expect(doc?.familyName).toBe("Doe");
@@ -125,7 +125,7 @@ describe("helpers/visit: msg.visit", () => {
     }).not.toThrow();
   });
 
-  it("returns the same reference across reads (D-02 memoization)", () => {
+  it("returns the same reference across reads (memoization)", () => {
     const msg = parseHL7(FULL);
     expect(msg.visit).toBe(msg.visit);
   });

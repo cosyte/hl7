@@ -32,7 +32,7 @@ import {
 import type { XPN, XAD, CX, CWE, CE, XTN, PL, TS, NM, HD, DotPath } from "../src/index.js";
 import type { MessageStructure, StructureGroup } from "../src/index.js";
 
-describe("public exports: Phase 3 surface", () => {
+describe("public exports: model and helper surface", () => {
   it("re-exports 10 composite parsers as values", () => {
     expect(typeof parseXpn).toBe("function");
     expect(typeof parseXad).toBe("function");
@@ -63,7 +63,7 @@ describe("public exports: Phase 3 surface", () => {
     expect(typeof HL7).toBe("object");
   });
 
-  it("preserves Phase 1/2 exports (parseHL7, Hl7Message)", () => {
+  it("keeps the parser exports (parseHL7, Hl7Message)", () => {
     expect(typeof parseHL7).toBe("function");
     expect(typeof Hl7Message).toBe("function");
   });
@@ -107,7 +107,7 @@ describe("public exports: Phase 3 surface", () => {
   });
 });
 
-describe("public exports: Phase G structure surface", () => {
+describe("public exports: structure surface", () => {
   it("re-exports the structure analyzer + registry + warning factory as values", async () => {
     const mod = await import("../src/index.js");
     expect(typeof mod.analyzeMessageStructure).toBe("function");
