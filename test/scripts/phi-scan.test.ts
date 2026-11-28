@@ -52,13 +52,14 @@ import {
   mkdirSync,
   copyFileSync,
   existsSync,
+  linkSync,
   rmSync,
   readFileSync,
   appendFileSync,
   realpathSync,
   symlinkSync,
 } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { delimiter, join, relative, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -497,7 +498,7 @@ describe("phi-scan: --allow-fixture override gate", () => {
  * They hit the window WITHOUT a sleep and WITHOUT a real build. The scanner runs
  * `git check-ignore` and `git ls-files` after the walk and before the first
  * read, so a `git` shim placed first on `PATH` is a deterministic hook into
- * exactly the gap: it deletes the decoy, then execs the real git. The shim is a
+ * exactly the gap: it deletes the decoy, then runs the real git. The shim is a
  * file we exec through PATH, not a shell-form spawn from this suite.
  *
  * Everything runs against a throwaway git repo (`cwd`, which is the scanner's
@@ -524,16 +525,6 @@ function tempDir(prefix: string): string {
   const d = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   tempRoots.push(d);
   return d;
-}
-
-/** Absolute path of the real `git`, resolved from PATH without a subprocess. */
-function realGit(): string {
-  for (const entry of (process.env["PATH"] ?? "").split(":")) {
-    if (entry.length === 0) continue;
-    const candidate = join(entry, "git");
-    if (existsSync(candidate)) return candidate;
-  }
-  throw new Error("git not found on PATH");
 }
 
 function gitIn(cwd: string, args: string[]): void {
@@ -597,9 +588,36 @@ function makeStarvedScanRepo(root: "test/fixtures" | "test" | "src"): string {
   return d;
 }
 
+/** The name of the `PATH` variable as this process's environment spells it (`Path` on Windows). */
+function pathKey(env: NodeJS.ProcessEnv): string {
+  return Object.keys(env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+}
+
+/** Absolute path of the real `git`, resolved from PATH without a subprocess. */
+function realGit(): string {
+  const names = process.platform === "win32" ? ["git.exe", "git.com"] : ["git"];
+  for (const entry of (process.env[pathKey(process.env)] ?? "").split(delimiter)) {
+    if (entry.length === 0) continue;
+    for (const name of names) {
+      const candidate = join(entry, name);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  throw new Error("git not found on PATH");
+}
+
+/** One thing the shim does to the scratch repo before it hands the call to the real git. */
+type ShimStep = { remove: string } | { makeDir: string };
+
+/** A shim directory to put first on PATH, and what the scanner's environment needs beside it. */
+interface GitShim {
+  dir: string;
+  env: NodeJS.ProcessEnv;
+}
+
 /**
- * A `git` that runs `pre` (a line of `sh`) before delegating to the real git,
- * on the call whose argv contains `match`.
+ * A `git` that carries out `steps` before delegating to the real git, on the call whose argv
+ * contains `match`.
  *
  * IT IS MATCHED ON THE SUBCOMMAND, AND THAT IS LOAD-BEARING RATHER THAN
  * TIDINESS. These cases provoke the enumeration TOCTOU window, which opens when
@@ -614,26 +632,83 @@ function makeStarvedScanRepo(root: "test/fixtures" | "test" | "src"): string {
  * branch proves nothing, and it fails GREEN.
  *
  * `check-ignore` is therefore the default, because it is the one call inside the
- * window. `pre` is still idempotent everywhere below: git may call a matching
- * subcommand more than once.
+ * window. Every step is idempotent: git may call a matching subcommand more than once.
+ *
+ * THE SHIM IS NODE, ON EVERY SYSTEM, BECAUSE THE ENGINE STARTS `git` WITHOUT A SHELL. On Linux
+ * and macOS the shim is a file named `git` whose first line runs this Node. Windows starts only a
+ * `.exe` or `.com` for a bare `git`, so there the shim is this Node's own executable linked in as
+ * `git.exe`, and `NODE_OPTIONS` preloads the shim into every Node process the scanner starts; the
+ * preload acts only in the process whose executable is that `git.exe`. Node resolves the first
+ * argument of such a process against the working directory, as if it were a script, so the
+ * preload reads the subcommand back from that path.
  */
-function gitShim(pre: string, match = "check-ignore"): string {
-  const shimDir = tempDir("hl7-phi-shim-");
+function gitShim(steps: readonly ShimStep[], match = "check-ignore"): GitShim {
+  const dir = tempDir("hl7-phi-shim-");
+  const real = realGit();
+  const logic = join(dir, "git-shim.cjs");
   writeFileSync(
-    join(shimDir, "git"),
-    `#!/bin/sh\ncase " $* " in\n  *" ${match} "*) ${pre} ;;\nesac\nexec '${realGit()}' "$@"\n`,
-    { mode: 0o755 },
+    logic,
+    [
+      '"use strict";',
+      'const { spawnSync } = require("node:child_process");',
+      'const { mkdirSync, rmSync } = require("node:fs");',
+      `const STEPS = ${JSON.stringify(steps)};`,
+      `const MATCH = ${JSON.stringify(match)};`,
+      `const REAL = ${JSON.stringify(real)};`,
+      "exports.run = (args) => {",
+      "  if (args.includes(MATCH)) {",
+      "    for (const step of STEPS) {",
+      '      if ("remove" in step) rmSync(step.remove, { force: true });',
+      "      else mkdirSync(step.makeDir, { recursive: true });",
+      "    }",
+      "  }",
+      '  const r = spawnSync(REAL, args, { stdio: "inherit", shell: false });',
+      "  process.exit(r.status ?? 1);",
+      "};",
+      "",
+    ].join("\n"),
   );
-  return shimDir;
+  if (process.platform !== "win32") {
+    writeFileSync(
+      join(dir, "git"),
+      `#!${process.execPath}\nrequire(${JSON.stringify(logic)}).run(process.argv.slice(2));\n`,
+      { mode: 0o755 },
+    );
+    return { dir, env: {} };
+  }
+  const exe = join(dir, "git.exe");
+  try {
+    linkSync(process.execPath, exe);
+  } catch {
+    copyFileSync(process.execPath, exe);
+  }
+  const preload = join(dir, "git-preload.cjs");
+  writeFileSync(
+    preload,
+    [
+      '"use strict";',
+      'const { basename, isAbsolute, relative } = require("node:path");',
+      'if (basename(process.execPath).toLowerCase() === "git.exe") {',
+      "  const args = process.argv.slice(1);",
+      "  if (args[0] !== undefined && isAbsolute(args[0])) args[0] = relative(process.cwd(), args[0]);",
+      `  require(${JSON.stringify(logic)}).run(args);`,
+      "}",
+      "",
+    ].join("\n"),
+  );
+  const prior = process.env["NODE_OPTIONS"] ?? "";
+  // NODE_OPTIONS reads a backslash as an escape, so the path goes in with forward slashes.
+  const preloadArg = preload.replace(/\\/g, "/");
+  return { dir, env: { NODE_OPTIONS: `${prior} --require "${preloadArg}"`.trim() } };
 }
 
-function runScannerIn(
-  cwd: string,
-  shimDir: string | null,
-  extraEnv?: NodeJS.ProcessEnv,
-): RunResult {
+function runScannerIn(cwd: string, shim: GitShim | null, extraEnv?: NodeJS.ProcessEnv): RunResult {
   const env: NodeJS.ProcessEnv = { ...process.env, ...extraEnv };
-  if (shimDir !== null) env["PATH"] = `${shimDir}:${process.env["PATH"] ?? ""}`;
+  if (shim !== null) {
+    const key = pathKey(env);
+    env[key] = `${shim.dir}${delimiter}${env[key] ?? ""}`;
+    Object.assign(env, shim.env);
+  }
   const r = spawnSync(process.execPath, [TSX_CLI, SCANNER_PATH], {
     cwd,
     encoding: "utf8",
@@ -663,7 +738,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     const repo = makeScanRepo({ git: true });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, 'export default { entry: ["src/index.ts"] };\n');
-    const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'`));
+    const r = runScannerIn(repo, gitShim([{ remove: decoy }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     // The clean line on STDOUT is qualified, so a reader watching stdout alone
     // cannot take an unqualified OK from a sweep that skipped a file.
@@ -680,7 +755,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     const doomed = join(repo, "test", "fixtures", "committed.hl7");
     writeFileSync(doomed, CLEAN_FIXTURE);
     gitIn(repo, ["add", "test/fixtures/committed.hl7"]);
-    const r = runScannerIn(repo, gitShim(`rm -f '${doomed}'`));
+    const r = runScannerIn(repo, gitShim([{ remove: doomed }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/could not read test\/fixtures\/committed\.hl7/);
     expect(r.stderr).toMatch(/ENOENT/);
@@ -692,7 +767,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     const repo = makeScanRepo({ git: true });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, "export default {};\n");
-    const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'\nmkdir -p '${decoy}'`));
+    const r = runScannerIn(repo, gitShim([{ remove: decoy }, { makeDir: decoy }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/could not read/);
     expect(r.stderr).toMatch(/EISDIR/);
@@ -708,7 +783,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     const repo = makeScanRepo({ git: false });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, "export default {};\n");
-    const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'`), {
+    const r = runScannerIn(repo, gitShim([{ remove: decoy }]), {
       GIT_CEILING_DIRECTORIES: tmpdir(),
     });
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
@@ -723,7 +798,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     const repo = makeScanRepo({ git: true, track: false });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, "export default {};\n");
-    const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'`));
+    const r = runScannerIn(repo, gitShim([{ remove: decoy }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/the git index holds no entries/);
   });
@@ -2848,7 +2923,7 @@ describe("phi-scan: the completeness rule", () => {
     gitCommit(repo, "corpus");
     const decoy = join(repo, "src", "transient.ts");
     writeFileSync(decoy, "export const transient = true;\n");
-    const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'`));
+    const r = runScannerIn(repo, gitShim([{ remove: decoy }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     expect(r.stderr).toContain("src/transient.ts");
     expect(r.stderr).not.toContain("enumerated and never read");
