@@ -15508,9 +15508,10 @@ const glucose: Observation = {
 
 > **OnWarningCallback** = (`warning`) => `void`
 
-Callback invoked inline each time the parser emits a Tier-2 warning.
-Always fires BEFORE the warning is appended to `Hl7Message.warnings` so
-consumers observe warnings in the same order the parser discovered them.
+Callback invoked inline each time the parser emits a Tier-2 warning. It fires
+once per warning, after the warning is recorded for `Hl7Message.warnings`, in
+the order the parser found them. A profile's `onWarning` runs before this one,
+and a handler that throws cannot fail the parse.
 
 #### Parameters
 
@@ -17799,7 +17800,7 @@ the MSH envelope + typed PID/PV1/EVN content (`patient`
 
 #### Throws
 
-TypeError when `event` is empty, when `init.patient` is absent, or
+When `event` is empty, when `init.patient` is absent, or
   when the requested trigger event's published structure requires MRG and no
   prior identity carrying a merge key was supplied.
 
@@ -17871,7 +17872,7 @@ the MSH envelope + typed PID/FT1 content. `patient` and a
 
 #### Throws
 
-TypeError when `event` is empty, when `init` is not an object, when
+When `event` is empty, when `init` is not an object, when
   `patient` is absent, or when `charges` is absent or empty.
 
 #### Example
@@ -17935,7 +17936,7 @@ the MSH envelope + typed PID/PV1/TXA content. `patient` and
 
 #### Throws
 
-TypeError when `event` is empty, when `init` is not an object, when
+When `event` is empty, when `init` is not an object, when
   `patient` or `document` is absent, or when a content event is asked for
   with no body.
 
@@ -18050,7 +18051,7 @@ the MSH envelope + typed PID/ORC/OBR content. `patient` and a
 
 #### Throws
 
-TypeError when `init` is not an object, when `patient` is absent, or
+When `init` is not an object, when `patient` is absent, or
   when `orders` is absent or empty.
 
 #### Example
@@ -18104,7 +18105,7 @@ the MSH envelope + typed PID/OBR/OBX content. `patient` and a
 
 #### Throws
 
-TypeError when `patient` is absent or `observations` is empty.
+When `patient` is absent or `observations` is empty.
 
 #### Example
 
@@ -18164,7 +18165,7 @@ the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
 
 #### Throws
 
-TypeError when `event` is empty, when `init` is not an object, when
+When `event` is empty, when `init` is not an object, when
   `appointment` is absent, or when `resourceGroups` is absent or empty.
 
 #### Example
@@ -18225,7 +18226,7 @@ the MSH envelope + typed PID/RXA content. `patient` and a
 
 #### Throws
 
-TypeError when `init` is not an object, when `patient` is absent, or
+When `init` is not an object, when `patient` is absent, or
   when `immunizations` is absent or empty.
 
 #### Example

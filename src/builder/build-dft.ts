@@ -202,7 +202,7 @@ function ft1Segment(charge: DftCharge): RawSegment {
  * @param event - the DFT trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed PID/FT1 content. `patient` and a
  *   non-empty `charges` list are required.
- * @throws TypeError when `event` is empty, when `init` is not an object, when
+ * @throws {TypeError} When `event` is empty, when `init` is not an object, when
  *   `patient` is absent, or when `charges` is absent or empty.
  *
  * @example

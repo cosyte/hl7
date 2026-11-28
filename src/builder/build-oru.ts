@@ -102,7 +102,7 @@ export interface BuildOruInit extends MessageEnvelope {
  *
  * @param init - the MSH envelope + typed PID/OBR/OBX content. `patient` and a
  *   non-empty `observations` list are required.
- * @throws TypeError when `patient` is absent or `observations` is empty.
+ * @throws {TypeError} When `patient` is absent or `observations` is empty.
  *
  * @example
  * ```ts

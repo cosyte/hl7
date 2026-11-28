@@ -171,7 +171,7 @@ function obrSegment(order: OrmOrder): RawSegment {
  *
  * @param init - the MSH envelope + typed PID/ORC/OBR content. `patient` and a
  *   non-empty `orders` list are required.
- * @throws TypeError when `init` is not an object, when `patient` is absent, or
+ * @throws {TypeError} When `init` is not an object, when `patient` is absent, or
  *   when `orders` is absent or empty.
  *
  * @example

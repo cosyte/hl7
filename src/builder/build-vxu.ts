@@ -229,7 +229,7 @@ function rxrSegment(r: VxuRoute): RawSegment {
  *
  * @param init - the MSH envelope + typed PID/RXA content. `patient` and a
  *   non-empty `immunizations` list are required.
- * @throws TypeError when `init` is not an object, when `patient` is absent, or
+ * @throws {TypeError} When `init` is not an object, when `patient` is absent, or
  *   when `immunizations` is absent or empty.
  *
  * @example

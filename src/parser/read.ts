@@ -11,8 +11,6 @@
  * warnings and errors included. `readSegments()` runs the same steps `parseHL7` runs on a whole
  * message (decode, framing, line endings, delimiters, the scanner, the build, the segment-name
  * and structure checks) one segment at a time, with the scanner every parse uses.
- *
- * @internal
  */
 
 import { Buffer } from "node:buffer";

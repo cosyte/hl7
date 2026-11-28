@@ -43,9 +43,10 @@ export interface Hl7Position {
 }
 
 /**
- * Callback invoked inline each time the parser emits a Tier-2 warning.
- * Always fires BEFORE the warning is appended to `Hl7Message.warnings` so
- * consumers observe warnings in the same order the parser discovered them.
+ * Callback invoked inline each time the parser emits a Tier-2 warning. It fires
+ * once per warning, after the warning is recorded for `Hl7Message.warnings`, in
+ * the order the parser found them. A profile's `onWarning` runs before this one,
+ * and a handler that throws cannot fail the parse.
  *
  * @example
  * ```ts

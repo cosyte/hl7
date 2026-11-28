@@ -23,10 +23,11 @@ import type { Hl7Position } from "./types.js";
  *
  * @example
  * ```ts
- * import { stripMllp, type StripMllpResult } from "@cosyte/hl7";
  * const r: StripMllpResult = stripMllp("\u000BMSH|...\u001C\u000D");
  * // r.stripped === "MSH|..."; r.wasFramed === true
  * ```
+ *
+ * @internal
  */
 export interface StripMllpResult {
   readonly stripped: string;
@@ -45,10 +46,11 @@ export interface StripMllpResult {
  *
  * @example
  * ```ts
- * import { stripMllp } from "@cosyte/hl7";
  * const { stripped, wasFramed } = stripMllp("\u000BMSH|^~\\&|APP\rPID|1\u001C\u000D");
  * // stripped === "MSH|^~\\&|APP\rPID|1"; wasFramed === true
  * ```
+ *
+ * @internal
  */
 export function stripMllp(input: string): StripMllpResult {
   const hasVt = input.includes("\u000B");
@@ -74,10 +76,11 @@ export function stripMllp(input: string): StripMllpResult {
  *
  * @example
  * ```ts
- * import { stripMllp, emitIfFramed } from "@cosyte/hl7";
  * const result = stripMllp(raw);
  * emitIfFramed(result, (w) => console.warn(w.code), { segmentIndex: 0 });
  * ```
+ *
+ * @internal
  */
 export function emitIfFramed(
   result: StripMllpResult,

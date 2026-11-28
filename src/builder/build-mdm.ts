@@ -181,7 +181,7 @@ function txaSegment(doc: MdmDocument): RawSegment {
  * @param event - the MDM trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed PID/PV1/TXA content. `patient` and
  *   `document` are required; `document.body` is required for the content events.
- * @throws TypeError when `event` is empty, when `init` is not an object, when
+ * @throws {TypeError} When `event` is empty, when `init` is not an object, when
  *   `patient` or `document` is absent, or when a content event is asked for
  *   with no body.
  *
