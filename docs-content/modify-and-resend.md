@@ -2,13 +2,14 @@
 id: modify-and-resend
 title: Modify a message and send it on
 sidebar_label: Modify and re-send
-description: "Change fields, set typed composites, add and remove segments, then serialize spec-clean HL7, a JSON snapshot or a readable view for debugging."
+description: "Change fields, set typed composites, add and remove segments, then serialize HL7, a JSON snapshot or a readable view for debugging."
 ---
 
 # Modify a message and send it on
 
 A parsed message is changed through explicit methods that return the message, so calls chain.
-`toString()` then writes spec-clean HL7, whatever quirks the input carried.
+`toString()` then writes the message back with your changes, and a field you did not touch keeps
+the bytes it arrived with.
 
 ## Change a field
 

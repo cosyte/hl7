@@ -22,10 +22,11 @@
  *
  * @example
  * ```ts
- * import { splitSegments } from "@cosyte/hl7";
  * splitSegments("MSH|A\rPID|1\r"); // ["MSH|A", "PID|1"]
  * splitSegments("MSH|A\r\rPID|1"); // ["MSH|A", "", "PID|1"]
  * ```
+ *
+ * @internal
  */
 export function splitSegments(normalized: string): readonly string[] {
   // Strip a single trailing \r only (preserves middle empty segments).
@@ -41,7 +42,6 @@ export function splitSegments(normalized: string): readonly string[] {
  *
  * @example
  * ```ts
- * import { snippet } from "@cosyte/hl7";
  * snippet("MSH|^~\\&|APP|FAC"); // "MSH|^~\\&|APP|FAC"
  * ```
  *

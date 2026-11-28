@@ -56,12 +56,13 @@ export const DEFAULT_ENCODING_CHARACTERS: EncodingCharacters = {
  *
  * @example
  * ```ts
- * import { readDelimiters } from "@cosyte/hl7";
  * const v25 = readDelimiters("MSH|^~\\&|APP|FAC|...");
  * v25.truncation;    // undefined
  * const v27 = readDelimiters("MSH|^~\\&#|APP|FAC|...");
  * v27.truncation;    // "#"
  * ```
+ *
+ * @internal
  */
 export function readDelimiters(firstSegment: string): EncodingCharacters {
   const fatalPosition = { segmentIndex: 0 };

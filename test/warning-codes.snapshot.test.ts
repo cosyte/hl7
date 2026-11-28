@@ -7,7 +7,8 @@
  * Snapshotting the full sorted code set turns any such change into a failing
  * test with a readable diff: a deliberate tripwire. Updating the snapshot
  * (`vitest -u`) is the explicit acknowledgement that the public surface
- * changed and a changeset / major-bump is owed.
+ * changed, and that a patch changeset is owed whose `What a caller must
+ * change:` paragraph names each renamed or removed code.
  *
  * Inline snapshots (not external `.snap` files) keep the expected surface
  * reviewable directly in the diff.

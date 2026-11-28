@@ -99,7 +99,7 @@ function singleValueField(value: string): RawField {
  *
  * @example
  * ```ts
- * import { tokenize, DEFAULT_ENCODING_CHARACTERS } from "@cosyte/hl7";
+ * import { DEFAULT_ENCODING_CHARACTERS } from "@cosyte/hl7";
  * const tree = tokenize(
  *   ["MSH|^~\\&|APP", "PID|1||Doe^Jane"],
  *   DEFAULT_ENCODING_CHARACTERS,
@@ -109,6 +109,8 @@ function singleValueField(value: string): RawField {
  * // tree[1].name === "PID"
  * // tree[1].fields[3].repetitions[0].components[0].subcomponents[0] === "Doe"
  * ```
+ *
+ * @internal
  */
 export function tokenize(
   segments: readonly string[],

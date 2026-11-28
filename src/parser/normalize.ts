@@ -87,10 +87,11 @@ type EmitFn = (warning: Hl7ParseWarning) => void;
  *
  * @example
  * ```ts
- * import { normalize } from "@cosyte/hl7";
  * const clean = normalize("MSH|^~\\&|APP\r\nPID|1\nEVN|A");
  * // clean === "MSH|^~\\&|APP\rPID|1\rEVN|A"
  * ```
+ *
+ * @internal
  */
 export function normalize(input: string): string {
   return input.replace(/\r\n/g, "\r").replace(/\n/g, "\r");
@@ -139,13 +140,14 @@ export function normalize(input: string): string {
  *
  * @example
  * ```ts
- * import { normalizeBuffer } from "@cosyte/hl7";
  * const text = normalizeBuffer(
  *   Buffer.from("MSH|^~\\&|APP\rPID|1", "utf-8"),
  *   "UTF-8",
  *   (w) => console.warn(w.code),
  * );
  * ```
+ *
+ * @internal
  */
 export function normalizeBuffer(
   input: Buffer,

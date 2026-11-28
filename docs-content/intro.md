@@ -9,8 +9,8 @@ description: "Parse real-world, vendor-quirky HL7 v2 and pull fields out in one 
 
 Parse real-world, vendor-quirky HL7 v2 and pull fields out in one line, without reading the
 standard first. `@cosyte/hl7` is a TypeScript library for Node.js with no runtime dependencies: a
-lenient parser, an immutable message model, named helpers for the common segments, a spec-clean
-serializer, message builders, validation, and vendor profiles.
+lenient parser, an immutable message model, named helpers for the common segments, a serializer
+that writes back what it read, message builders, validation, and vendor profiles.
 
 ```ts runnable
 import { parseHL7 } from "@cosyte/hl7";
@@ -36,9 +36,10 @@ messages, or a validator in CI.
 
 ## What it does
 
-- **Reads leniently, writes strictly.** Vendor quirks become one of 20 stable warning codes on
-  `msg.warnings` instead of a failure; only 4 structural problems are fatal. `toString()` always
-  writes spec-clean HL7. Strict mode turns every warning into an error for a CI validator.
+- **Reads leniently, writes faithfully.** Vendor quirks become stable warning codes on
+  `msg.warnings` instead of a failure; only 4 structural problems are fatal. `toString()` writes
+  back what the parse read, and the builders write spec-clean HL7. Strict mode turns every warning
+  into an error for a CI validator.
 - **One-line reads.** `msg.patient`, `msg.visit`, `msg.meta`, `msg.observations()`,
   `msg.allergies()` and the other helpers return typed values, with no segment or field numbers to
   remember. Dot-paths (`msg.get("PID.5.1")`) and the segment tree reach everything else.
@@ -54,7 +55,8 @@ messages, or a validator in CI.
 - **Round trips that keep bytes.** A parsed field's escape sequences re-emit byte for byte.
 - **Strict TypeScript.** ES2023, `noUncheckedIndexedAccess`, ESM and CommonJS builds, Node.js 22 or
   later. Every export carries a TSDoc summary, and the [API reference](./api/README.md) is
-  generated from them, for both entry points: `@cosyte/hl7` and `@cosyte/hl7/arbitraries`.
+  generated from them, for all three entry points: `@cosyte/hl7`, `@cosyte/hl7/arbitraries` and
+  `@cosyte/hl7/tables`.
 
 ## What it is not
 

@@ -20,8 +20,6 @@
  * and is held to ASCII.
  *
  * A character the set cannot hold is refused with an {@link Hl7EncodeError}, never replaced.
- *
- * @internal
  */
 
 import { Buffer } from "node:buffer";

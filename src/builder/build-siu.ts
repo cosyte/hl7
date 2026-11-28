@@ -265,7 +265,7 @@ function resourceSegment(resource: SiuResource): RawSegment {
  * @param event - the SIU trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
  *   a non-empty `resourceGroups` list are required.
- * @throws TypeError when `event` is empty, when `init` is not an object, when
+ * @throws {TypeError} When `event` is empty, when `init` is not an object, when
  *   `appointment` is absent, or when `resourceGroups` is absent or empty.
  *
  * @example

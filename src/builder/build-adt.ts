@@ -213,7 +213,7 @@ function mrgSegment(prior: AdtPriorIdentity): RawSegment {
  * @param init - the MSH envelope + typed PID/PV1/EVN content (`patient`
  *   required), plus `priorIdentity` for a merge, move or identifier-change
  *   event.
- * @throws TypeError when `event` is empty, when `init.patient` is absent, or
+ * @throws {TypeError} When `event` is empty, when `init.patient` is absent, or
  *   when the requested trigger event's published structure requires MRG and no
  *   prior identity carrying a merge key was supplied.
  *
