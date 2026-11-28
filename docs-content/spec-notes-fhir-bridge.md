@@ -152,16 +152,17 @@ parseDtm(msg.get("PID.7") ?? "").precision; // => "day"
 
 ## Semver posture (the promise)
 
-The mapping surface above is part of the public surface the package keeps stable. Below 1.0, a
-breaking change can ship in a patch release and the changelog says how to migrate, so pin the exact
-version rather than a caret range. From 1.0, **semver**:
+The mapping surface above is part of the public surface the package keeps stable. Every release
+is a patch, a breaking change included, and the changelog entry of a breaking change says how to
+migrate, so pin the exact version rather than a caret range:
 
 - **Additive** (a new composite accessor, a new optional field on a returned shape, a new helper): a
-  **minor** bump. A mapper written against v1 keeps working.
+  patch whose changelog entry says what you gain. A mapper written against an earlier version keeps
+  working.
 - **Breaking** (renaming or removing a contracted accessor, changing an indexing convention, changing
-  a decoded value's meaning, **renaming a warning code**): a **major** bump, announced, with a
-  deprecation cycle where feasible. `transform` pins hl7 by major and reviews majors deliberately.
-- **Not under contract** (may change without a major): the internal `RawSegment`/`RawField` tree shape
+  a decoded value's meaning, **renaming a warning code**): a patch whose changelog entry opens a
+  paragraph `What a caller must change:`, with a deprecation cycle where feasible.
+- **Not under contract** (may change in any release): the internal `RawSegment`/`RawField` tree shape
   reachable via `msg.rawSegments` is an **advanced-only** escape hatch, not the mapping surface. Map
   through the accessors above, not the raw tree. Warning _message wording_, `prettyPrint` formatting,
   and helper-view additions are not breaking.

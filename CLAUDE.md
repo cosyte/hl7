@@ -45,9 +45,9 @@ guess, and keep message text out of errors, warnings and logs.
   tokens from `src/parser/tokens.ts`, never raw message text: a name and a record number once
   reached `Hl7ParseWarning.message` (#70).
 - Both `attw` scripts (root and starter kit) stay `cosyte-attw`: bare `attw` passes no types (#78).
-- A change under `src/` adds a changeset, and every changeset is a `patch` until the operator okays
-  a minor (2026-11-07). Say what a consumer gains: an all-`patch` queue once hid seven additions
-  (#113). Never hand-edit `CHANGELOG.md`: the summary is the entry (#87).
+- A change to anything in the npm tarball adds a changeset, always a `patch` (2026-11-07). Say
+  what a consumer gains: an all-`patch` queue once hid seven additions (#113). Never hand-edit
+  `CHANGELOG.md`: the summary is the entry (#87).
 - A changeset's first sentence becomes the release bullet: short, for a consumer, no internal ids.
   The release refused two such sentences and published nothing (#65, #76).
 - `README.md`, `docs-content/` and `/** */` comments in `src/` (they ship in `dist/*.d.ts`) carry

@@ -6,13 +6,16 @@ writes its own version heading there from the changesets it consumed. So **the c
 is the changelog entry**. Write it there and do not hand-edit `CHANGELOG.md`, whose sections above
 `## Released before this file was generated` are generated output.
 
-Add a changeset for every meaningful change:
+Add a changeset for every change to something in the npm tarball (`src/`, `README.md`, or a
+`package.json` field npm shows). A change to `docs-content/`, tests, CI, or scripts gets none, and
+an empty changeset is never written:
 
 ```bash
 pnpm changeset
 ```
 
-Pick **patch**. On the 0.1 line a minor or major release is a maintainer's decision, taken before
-the changeset is written, so a change that ADDS behavior a consumer can call is still a patch, and
-its summary says what the consumer gains. `pnpm tsx scripts/release-readiness.ts` reports what the
-pending queue resolves to.
+Pick **patch**, always: an addition, a fix, and a breaking change are all patches. A minor or a
+major is never picked here. The summary says what the consumer gains. A change a caller must act on
+(a renamed or removed export or code, a narrowed input) adds a paragraph that opens
+`What a caller must change:` and says what to edit; a change that needs nothing from callers
+carries no marker at all. Adding a warning or error code needs nothing from callers.
