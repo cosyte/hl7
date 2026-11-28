@@ -138,16 +138,22 @@ function filesUnder(dir: string): string[] {
   return out;
 }
 
-/** Every `package.json` in the repository outside `node_modules`, relative to the root. */
-function manifestsUnder(dir = ""): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(join(REPO_ROOT, dir), { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
-    const rel = dir === "" ? entry.name : `${dir}/${entry.name}`;
-    if (entry.isDirectory()) out.push(...manifestsUnder(rel));
-    else if (entry.name === "package.json") out.push(rel);
-  }
-  return out;
+/**
+ * Every `package.json` this repository tracks, relative to its root and sorted. The census reads
+ * git's index rather than the working tree: CI checks other repositories out inside this one (the
+ * shared workflows put their tooling in `.cosyte-ci-tooling`, `.cosyte-release-tooling` and
+ * `.cosyte-mutation-tooling`), and a manifest there, like one under `node_modules`, is not ours.
+ */
+function manifestsUnder(base = REPO_ROOT): string[] {
+  const r = spawnSync("git", ["ls-files", "-z", "--", "*package.json"], {
+    cwd: base,
+    encoding: "utf8",
+  });
+  if (r.status !== 0) throw new Error(`git ls-files failed in ${base}: ${r.stderr}`);
+  return r.stdout
+    .split("\0")
+    .filter((rel) => rel === "package.json" || rel.endsWith("/package.json"))
+    .sort();
 }
 
 let root: string;
@@ -483,6 +489,32 @@ describe("AC-8 and AC-9: the argument allow-list", () => {
 });
 
 describe("AC-10: every manifest with an attw script runs the shared gate", () => {
+  it("AC-10: the census reads this repository's manifests, not a checkout a workflow adds", () => {
+    // A throwaway repository with two committed manifests, and an untracked manifest under each
+    // directory the shared workflows check their own tooling out into inside the repository.
+    const repo = mkdtempSync(join(root, "census-"));
+    const git = (args: string[]): void => {
+      const r = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+      expect(r.status, `git ${args.join(" ")}: ${r.stderr}`).toBe(0);
+    };
+    git(["init", "--quiet"]);
+    mkdirSync(join(repo, "examples", "kit"), { recursive: true });
+    writeFileSync(join(repo, "package.json"), "{}\n");
+    writeFileSync(join(repo, "examples", "kit", "package.json"), "{}\n");
+    git(["add", "package.json", "examples/kit/package.json"]);
+    const foreign = [
+      ".cosyte-release-tooling/test/fixtures/ci-caller",
+      ".cosyte-ci-tooling",
+      ".cosyte-mutation-tooling",
+    ];
+    for (const dir of foreign) {
+      mkdirSync(join(repo, dir), { recursive: true });
+      writeFileSync(join(repo, dir, "package.json"), '{"scripts":{"attw":"attw --pack ."}}\n');
+    }
+
+    expect(manifestsUnder(repo)).toEqual(["examples/kit/package.json", "package.json"]);
+  });
+
   it("AC-10: the census is derived, and each member runs cosyte-attw at the root's range", () => {
     const census = manifestsUnder().filter(
       (rel) => stringAt(readJson(join(REPO_ROOT, rel)), "scripts", "attw") !== undefined,
