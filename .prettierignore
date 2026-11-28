@@ -26,3 +26,9 @@ src/parser/generated/
 
 # Vendored source files, kept byte for byte as taken from upstream
 vendor/
+
+# The shared CI, release and mutation workflows check their tooling out inside the workspace for
+# the length of a job. Those checkouts are another repository's files, never formatted here.
+.cosyte-ci-tooling/
+.cosyte-mutation-tooling/
+.cosyte-release-tooling/
