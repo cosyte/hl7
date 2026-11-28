@@ -17215,7 +17215,7 @@ console.log(V2_XML_NAMESPACE); // "urn:hl7-org:v2xml"
 
 ### VERSION
 
-> `const` **VERSION**: `string` = `"0.1.17"`
+> `const` **VERSION**: `string` = `"0.1.16"`
 
 Library version string, kept equal to `package.json#version` by each
 release.
