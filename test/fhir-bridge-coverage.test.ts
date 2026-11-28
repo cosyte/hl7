@@ -1,5 +1,5 @@
 /**
- * Roadmap Phase V: FHIR-bridge readiness: the **coverage proof** for the
+ * FHIR-bridge readiness: the **coverage proof** for the
  * IR-stability contract (`docs-content/spec-notes-fhir-bridge.md`).
  *
  * This suite is the executable half of Phase V. It does **not** add any v2→FHIR
@@ -193,7 +193,7 @@ function populatedFields(segment: string): number[] {
   return [...populated].sort((a, b) => a - b);
 }
 
-describe("Phase V: FHIR-bridge IR: firsthand IG grounding", () => {
+describe("FHIR-bridge IR: firsthand IG grounding", () => {
   it("vendored the IG's public sample corpus, which is exactly one v2 message", () => {
     // The vendored artifacts are pinned to a 40-char IG commit sha (PROVENANCE.md).
     expect(IG_COMMIT).toHaveLength(40);
@@ -216,7 +216,7 @@ describe("Phase V: FHIR-bridge IR: firsthand IG grounding", () => {
   });
 });
 
-describe("Phase V: invariant 1: addressability of every IG source path", () => {
+describe("invariant 1: addressability of every IG source path", () => {
   it("hl7's dot-path model addresses every IG-referenced field-level source path", () => {
     const unaddressable: string[] = [];
     for (const { file, segment } of SEGMENT_MAPS) {
@@ -237,7 +237,7 @@ describe("Phase V: invariant 1: addressability of every IG source path", () => {
   });
 });
 
-describe("Phase V: invariant 2: sample-corpus resolution + recorded gaps", () => {
+describe("invariant 2: sample-corpus resolution + recorded gaps", () => {
   it("the sample populates exactly the pinned IG-referenced fields per segment", () => {
     for (const { file, segment } of SEGMENT_MAPS) {
       const igReferenced = new Set(referencedFields(file, segment));
@@ -290,7 +290,7 @@ describe("Phase V: invariant 2: sample-corpus resolution + recorded gaps", () =>
   });
 });
 
-describe("Phase V: invariant 3: datatype-IR the IG datatype maps consume", () => {
+describe("invariant 3: datatype-IR the IG datatype maps consume", () => {
   it("MSH-1/MSH-2 delimiter inputs surface via encodingCharacters", () => {
     expect(msg.encodingCharacters.field).toBe("|");
     expect(msg.encodingCharacters.component).toBe("^");
@@ -348,7 +348,7 @@ describe("Phase V: invariant 3: datatype-IR the IG datatype maps consume", () =>
   });
 });
 
-describe("Phase V: invariant 4: no v2→FHIR mapping added (scope boundary)", () => {
+describe("invariant 4: no v2→FHIR mapping added (scope boundary)", () => {
   it("the package exports carry no FHIR-typed symbol", () => {
     const fhirish = /fhir|bundle|conceptmap|\bresource\b|valueset/iu;
     const offenders = Object.keys(hl7).filter((k) => fhirish.test(k));

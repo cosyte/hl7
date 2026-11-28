@@ -1,6 +1,6 @@
 /**
  * PHI-executable coverage across the FATAL error surface and the serialized
- * output surface (HL7-J Part C: absorbs H-PHI).
+ * output surface.
  *
  * `test/property/phi-safety.property.test.ts` already covers the WARNING
  * surface (`Hl7ParseWarning.message` never echoes a field VALUE) and pins

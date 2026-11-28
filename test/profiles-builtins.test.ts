@@ -120,7 +120,7 @@ describe("profiles.cerner: BIP-02 + BIP-06 fixture parity", () => {
 });
 
 describe("profiles.meditech: BIP-03 + BIP-06 fixture parity", () => {
-  // Re-grounded (HL7-I, ADR 0018) to the public MEDITECH Ancillary Charges
+  // Re-grounded to the public MEDITECH Ancillary Charges
   // (LAB/PHA/ITS/IDM) v2.1 spec: a DFT^P03 charge message carrying the
   // spec-documented ZF1/ZF2 Z-segments, with the minute-precision
   // (YYYYMMDDHHMM) timestamps both public MEDITECH specs confirm.
@@ -192,7 +192,7 @@ describe("profiles.athena: BIP-04 + BIP-06 fixture parity", () => {
     //                      auto-unescaped first subcomponent: "Johnson")
     //   providerName: 6 -> undefined (fixture stops at field 5; Plan 6-05
     //                      locked the profile at {..., providerName: 6},
-    //                      returning undefined per D-14 is the contract).
+    //                      returning undefined is the contract).
     const withP = parseHL7(fixture, profiles.athena);
     const zca = withP.allSegments().find((s) => s.type === "ZCA");
     expect(zca?.get("careTeamRole")?.value).toBe("PRIMARY");
@@ -393,7 +393,7 @@ describe("Cross-profile warning-reduction summary (D-28 secondary smoke)", () =>
   });
 });
 
-describe("PROF-09 round-trip remains profile-agnostic for built-ins", () => {
+describe("round-trip remains profile-agnostic for built-ins", () => {
   it("each built-in's parse-serialize round-trip byte-matches the no-profile version", () => {
     const cases = [
       ["epic/adt-a01.hl7", profiles.epic],

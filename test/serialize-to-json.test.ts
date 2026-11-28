@@ -1,6 +1,6 @@
 /**
- * Unit tests for `src/serialize/to-json.ts::emitJson` (SER-03). Organised by
- * decision block per the Phase 5 Plan 03 contract:
+ * Unit tests for `src/serialize/to-json.ts::emitJson`. Organised by
+ * decision block per the Plan 03 contract:
  *
  * - D-17 raw-tree mirror (encodingCharacters + segments + isNull + verbatim subs).
  * - D-17 + Claude's-Discretion: `repetitions` is ALWAYS `[]` when empty (never omitted).
@@ -31,14 +31,14 @@ const NULL_FIELD_FIXTURE = "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" + '
 const ABSENT_FIELD_FIXTURE = "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" + "PID|1||MRN001\r";
 
 // Fixture with embedded delimiters in subcomponent: raw tree holds DECODED
-// strings per the shared Phase 2 invariant (Plan 02).
+// strings per the shared tokenizer invariant.
 const ESCAPED_FIXTURE =
   "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" + "PID|1||MRN001||Smith\\F\\Jones^John\r";
 
 // MLLP-framed fixture: Phase 2 emits MLLP_FRAMING_STRIPPED warning by default.
 const MLLP_FRAMED = `\u000BMSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\rPID|1||MRN001\r\u001C\u000D`;
 
-describe("emitJson: Block 1: raw-tree mirror shape (D-17)", () => {
+describe("emitJson: Block 1: raw-tree mirror shape", () => {
   it("encodingCharacters mirrors msg.encodingCharacters", () => {
     const msg = parseHL7(CLEAN_FIXTURE);
     const snap = msg.toJSON();
@@ -131,7 +131,7 @@ describe("emitJson: Block 2: repetitions always present as [] (D-17 + discretion
   });
 });
 
-describe("emitJson: Block 3: warnings (D-19)", () => {
+describe("emitJson: Block 3: warnings", () => {
   it("warnings === [] on clean message", () => {
     const msg = parseHL7(CLEAN_FIXTURE);
     const snap = msg.toJSON();
@@ -185,7 +185,7 @@ describe("emitJson: Block 4: profile (D-20 structural two-keys contract)", () =>
   });
 });
 
-describe("emitJson: Block 5: JSON.stringify integration (D-18)", () => {
+describe("emitJson: Block 5: JSON.stringify integration", () => {
   it("JSON.stringify(msg) equals JSON.stringify(msg.toJSON())", () => {
     const msg = parseHL7(CLEAN_FIXTURE);
     expect(JSON.stringify(msg)).toBe(JSON.stringify(msg.toJSON()));
@@ -199,7 +199,7 @@ describe("emitJson: Block 5: JSON.stringify integration (D-18)", () => {
   });
 });
 
-describe("emitJson: Block 6: purity + non-mutation + no caching (D-07, D-30)", () => {
+describe("emitJson: Block 6: purity + non-mutation + no caching", () => {
   it("never throws on any parseable input (3 diverse fixtures)", () => {
     expect(() => parseHL7(CLEAN_FIXTURE).toJSON()).not.toThrow();
     expect(() => parseHL7(NULL_FIELD_FIXTURE).toJSON()).not.toThrow();
@@ -225,7 +225,7 @@ describe("emitJson: Block 6: purity + non-mutation + no caching (D-07, D-30)", (
   });
 });
 
-describe("emitJson: Block 7: SerializedMessage typing (D-21)", () => {
+describe("emitJson: Block 7: SerializedMessage typing", () => {
   it("SerializedMessage annotation typechecks + carries expected field types", () => {
     // This test is compile-time verified by `pnpm tsc --noEmit`; the runtime
     // assertions below just anchor the variable so the type annotation
@@ -252,7 +252,7 @@ describe("emitJson: Block 8: W5 boundary freeze", () => {
     const snap = msg.toJSON();
     // Codifies the intentional runtime-mutability of inner arrays: TS readonly
     // type contract + top-level freeze is sufficient; runtime deep-freeze
-    // rejected per D-30 (emit is hot-path; no observable benefit).
+    // rejected (emit is hot-path; no observable benefit).
     expect(Object.isFrozen(snap.segments)).toBe(false);
   });
 });

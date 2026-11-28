@@ -14,7 +14,7 @@
  *
  * The fixture filename is the kebab-case of its target code (Plan 07-04
  * D-12); adding a new fixture file to the directory auto-joins the
- * sweep (D-15: `readdirSync` + `describe.each`). See
+ * sweep (`readdirSync` + `describe.each`). See
  * `test/fixtures/vendor-quirks/README.md` for per-fixture notes.
  *
  * Per D-14, co-triggered warnings are permitted; we use `.toContain` on
@@ -89,7 +89,7 @@ function optionsFor(file: string, extra?: ParseOptions): ParseOptions {
   return { ...(base ?? {}), ...(extra ?? {}) };
 }
 
-describe("TEST-05 + TEST-06: vendor-quirks fixture sweep", () => {
+describe("vendor-quirks fixture sweep", () => {
   it("the directory contains exactly 13 fixtures (one per WARNING_CODES entry)", () => {
     expect(fixtures).toHaveLength(13);
   });

@@ -5,7 +5,7 @@ import type { Profile } from "../src/parser/types.js";
 import type { Hl7ParseWarning } from "../src/parser/warnings.js";
 import { defineProfile } from "../src/profiles/define.js";
 
-describe("extends: lineage (D-03)", () => {
+describe("extends: lineage", () => {
   it("single parent → [parent, child]", () => {
     const a = defineProfile({ name: "a" });
     const b = defineProfile({ name: "b", extends: a });
@@ -40,7 +40,7 @@ describe("extends: lineage (D-03)", () => {
   });
 });
 
-describe("extends: dateFormats (D-10)", () => {
+describe("extends: dateFormats", () => {
   it("concat preserves parent order, then child", () => {
     const a = defineProfile({ name: "a", dateFormats: ["YYYY-MM-DD"] });
     const b = defineProfile({
@@ -66,7 +66,7 @@ describe("extends: dateFormats (D-10)", () => {
   });
 });
 
-describe("extends: customSegments (D-11)", () => {
+describe("extends: customSegments", () => {
   it("parent ZPI.a:3 + child ZPI.b:5 → merged ZPI { a:3, b:5 }", () => {
     const a = defineProfile({
       name: "a",
@@ -107,7 +107,7 @@ describe("extends: customSegments (D-11)", () => {
   });
 });
 
-describe("extends: scalars (D-09)", () => {
+describe("extends: scalars", () => {
   it("child description overrides parent", () => {
     const a = defineProfile({ name: "a", description: "parent" });
     const b = defineProfile({
@@ -138,7 +138,7 @@ describe("extends: scalars (D-09)", () => {
   });
 });
 
-describe("extends: onWarning chain (D-12)", () => {
+describe("extends: onWarning chain", () => {
   const fakeWarning: Hl7ParseWarning = {
     code: "UNKNOWN_SEGMENT",
     message: "x",

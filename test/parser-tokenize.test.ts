@@ -88,7 +88,7 @@ describe("parser/tokenize: splits on delimiters", () => {
   });
 });
 
-describe("parser/tokenize: empty vs null (PARSE-06)", () => {
+describe("parser/tokenize: empty vs null", () => {
   it("empty field || produces isNull=false with zero repetitions", () => {
     const { emit } = collect();
     const tree = tokenize(["MSH|^~\\&", "PID|A||C"], defaultEnc, emit, true);
@@ -107,7 +107,7 @@ describe("parser/tokenize: empty vs null (PARSE-06)", () => {
   });
 });
 
-describe("parser/tokenize: whitespace trim (TOL-07)", () => {
+describe("parser/tokenize: whitespace trim", () => {
   it("emits FIELD_WHITESPACE_TRIMMED when trimFields=true and non-trivial whitespace surrounds content", () => {
     const { emit, warnings } = collect();
     const tree = tokenize(["MSH|^~\\&", "PID|  hi  "], defaultEnc, emit, true);

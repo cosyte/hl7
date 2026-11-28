@@ -315,7 +315,7 @@ describe("dates/composite: no declared formats is byte-identical to today (AC-3)
 
   it("an OBX TS-typed value keeps both of today's answers", () => {
     expect(obxTypedValue("19880705")).toMatchObject({ valid: true, month: 7, day: 5 });
-    // D-22: an invalid typed value surfaces as `undefined`, not an invalid TS.
+    // An invalid typed value surfaces as `undefined`, not an invalid TS.
     expect(obxTypedValue("1988-07-05")).toBeUndefined();
   });
 });
@@ -426,7 +426,7 @@ describe("dates/composite: the plumbing survives the caches it passes through", 
     const pid = parseHL7(clinicalMessage("1988-07-05"), {
       dateFormats: ISO_DATE,
     }).segments("PID")[0];
-    expect(pid?.field(7)).toBe(pid?.field(7)); // same instance, per D-12
+    expect(pid?.field(7)).toBe(pid?.field(7)); // same instance
     expect(pid?.field(7).asTs().matchedFormat).toBe("YYYY-MM-DD");
     expect(pid?.field(7).asTs().matchedFormat).toBe("YYYY-MM-DD"); // and again, off the cache
   });

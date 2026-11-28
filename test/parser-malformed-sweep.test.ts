@@ -2,7 +2,7 @@
  * TEST-04 sweep: for every fixture in `test/fixtures/malformed/`,
  * asserts `parseHL7` throws `Hl7ParseError` with the expected fatal
  * code (filename → code via `fileToCode`), and that the thrown error
- * carries `position` + `snippet` per TOL-02.
+ * carries `position` + `snippet`.
  *
  * Tier-3 fatals fire in BOTH lenient and strict mode: the second
  * `it(...)` block per fixture confirms strict-mode equivalence.
@@ -37,7 +37,7 @@ function loadFixture(file: string): string {
   return readFileSync(path.join(MALFORMED_DIR, file), "utf8");
 }
 
-describe("TEST-04: malformed fixture sweep", () => {
+describe("malformed fixture sweep", () => {
   it("the directory contains exactly 4 FATAL_CODES fixtures", () => {
     expect(fixtures).toHaveLength(4);
   });

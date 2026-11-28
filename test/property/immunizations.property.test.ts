@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase E immunization safety contract.
+ * Property tests for the immunization safety contract.
  *
  * The load-bearing claims, over thousands of generated RXA segments:
  *   1. `immunizations()` NEVER throws on arbitrary RXA content (including
@@ -40,7 +40,7 @@ function rxa(fields: Record<number, string>, max = 21): string {
   return `RXA|${arr.join("|")}`;
 }
 
-describe("property: immunizations() never throws (HELPERS-07)", () => {
+describe("property: immunizations() never throws", () => {
   it("tolerates arbitrary RXA field content", () => {
     checkProperty(
       fc.property(junkArb, junkArb, junkArb, junkArb, (f5, f6, f9, f21) => {

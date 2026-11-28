@@ -1,5 +1,5 @@
 /**
- * Example-based tests for `splitBatch()` (roadmap Phase L: batch / file
+ * Example-based tests for `splitBatch()` (batch / file
  * envelope splitting). Drives the five canonical batch fixtures plus targeted
  * edge cases:
  *
@@ -9,7 +9,7 @@
  *   - malformed-mid-batch   a too-short MSH is isolated  → siblings still yield
  *   - bare-message          no envelope                  → passthrough
  *
- * The invariants under test are the Phase-L acceptance criteria: individual
+ * The invariants under test are the acceptance criteria: individual
  * messages + envelope metadata are yielded; count reconciliation warns on
  * mismatch (never dropping the tail); a malformed message mid-batch is isolated;
  * a bare message passes through; and every batch-level warning carries counts /

@@ -1,5 +1,5 @@
 /**
- * Phase Q: integration tests for `msg.documents()` (MDM: TXA → [OBX] narrative
+ * Integration tests for `msg.documents()` (MDM: TXA → [OBX] narrative
  * body). The load-bearing case: TXA-17 **completion** status and TXA-19
  * **availability** status are surfaced as DISTINCT fields and NEVER conflated,
  * a document can be *available* (AV) while still only *in progress* (IP); reading
@@ -27,7 +27,7 @@ function loadFixture(name: string): string {
 const MSH = "MSH|^~\\&|DOCAPP|HOSP|EHR|MAIN|20260419160000||MDM^T02^MDM_T02|M1|P|2.5.1\r";
 
 describe("helpers/documents: structure", () => {
-  it("returns [] when no TXA segment present (D-05)", () => {
+  it("returns [] when no TXA segment present", () => {
     expect(parseHL7(MSH + "PID|||X\r").documents()).toEqual([]);
   });
 
@@ -35,7 +35,7 @@ describe("helpers/documents: structure", () => {
     expect(parseHL7(loadFixture("mdm-t02-document")).documents()).toHaveLength(1);
   });
 
-  it("the result and its child arrays are frozen (D-01); not memoized (D-06)", () => {
+  it("the result and its child arrays are frozen; not memoized", () => {
     const msg = parseHL7(loadFixture("mdm-t02-document"));
     const a = msg.documents();
     const b = msg.documents();
@@ -93,7 +93,7 @@ describe("helpers/documents: TXA-17 completion vs TXA-19 availability are DISTIN
   });
 });
 
-describe("helpers/documents: never throws (HELPERS-07)", () => {
+describe("helpers/documents: never throws", () => {
   it("tolerates a bare TXA with no body", () => {
     expect(() => parseHL7(MSH + "TXA|1\r").documents()).not.toThrow();
     expect(parseHL7(MSH + "TXA|1\r").documents()[0]?.observations).toEqual([]);

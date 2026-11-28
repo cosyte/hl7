@@ -1,7 +1,7 @@
 /**
- * Property tests for `splitBatch()` (roadmap Phase L). The generative analogues
+ * Property tests for `splitBatch()`. The generative analogues
  * of the example-based `test/parser-batch.test.ts` sweep. Two headline
- * invariants, restated from the Phase-L acceptance:
+ * invariants, restated from the acceptance:
  *
  *   1. Count fidelity: the number of entries `splitBatch` returns equals the
  *      number of `MSH` boundaries in the stream, for any batch of valid

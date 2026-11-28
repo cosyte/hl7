@@ -1,5 +1,5 @@
 /**
- * Phase D: integration tests for `msg.medications()` (RXO/RXE/RXD/RXA with
+ * Integration tests for `msg.medications()` (RXO/RXE/RXD/RXA with
  * RXR/RXC grouped positionally). Covers the four contexts, give-code
  * provenance, the amount-vs-strength separation (never reconciled), positional
  * grouping, the HELPERS-07 never-throws contract, and the ORC-1 order control
@@ -28,7 +28,7 @@ const MSH = "MSH|^~\\&|APP|FAC|||20250102||RDE^O11|1|P|2.5\r";
 const PID = "PID|||X\r";
 
 describe("helpers/medications: contexts", () => {
-  it("returns [] when no RX* segment present (D-05)", () => {
+  it("returns [] when no RX* segment present", () => {
     expect(parseHL7(MSH + PID).medications()).toEqual([]);
   });
 
@@ -161,7 +161,7 @@ describe("helpers/medications: fail-safe + immutability", () => {
     expect(m?.amount?.units?.identifier).toBe("mg");
   });
 
-  it("never throws on malformed RX* segments (HELPERS-07)", () => {
+  it("never throws on malformed RX* segments", () => {
     expect(() => {
       const msg = parseHL7(MSH + PID + "RXO\r" + "RXE\r" + "RXD\r" + "RXA\r" + "RXR\r" + "RXC");
       const meds = msg.medications();
@@ -169,7 +169,7 @@ describe("helpers/medications: fail-safe + immutability", () => {
     }).not.toThrow();
   });
 
-  it("returned array + entries are frozen and NOT memoized (D-01/D-06)", () => {
+  it("returned array + entries are frozen and NOT memoized", () => {
     const msg = parseHL7(MSH + PID + "RXE|1|A^DrugA^RXN|1|1|TAB\r" + "RXR|PO");
     const a = msg.medications();
     const b = msg.medications();

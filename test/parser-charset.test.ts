@@ -1,5 +1,5 @@
 /**
- * Phase O: MSH-18 / Table-0211 character-set decoding at the `parseHL7`
+ * MSH-18 / Table-0211 character-set decoding at the `parseHL7`
  * boundary. Exercises the Buffer-decode path end-to-end: UTF-8 and single-byte
  * ISO-8859 decode, the repeating-MSH-18 "first occurrence is the default" rule,
  * the verbatim fail-safe for recognized-but-undecoded and unrecognized sets,
@@ -148,10 +148,10 @@ describe("parseHL7 charset: multibyte framing limitation (documented, pinned)", 
 describe("parseHL7 charset: switch escapes are recognized (preserved, not decoded)", () => {
   it("recognizes a \\Mxxyyzz\\ charset-switch escape (no UNKNOWN_ESCAPE_SEQUENCE) and preserves it", () => {
     // ISO-2022 charset switch inside a field: \M2442\ ... \M2842\. The escape
-    // layer recognizes it (Phase A), no warning, and the parsed value keeps
+    // layer recognizes it, no warning, and the parsed value keeps
     // the sequence verbatim. Full stateful decode of the switched bytes is a
     // documented non-goal of this phase; byte-verbatim RE-EMIT of the escape is
-    // tracked separately (HL7-ESC), so this asserts recognition + read-side
+    // tracked separately, so this asserts recognition + read-side
     // preservation, not serializer fidelity.
     const raw =
       "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|1||123||\\M2442\\ABC\\M2842\\";

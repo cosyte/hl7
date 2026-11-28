@@ -1,5 +1,5 @@
 /**
- * Property tests for Phase N datetime fidelity. Three invariants:
+ * Property tests for datetime fidelity. Three invariants:
  *
  *   1. **Lossless round-trip**: `formatDtm(parseDtm(raw)) === raw` for every
  *      well-formed DTM string across all precision levels and offsets. Proves

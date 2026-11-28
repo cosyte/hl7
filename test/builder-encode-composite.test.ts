@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase T typed-composite encoders (`encodeComposite` +
+ * Unit tests for the typed-composite encoders (`encodeComposite` +
  * per-type `encodeXpn`/`encodeCx`/…) and the `Hl7Message.setComposite` setter.
  *
  * The load-bearing claims exercised here:
@@ -62,7 +62,7 @@ function roundTripField(field: RawField): RawRepetition {
   return rep;
 }
 
-describe("Phase T: typed-composite encoders (emit ∘ parse identity)", () => {
+describe("typed-composite encoders (emit ∘ parse identity)", () => {
   it("XPN round-trips names, prefix, suffix", () => {
     const v = {
       familyName: "Test",
@@ -218,7 +218,7 @@ describe("Phase T: typed-composite encoders (emit ∘ parse identity)", () => {
   });
 });
 
-describe("Phase T: no delimiter injection", () => {
+describe("no delimiter injection", () => {
   it("a component value full of delimiters re-parses as the exact string, no forged boundary", () => {
     const hostile = "a|b^c~d\\e&f";
     const rep = roundTripField(encodeXpn({ familyName: hostile, givenName: "Ann" }));
@@ -236,7 +236,7 @@ describe("Phase T: no delimiter injection", () => {
   });
 });
 
-describe("Phase T: never fabricate", () => {
+describe("never fabricate", () => {
   it("an all-empty composite encodes to an absent field", () => {
     expect(encodeXpn({})).toEqual({ repetitions: [], isNull: false });
     expect(encodeComposite("CX", {})).toEqual({ repetitions: [], isNull: false });
@@ -248,7 +248,7 @@ describe("Phase T: never fabricate", () => {
   });
 });
 
-describe("Phase T: encoder input variants", () => {
+describe("encoder input variants", () => {
   it("encodeCompositeReps skips an all-empty entry (no forged bare repetition)", () => {
     const field = encodeCompositeReps("CX", [{}, { idNumber: "X" }]);
     expect(field.repetitions.length).toBe(1);
@@ -282,7 +282,7 @@ describe("Phase T: encoder input variants", () => {
   });
 });
 
-describe("Phase T: setComposite (path-based typed setter)", () => {
+describe("setComposite (path-based typed setter)", () => {
   it("sets a name at a field path and re-parses cleanly", () => {
     const msg = buildMessage({ type: "ADT^A01" }).addSegment("PID", [""]);
     msg.setComposite("PID.5", "XPN", { familyName: "Test", givenName: "Ann" });

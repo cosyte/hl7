@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase M order/medication timing safety contract.
+ * Property tests for the order/medication timing safety contract.
  *
  * The load-bearing claims, over thousands of generated TQ1 segments:
  *   1. `orders()` / `medications()` NEVER throw on arbitrary TQ1 content
@@ -41,7 +41,7 @@ const codeArb = fc.stringMatching(/^[A-Za-z0-9]{1,10}$/u);
 const countArb = fc.integer({ min: 1, max: 999 });
 const unitArb = fc.constantFrom("S", "M", "H", "D", "W", "L");
 
-describe("property: timing extractors never throw (HELPERS-07)", () => {
+describe("property: timing extractors never throw", () => {
   it("tolerates arbitrary TQ1 field content", () => {
     checkProperty(
       fc.property(junkArb, junkArb, junkArb, junkArb, (f2, f3, f7, f14) => {

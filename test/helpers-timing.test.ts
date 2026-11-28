@@ -1,5 +1,5 @@
 /**
- * Phase M: integration tests for order / medication timing (`TQ1` + legacy
+ * Integration tests for order / medication timing (`TQ1` + legacy
  * embedded TQ in ORC-7 / RXE-1) surfaced on `order.timings` / `med.timings`.
  *
  * Load-bearing safety claims exercised here:
@@ -51,7 +51,7 @@ describe("helpers/timing: TQ1 on orders()", () => {
     expect(t?.repeatPattern).toEqual({ code: "BID", kind: "named" });
     expect(t?.priority?.identifier).toBe("R");
     expect(t?.priority?.text).toBe("Routine");
-    // Phase N TS fidelity: second precision, no zero-fill.
+    // TS fidelity: second precision, no zero-fill.
     expect(t?.startDateTime?.precision).toBe("second");
     expect(t?.startDateTime?.raw).toBe("20260705120000");
     expect(t?.endDateTime?.raw).toBe("20260712120000");
@@ -239,7 +239,7 @@ describe("helpers/timing: total occurrences is TQ1-14, not TQ1-11", () => {
   });
 });
 
-describe("helpers/timing: never throws (HELPERS-07)", () => {
+describe("helpers/timing: never throws", () => {
   it("tolerates malformed / empty TQ1 fields without throwing", () => {
     for (const body of [
       "TQ1",

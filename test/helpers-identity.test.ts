@@ -1,5 +1,5 @@
 /**
- * Roadmap Phase K: `identityEvents()` patient-identity / merge events.
+ * `identityEvents()` patient-identity / merge events.
  *
  * Safety-critical invariants under test:
  * - Role labelling: a `surviving` / `subject` / `linked` party is ONLY ever
@@ -46,7 +46,7 @@ function raw(...segments: string[]): string {
 
 const MSH_A40 = "MSH|^~\\&|REG|MAIN|MPI|MAIN|20260704080000||ADT^A40^ADT_A39|MSGT01|P|2.5";
 
-describe("Phase K: trigger-event recognition", () => {
+describe("trigger-event recognition", () => {
   const cases: readonly (readonly [string, IdentityEventKind])[] = [
     ["A18", "merge"],
     ["A34", "merge"],
@@ -117,7 +117,7 @@ describe("Phase K: trigger-event recognition", () => {
   });
 });
 
-describe("Phase K: A40 merge: canonical fixture (adt-a40-merge.hl7)", () => {
+describe("A40 merge: canonical fixture (adt-a40-merge.hl7)", () => {
   const msg = parseHL7(loadFixture("adt-a40-merge"));
   const events = msg.identityEvents();
 
@@ -157,7 +157,7 @@ describe("Phase K: A40 merge: canonical fixture (adt-a40-merge.hl7)", () => {
   });
 });
 
-describe("Phase K: legacy identifier era (v2.3 fixtures)", () => {
+describe("legacy identifier era (v2.3 fixtures)", () => {
   it("A34: reads MRG-4 as the prior legacyPatientId on a pre-v2.7 message", () => {
     const [ev] = parseHL7(loadFixture("adt-a34-merge")).identityEvents();
     expect(ev?.kind).toBe("merge");
@@ -175,7 +175,7 @@ describe("Phase K: legacy identifier era (v2.3 fixtures)", () => {
   });
 });
 
-describe("Phase K: A43 move + A24 link fixtures", () => {
+describe("A43 move + A24 link fixtures", () => {
   it("A43: kind move, MRG→PID direction, roles labelled", () => {
     const [ev] = parseHL7(loadFixture("adt-a43-move")).identityEvents();
     expect(ev?.kind).toBe("move");
@@ -199,7 +199,7 @@ describe("Phase K: A43 move + A24 link fixtures", () => {
   });
 });
 
-describe("Phase K: MRG field-map version gate (withdrawn as of v2.7)", () => {
+describe("MRG field-map version gate (withdrawn as of v2.7)", () => {
   const pid = "PID|1|LEG80001^^^HOSP^PE|MRN80001^^^HOSP^MR||Gatetest^Survivor";
   const mrg = "MRG|MRN80002^^^HOSP^MR|||LEG80002^^^HOSP^PE";
 
@@ -236,7 +236,7 @@ describe("Phase K: MRG field-map version gate (withdrawn as of v2.7)", () => {
   });
 });
 
-describe("Phase K: fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
+describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
   it("merge with a PID but no MRG warns (missing prior), surfaces the survivor", () => {
     const msg = parseHL7(raw(MSH_A40, "PID|1||MRN81001^^^HOSP^MR||Failsafe^NoMrg"));
     const [ev] = msg.identityEvents();
@@ -346,7 +346,7 @@ describe("Phase K: fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
   });
 });
 
-describe("Phase K: repeating groups + document order", () => {
+describe("repeating groups + document order", () => {
   it("an A40 with two PID+MRG groups yields two independent merge events", () => {
     const msg = parseHL7(
       raw(
@@ -468,7 +468,7 @@ describe("Phase K: repeating groups + document order", () => {
   });
 });
 
-describe("Phase K: immutability + never-throws", () => {
+describe("immutability + never-throws", () => {
   it("the events array, each event, parties, and identifier lists are frozen", () => {
     const events = parseHL7(loadFixture("adt-a40-merge")).identityEvents();
     expect(Object.isFrozen(events)).toBe(true);
@@ -495,7 +495,7 @@ describe("Phase K: immutability + never-throws", () => {
   });
 });
 
-describe("Phase K: role-labelling invariant (property)", () => {
+describe("role-labelling invariant (property)", () => {
   const PID_SOURCED: ReadonlySet<string> = new Set(["surviving", "subject", "linked"]);
 
   it("a survivor is never sourced from MRG; a prior never from PID", () => {
@@ -570,7 +570,7 @@ describe("Phase K: role-labelling invariant (property)", () => {
   });
 });
 
-describe("Phase K: round-trip fidelity of the identity fixtures", () => {
+describe("round-trip fidelity of the identity fixtures", () => {
   for (const name of [
     "adt-a40-merge",
     "adt-a34-merge",

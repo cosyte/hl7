@@ -1,5 +1,5 @@
 /**
- * Phase N accuracy sweep: datetime precision + timezone fidelity against the
+ * Accuracy sweep: datetime precision + timezone fidelity against the
  * three `test/fixtures/datetime/*.hl7` fixtures. These assert the reader-facing
  * contract: precision is preserved (no zero-fill), a missing offset is flagged
  * (never silently UTC, never day-rolled), and an explicit offset survives.

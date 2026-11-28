@@ -1,9 +1,9 @@
 /**
- * Unit tests for `src/serialize/to-string.ts::emitMessage`: the Phase 5 Plan
+ * Unit tests for `src/serialize/to-string.ts::emitMessage`: the Plan
  * 02 top-level emitter. Covers:
  * - D-06 MSH-1 / MSH-2 emission trace (exact inverse of `readDelimiters`).
  * - D-05 strict CR segment terminator + trailing CR.
- * - D-04 re-escape through the `emitField` chokepoint (SER-05).
+ * - D-04 re-escape through the `emitField` chokepoint.
  * - D-02 `isNull` preservation (literal `""`).
  * - D-07 purity (never throws; deterministic; non-mutating).
  * - D-08 no MLLP wrapping on output.
@@ -95,9 +95,9 @@ describe("emitMessage: D-05 segment terminator", () => {
   });
 });
 
-describe("emitMessage: D-04 re-escape through emitField (SER-05)", () => {
+describe("emitMessage: D-04 re-escape through emitField", () => {
   it("embedded HL7 escape sequences round-trip through emit (unescape-on-parse + reescape-on-emit)", () => {
-    // Phase 2 tokenize runs every subcomponent through `unescape`, so the raw
+    // the tokenizer runs every subcomponent through `unescape`, so the raw
     // tree stores DECODED strings. Input `Smith\F\Jones` becomes the literal
     // subcomponent `Smith|Jones` in rawSegments. On emit, `reescape` inverts
     // that back to `Smith\F\Jones`. This is the inverse pair that makes SER-02
@@ -117,7 +117,7 @@ describe("emitMessage: D-04 re-escape through emitField (SER-05)", () => {
     expect(roundTripped.rawSegments).toEqual(original.rawSegments);
   });
 
-  it("decoded \\n in a subcomponent emits as \\.br\\ (SER-05)", () => {
+  it("decoded \\n in a subcomponent emits as \\.br\\", () => {
     // Hand-build a message whose subcomponent contains a LITERAL \n char.
     // parseHL7 never produces \n in the raw tree (tokenize is byte-faithful
     // and segment terminators are stripped), so we construct the message

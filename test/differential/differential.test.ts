@@ -1,5 +1,5 @@
 /**
- * Differential harness (HL7-J Part D): parses the canonical corpus
+ * Differential harness: parses the canonical corpus
  * (`test/fixtures/canonical/*.hl7`) through BOTH `@cosyte/hl7` and an
  * external Python HL7 v2 oracle, then compares segment count and
  * per-segment field extraction, reporting parity or divergences.

@@ -1,5 +1,5 @@
 /**
- * Phase P: NTE narrative grouping (positional attach to parent).
+ * NTE narrative grouping (positional attach to parent).
  *
  * Covers the positional-attachment contract for `msg.notes()` +
  * `patient.notes` / `order.notes` / `observation.notes`:
@@ -29,7 +29,7 @@ const loadNte = (name: string): string => readFileSync(path.join(NTE_DIR, `${nam
 const MSH = "MSH|^~\\&|APP|FAC|||20250102||ORU^R01|1|T|2.5\r";
 const PID = "PID|1||MRN-TEST-1^^^HOSP^MR||DOE^JOHN\r";
 
-describe("helpers/notes: positional NTE grouping (Phase P)", () => {
+describe("helpers/notes: positional NTE grouping", () => {
   describe("result-level (NTE after OBX)", () => {
     const raw =
       MSH +
@@ -183,7 +183,7 @@ describe("helpers/notes: positional NTE grouping (Phase P)", () => {
       expect(parseHL7(raw).patient?.notes).toEqual(["a&b and | pipe"]);
     });
 
-    it("does not double-decode a note whose decoded bytes look like an escape (HL7-VALUE-REDECODE)", () => {
+    it("does not double-decode a note whose decoded bytes look like an escape", () => {
       // Wire `a\E\F\E\b` decodes ONCE (tokenizer) to the literal `a\F\b`; the old
       // reader re-unescaped that `\F\` into `|`, corrupting the note to `a|b`.
       const raw = MSH + PID + "NTE|1||a\\E\\F\\E\\b";

@@ -38,7 +38,7 @@ describe("setDefaultProfile + getDefaultProfile: basic wiring", () => {
   });
 });
 
-describe("parseHL7 default-profile dispatch (D-19)", () => {
+describe("parseHL7 default-profile dispatch", () => {
   it("parseHL7(raw) with NO default and NO explicit → msg.profile undefined", () => {
     const msg = parseHL7(BASE_MSH);
     expect(msg.profile).toBeUndefined();
@@ -69,7 +69,7 @@ describe("parseHL7 default-profile dispatch (D-19)", () => {
   });
 });
 
-describe("D-20 effects equivalence: default profile === explicit profile", () => {
+describe("effects equivalence: default profile === explicit profile", () => {
   it("customSegments land equivalently via default vs explicit", () => {
     const p = defineProfile({
       name: "test",

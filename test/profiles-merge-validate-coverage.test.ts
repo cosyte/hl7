@@ -1,6 +1,6 @@
 /**
  * Targeted coverage-closing tests for `src/profiles/merge.ts`,
- * `src/profiles/validate.ts`, and `src/profiles/describe.ts` (HL7-J Part A).
+ * `src/profiles/validate.ts`, and `src/profiles/describe.ts`.
  *
  * These three modules sit at 81.98% branches as a whole (profiles/) because
  * a handful of internal branches are UNREACHABLE via the public

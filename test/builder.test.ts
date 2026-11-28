@@ -3,8 +3,8 @@ import { buildMessage, dtmToDate, parseHL7 } from "../src/index.js";
 import type { BuildMessageInit } from "../src/index.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../src/parser/delimiters.js";
 
-describe("buildMessage (SER-06)", () => {
-  describe("defaults (D-10/D-12/D-13/D-14)", () => {
+describe("buildMessage", () => {
+  describe("defaults", () => {
     it("with only type produces a parseable, MSH-only Hl7Message", () => {
       const msg = buildMessage({ type: "ADT^A01" });
       expect(msg.rawSegments.length).toBe(1);
@@ -14,13 +14,13 @@ describe("buildMessage (SER-06)", () => {
       expect(round.rawSegments[0]?.name).toBe("MSH");
     });
 
-    it("auto-generates controlId when omitted (D-12)", () => {
+    it("auto-generates controlId when omitted", () => {
       const msg = buildMessage({ type: "ADT^A01" });
       const round = parseHL7(msg.toString());
       expect(round.meta.controlId).toMatch(/^[0-9]{17}[A-Za-z0-9]{6}$/);
     });
 
-    it("auto-generates timestamp when omitted (D-13)", () => {
+    it("auto-generates timestamp when omitted", () => {
       const msg = buildMessage({ type: "ADT^A01" });
       const round = parseHL7(msg.toString());
       expect(round.meta.timestamp?.valid).toBe(true);
@@ -45,7 +45,7 @@ describe("buildMessage (SER-06)", () => {
       expect(round.meta.processingId).toBe("P");
     });
 
-    it("encoding chars always default per D-14", () => {
+    it("encoding chars always default", () => {
       const msg = buildMessage({ type: "ADT^A01" });
       expect(msg.encodingCharacters).toEqual(DEFAULT_ENCODING_CHARACTERS);
     });
@@ -56,14 +56,14 @@ describe("buildMessage (SER-06)", () => {
     });
   });
 
-  describe("supplied fields (D-10)", () => {
+  describe("supplied fields", () => {
     it("uses supplied controlId verbatim", () => {
       const msg = buildMessage({ type: "ADT^A01", controlId: "CUSTOM-ID-001" });
       const round = parseHL7(msg.toString());
       expect(round.meta.controlId).toBe("CUSTOM-ID-001");
     });
 
-    it("formats supplied Date timestamp per D-13", () => {
+    it("formats supplied Date timestamp", () => {
       const msg = buildMessage({
         type: "ADT^A01",
         timestamp: new Date("2026-04-19T10:15:00Z"),
@@ -80,7 +80,7 @@ describe("buildMessage (SER-06)", () => {
       expect(msg.toString()).toContain("20260419101500");
     });
 
-    it("passes supplied string timestamp through verbatim per D-13", () => {
+    it("passes supplied string timestamp through verbatim", () => {
       const msg = buildMessage({
         type: "ADT^A01",
         timestamp: "20260419101530.1234+0500",
@@ -133,7 +133,7 @@ describe("buildMessage (SER-06)", () => {
     });
   });
 
-  describe("chaining with addSegment (D-11/D-15)", () => {
+  describe("chaining with addSegment", () => {
     it("chains addSegment calls and returns an Hl7Message", () => {
       const msg = buildMessage({ type: "ADT^A01" })
         .addSegment("PID", ["", "", "MRN123", "", "Doe^John"])
@@ -145,7 +145,7 @@ describe("buildMessage (SER-06)", () => {
     });
 
     it("chained result round-trips through parseHL7", () => {
-      // D-15 scalar-string input: `addSegment` treats each string entry as a
+      // Scalar-string input: `addSegment` treats each string entry as a
       // single subcomponent: delimiter chars like `^` are reescape'd to
       // `\S\` on emit, so the round-trip yields a single-component PID-5,
       // not a composite XPN. Callers who need XPN components should use
@@ -165,7 +165,7 @@ describe("buildMessage (SER-06)", () => {
     });
   });
 
-  describe("validation (D-16)", () => {
+  describe("validation", () => {
     it("throws TypeError on missing type", () => {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
       const missingType = {} as BuildMessageInit;
@@ -193,7 +193,7 @@ describe("buildMessage (SER-06)", () => {
       expect(() => buildMessage({ type: "^^" })).toThrow(TypeError);
     });
 
-    it("throws TypeError on whitespace-only components like `   ^   ` (WR-04)", () => {
+    it("throws TypeError on whitespace-only components like `   ^   `", () => {
       expect(() => buildMessage({ type: "   ^   " })).toThrow(TypeError);
     });
 

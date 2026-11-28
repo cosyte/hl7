@@ -1,5 +1,5 @@
 /**
- * Phase Q: integration tests for `msg.appointments()` (SIU scheduling:
+ * Integration tests for `msg.appointments()` (SIU scheduling:
  * SCH → [AIS/AIG/AIL/AIP] resource groups). Covers the SCH field map
  * (placer/filler ids, SCH-11 TQ start/end timing, SCH-25 filler status),
  * positional AI* resource grouping with the service/general/location/personnel
@@ -27,7 +27,7 @@ function loadFixture(name: string): string {
 const MSH = "MSH|^~\\&|SCHEDAPP|HOSP|RECV|FAC|20260419150000||SIU^S12^SIU_S12|M1|P|2.5.1\r";
 
 describe("helpers/appointments: structure", () => {
-  it("returns [] when no SCH segment present (D-05)", () => {
+  it("returns [] when no SCH segment present", () => {
     expect(parseHL7(MSH + "PID|||X\r").appointments()).toEqual([]);
   });
 
@@ -36,7 +36,7 @@ describe("helpers/appointments: structure", () => {
     expect(appts).toHaveLength(1);
   });
 
-  it("the result and its child arrays are frozen (D-01); not memoized (D-06)", () => {
+  it("the result and its child arrays are frozen; not memoized", () => {
     const msg = parseHL7(loadFixture("siu-s12-appointment"));
     const a = msg.appointments();
     const b = msg.appointments();
@@ -88,7 +88,7 @@ describe("helpers/appointments: AI* resource grouping", () => {
   });
 });
 
-describe("helpers/appointments: never throws (HELPERS-07)", () => {
+describe("helpers/appointments: never throws", () => {
   it("tolerates a bare SCH with no resources", () => {
     expect(() => parseHL7(MSH + "SCH|A|B\r").appointments()).not.toThrow();
     const appt = parseHL7(MSH + "SCH|A|B\r").appointments()[0];

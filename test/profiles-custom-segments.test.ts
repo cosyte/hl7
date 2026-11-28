@@ -3,7 +3,7 @@
  * pipeline delivered in Plan 06-03: Segment.get(name) named-field access
  * (PROF-07), UNKNOWN_SEGMENT emit site + profile suppression (D-31, part of
  * PROF-06), merged `dateFormats` precedence observable via
- * `msg.meta.timestamp` (D-21), Hl7Message storage for both (D-16), and the
+ * `msg.meta.timestamp`, Hl7Message storage for both, and the
  * PROF-09 round-trip guarantee (profile affects parse only; toString() is
  * profile-agnostic).
  */
@@ -17,7 +17,7 @@ import { defineProfile } from "../src/profiles/define.js";
 // tests below override MSH-7 to exercise non-HL7 formats.
 const BASE_MSH = "MSH|^~\\&|SENDAPP|SENDFAC|RCVAPP|RCVFAC|20250101120000||ADT^A01|MSG001|P|2.5\r";
 
-describe("Segment.get(name): happy paths (PROF-07)", () => {
+describe("Segment.get(name): happy paths", () => {
   it("resolves a profile-declared field name to the correct Field", () => {
     const profile = defineProfile({
       name: "test",
@@ -58,13 +58,13 @@ describe("Segment.get(name): happy paths (PROF-07)", () => {
     // bypass it with a hand-crafted Profile-shaped object: same as the
     // rogue-parent test in profiles-extends.test.ts. This proves
     // Segment.get returns undefined for a standard segment even when one
-    // slips through a bypass route (D-15).
+    // slips through a bypass route.
     const raw = BASE_MSH + "PID|||MRN123\r";
     const msg = parseHL7(raw);
     expect(msg.segments("PID")[0]?.get("mrn")).toBeUndefined();
   });
 
-  it("out-of-range position → undefined (D-14)", () => {
+  it("out-of-range position → undefined", () => {
     const profile = defineProfile({
       name: "test",
       customSegments: { ZPI: { fields: { farOut: 50 } } },
@@ -75,7 +75,7 @@ describe("Segment.get(name): happy paths (PROF-07)", () => {
   });
 });
 
-describe("UNKNOWN_SEGMENT emit site (PROF-06 / D-31)", () => {
+describe("UNKNOWN_SEGMENT emit site", () => {
   it("emits UNKNOWN_SEGMENT for an unknown Z-segment without a profile", () => {
     const raw = BASE_MSH + "PID|||MRN\rZZZ|foo\r";
     const msg = parseHL7(raw);
@@ -134,7 +134,7 @@ describe("UNKNOWN_SEGMENT emit site (PROF-06 / D-31)", () => {
   });
 });
 
-describe("D-21 merged dateFormats: options.dateFormats precedes profile.dateFormats", () => {
+describe("merged dateFormats: options.dateFormats precedes profile.dateFormats", () => {
   it("option-only format makes MSH-7 in a non-HL7 format parse", () => {
     const raw = "MSH|^~\\&|APP|FAC|APP|FAC|01/15/2025||ADT^A01|MSG001|P|2.5\rPID\r";
     const msg = parseHL7(raw, { dateFormats: ["MM/DD/YYYY"] });
@@ -146,7 +146,7 @@ describe("D-21 merged dateFormats: options.dateFormats precedes profile.dateForm
       matchedFormat: "MM/DD/YYYY",
     });
     // Note: buildMeta runs on-demand via the .meta getter and `msg.warnings`
-    // is frozen at Hl7Message construction (Phase 2 D-07). Wiring MSH-7
+    // is frozen at Hl7Message construction. Wiring MSH-7
     // timestamp parse into the parse pipeline to surface
     // TIMESTAMP_FALLBACK_FORMAT in msg.warnings is a separate concern
     // (requires buildMeta to run eagerly during parseHL7 with live emit
@@ -164,7 +164,7 @@ describe("D-21 merged dateFormats: options.dateFormats precedes profile.dateForm
     expect(msg.meta.timestamp).toMatchObject({ valid: true, year: 2025, month: 1, day: 15 });
   });
 
-  it("options.dateFormats present AND profile.dateFormats present: OPTIONS tried first (D-21)", () => {
+  it("options.dateFormats present AND profile.dateFormats present: OPTIONS tried first", () => {
     // Crafted so both formats match the input but produce DIFFERENT dates.
     // Input "01/02/2025": options "MM/DD/YYYY" → Jan 2, profile
     // "DD/MM/YYYY" → Feb 1. Options-first means Jan 2 wins.
@@ -208,7 +208,7 @@ describe("D-21 merged dateFormats: options.dateFormats precedes profile.dateForm
   });
 });
 
-describe("PROF-09 round-trip: profile does NOT affect toString()", () => {
+describe("round-trip: profile does NOT affect toString()", () => {
   it("parseHL7(raw, profile).toString() === parseHL7(raw).toString()", () => {
     const profile = defineProfile({
       name: "test",
@@ -234,7 +234,7 @@ describe("PROF-09 round-trip: profile does NOT affect toString()", () => {
   });
 });
 
-describe("Phase 2 backward compat: parse without profile still works", () => {
+describe("backward compat: parse without profile still works", () => {
   it("parseHL7(raw) with unknown Z-segment still parses + attaches UNKNOWN_SEGMENT", () => {
     const raw = BASE_MSH + "PID|||MRN\rZZZ|foo\r";
     const msg = parseHL7(raw);
@@ -249,7 +249,7 @@ describe("Phase 2 backward compat: parse without profile still works", () => {
     expect(msg.profile?.lineage).toEqual(["myProfile"]);
   });
 
-  it("parseHL7(raw, profile) with customSegments threads them onto segments (D-16)", () => {
+  it("parseHL7(raw, profile) with customSegments threads them onto segments", () => {
     const profile = defineProfile({
       name: "myProfile",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },

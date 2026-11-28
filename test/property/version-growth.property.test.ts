@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase H version-sensitivity contract: a coded element
+ * Property tests for the version-sensitivity contract: a coded element
  * (CWE / CE) that grew across HL7 versions is tolerated **without loss or
  * throw**.
  *

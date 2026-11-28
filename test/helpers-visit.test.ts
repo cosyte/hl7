@@ -1,5 +1,5 @@
 /**
- * Phase 4 Plan 03: integration tests for `msg.visit` (HELPERS-03 + HELPERS-07).
+ * Integration tests for `msg.visit`.
  * Verifies the 7 locked fields (patientClass, location, admitDateTime,
  * dischargeDateTime, attendingDoctor, referringDoctor, visitNumber), D-04
  * nullable (undefined on missing PV1), D-18 flat Date, D-24 option (a) XCN
@@ -39,12 +39,12 @@ const FULL = MSH + PID + FULL_PV1;
 const NO_PV1 = MSH + PID;
 const MIN_PV1 = MSH + PID + "PV1|1|O";
 
-describe("helpers/visit: msg.visit (HELPERS-03)", () => {
+describe("helpers/visit: msg.visit", () => {
   it("returns undefined when no PV1 exists (HELPERS-03 nullable)", () => {
     expect(parseHL7(NO_PV1).visit).toBeUndefined();
   });
 
-  it("returns a frozen Visit object when PV1 exists (D-01)", () => {
+  it("returns a frozen Visit object when PV1 exists", () => {
     const v = parseHL7(FULL).visit;
     expect(v).toBeDefined();
     expect(Object.isFrozen(v)).toBe(true);
@@ -84,7 +84,7 @@ describe("helpers/visit: msg.visit (HELPERS-03)", () => {
     expect(parseHL7(FULL).visit?.visitNumber).toBe("VISIT001");
   });
 
-  it("exposes PV1-44 admitDateTime as the fidelity TS (Phase N)", () => {
+  it("exposes PV1-44 admitDateTime as the fidelity TS", () => {
     const v = parseHL7(FULL).visit;
     expect(v?.admitDateTime).toMatchObject({
       raw: "20250102153045",
@@ -112,7 +112,7 @@ describe("helpers/visit: msg.visit (HELPERS-03)", () => {
     expect("visitNumber" in (v ?? {})).toBe(false);
   });
 
-  it("never throws on any PV1 content (HELPERS-07)", () => {
+  it("never throws on any PV1 content", () => {
     expect(() => {
       const v = parseHL7(MIN_PV1).visit;
       void v?.patientClass;

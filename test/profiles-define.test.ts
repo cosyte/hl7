@@ -60,7 +60,7 @@ describe("defineProfile: happy path", () => {
 
   it("Wave-2: extends computes full lineage [parent, child]", () => {
     // Plan 06-02 replaces the Wave-1 stub: lineage now flattens parent
-    // lineage + appends child name, deduped by first occurrence (D-03).
+    // lineage + appends child name, deduped by first occurrence.
     const parent = defineProfile({ name: "parent" });
     const child = defineProfile({ name: "child", extends: parent });
     expect(child.lineage).toEqual(["parent", "child"]);
@@ -456,7 +456,7 @@ describe("defineProfile: name validation", () => {
   });
 });
 
-describe("defineProfile: describe() (D-04, PROF-05)", () => {
+describe("defineProfile: describe()", () => {
   it("returns a multi-line string containing the profile name", () => {
     const p = defineProfile({ name: "epic" });
     const desc = p.describe?.() ?? "";

@@ -59,7 +59,7 @@ describe("property: round-trip (serialize → parse) structural equality", () =>
     // This guards the GENERATOR, not the parser: if a spec-clean message ever
     // warns a BYTE-changing warning, the round-trip invariant above could be
     // masking a lossy transform (whitespace trim, unknown escape) rather than
-    // proving fidelity. MISSING_EXPECTED_GROUP (Phase G) is excluded: the
+    // proving fidelity. MISSING_EXPECTED_GROUP is excluded: the
     // generator builds recognized message types with arbitrary segments and so
     // legitimately omits Required groups, but that warning is purely structural
     // advice: it changes no bytes and is orthogonal to round-trip fidelity.
@@ -76,7 +76,7 @@ describe("property: round-trip (serialize → parse) structural equality", () =>
   });
 });
 
-describe("property: HL7-ESC full-alphabet byte-verbatim fidelity", () => {
+describe("property: escape fidelity full-alphabet byte-verbatim fidelity", () => {
   // Escape tokens spanning EVERY family the parser recognizes. Emitting a
   // parsed field must reproduce these bytes verbatim: delimiter escapes via
   // reescape, preserve/hex escapes via the rawSubcomponents overlay.

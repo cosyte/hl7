@@ -87,7 +87,7 @@ describe("model/message: addSegment", () => {
     expect(msg.get("NTE.2")).toBe("note");
   });
 
-  it("accepts Z-segment names (D-19)", () => {
+  it("accepts Z-segment names", () => {
     const msg = parseHL7(FIXTURE);
     msg.addSegment("ZPI", ["", "custom"]);
     expect(msg.segments("ZPI")).toHaveLength(1);
@@ -177,7 +177,7 @@ describe("model/message: chainability", () => {
     expect(msg.segments("EVN")).toHaveLength(0);
   });
 
-  it("warnings frozen after all mutations (D-16)", () => {
+  it("warnings frozen after all mutations", () => {
     const msg = parseHL7(FIXTURE);
     const warningsRef = msg.warnings;
     msg.setField("PID.8", "M").addSegment("NTE", [""]).removeSegment("EVN");
