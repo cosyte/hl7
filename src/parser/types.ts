@@ -35,10 +35,15 @@ import type { Hl7ParseWarning } from "./warnings.js";
  * ```
  */
 export interface Hl7Position {
+  /** 0-based index of the segment in the message, counting every segment: MSH is 0. */
   readonly segmentIndex: number;
+  /** 1-based HL7 field number: 3 on MSH is MSH-3. */
   readonly fieldIndex?: number;
+  /** 1-based repetition number within the field, as a dot-path's `[N]` numbers it. */
   readonly repetitionIndex?: number;
+  /** 1-based component number within the repetition. */
   readonly componentIndex?: number;
+  /** 1-based subcomponent number within the component. */
   readonly subcomponentIndex?: number;
 }
 

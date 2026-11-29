@@ -1180,7 +1180,7 @@ for (const doc of msg.documents()) {
 
 > **get**(`path`): `string` \| `undefined`
 
-Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
 resolve: never throws on missing path. Throws `Hl7UsageError`
@@ -1680,7 +1680,7 @@ The path must resolve to a **field** (`"PID.5"`) or a specific
 path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
-index 0 and other repetitions of the field are preserved.
+the first (`[1]`) and other repetitions of the field are preserved.
 
 Never fabricates: an omitted optional composite field encodes to an
 empty/absent component, never a defaulted value; an all-empty composite
@@ -1759,7 +1759,7 @@ The frozen `warnings` array is never touched.
 ```ts
 msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
-msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
 
 ##### toBytes()
@@ -6063,18 +6063,17 @@ DG1-6 diagnosis type (A=admitting, W=working, F=final).
 ### DotPath
 
 Parsed representation of a dot-path string. Produced by `parsePath`,
-consumed by `resolvePath`. All numeric indices are normalized to the
-internal convention (segmentIndex = 0-based occurrence, fieldIndex =
-1-based HL7 field number, repetitionIndex = 0-based rep, componentIndex
-and subcomponentIndex = 1-based HL7 positions).
+consumed by `resolvePath`. `segmentIndex` is a 0-based occurrence count;
+every number the standard assigns (field, repetition, component,
+subcomponent) is 1-based, as in `Hl7Position`.
 
 #### Example
 
 ```ts
 import { parsePath } from "@cosyte/hl7";
-parsePath("OBX[2].5.1");
+parsePath("OBX[2].5[1].1");
 // { segmentType: "OBX", segmentIndex: 2, fieldIndex: 5,
-//   repetitionIndex: 0, componentIndex: 1 }
+//   repetitionIndex: 1, componentIndex: 1 }
 ```
 
 #### Properties
@@ -6095,7 +6094,7 @@ parsePath("OBX[2].5.1");
 
 > `readonly` `optional` **repetitionIndex?**: `number`
 
-0-based repetition index; defaults to 0 when `[N]` is omitted.
+1-based repetition number, as `Hl7Position.repetitionIndex`; the first when `[N]` is omitted.
 
 ##### segmentIndex
 
@@ -6851,7 +6850,8 @@ value-set, a component rule's own usage, or undeclared content.
 
 > `readonly` `optional` **repetition?**: `number`
 
-0-indexed field repetition, when the finding is repetition-scoped.
+1-indexed field repetition, when the finding is repetition-scoped: the number HL7 gives it, as
+in `Hl7Position.repetitionIndex` and a dot-path's `[N]`.
 
 ##### segment
 
@@ -7074,21 +7074,31 @@ const pos: Hl7Position = { segmentIndex: 2, fieldIndex: 5 };
 
 > `readonly` `optional` **componentIndex?**: `number`
 
+1-based component number within the repetition.
+
 ##### fieldIndex?
 
 > `readonly` `optional` **fieldIndex?**: `number`
+
+1-based HL7 field number: 3 on MSH is MSH-3.
 
 ##### repetitionIndex?
 
 > `readonly` `optional` **repetitionIndex?**: `number`
 
+1-based repetition number within the field, as a dot-path's `[N]` numbers it.
+
 ##### segmentIndex
 
 > `readonly` **segmentIndex**: `number`
 
+0-based index of the segment in the message, counting every segment: MSH is 0.
+
 ##### subcomponentIndex?
 
 > `readonly` `optional` **subcomponentIndex?**: `number`
+
+1-based subcomponent number within the component.
 
 ***
 
@@ -8188,7 +8198,7 @@ RXE-25 give strength numeric value (strict-parsed; never `NaN`).
 
 ### MessageProfileClaim
 
-One MSH-21 repetition that names something: its 0-indexed position and its `EI`.
+One MSH-21 repetition that names something: its 1-indexed position and its `EI`.
 
 #### Extended by
 
@@ -8207,7 +8217,7 @@ The repetition read as an `EI`, decoded, with absent components omitted.
 
 > `readonly` **repetition**: `number`
 
-0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
+1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
 
 ***
 
@@ -8337,7 +8347,7 @@ The repetition read as an `EI`, decoded, with absent components omitted.
 
 > `readonly` **repetition**: `number`
 
-0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
+1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
 
 ###### Inherited from
 
@@ -8382,7 +8392,7 @@ Why the repetition matched nothing.
 
 > `readonly` **repetition**: `number`
 
-0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
+1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
 
 ###### Inherited from
 
@@ -10829,7 +10839,7 @@ for (const doc of msg.documents()) {
 
 > **get**(`path`): `string` \| `undefined`
 
-Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
 resolve: never throws on missing path. Throws `Hl7UsageError`
@@ -11367,7 +11377,7 @@ The path must resolve to a **field** (`"PID.5"`) or a specific
 path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
-index 0 and other repetitions of the field are preserved.
+the first (`[1]`) and other repetitions of the field are preserved.
 
 Never fabricates: an omitted optional composite field encodes to an
 empty/absent component, never a defaulted value; an all-empty composite
@@ -11450,7 +11460,7 @@ The frozen `warnings` array is never touched.
 ```ts
 msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
-msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
 
 ###### Inherited from
@@ -13384,7 +13394,7 @@ for (const doc of msg.documents()) {
 
 > **get**(`path`): `string` \| `undefined`
 
-Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
 resolve: never throws on missing path. Throws `Hl7UsageError`
@@ -13923,7 +13933,7 @@ The path must resolve to a **field** (`"PID.5"`) or a specific
 path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
-index 0 and other repetitions of the field are preserved.
+the first (`[1]`) and other repetitions of the field are preserved.
 
 Never fabricates: an omitted optional composite field encodes to an
 empty/absent component, never a defaulted value; an all-empty composite
@@ -14006,7 +14016,7 @@ The frozen `warnings` array is never touched.
 ```ts
 msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
-msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
 
 ###### Inherited from
@@ -21651,7 +21661,7 @@ path string on any malformed input.
 import { parsePath } from "@cosyte/hl7";
 parsePath("PID.5.1");       // { segmentType: "PID", segmentIndex: 0, fieldIndex: 5, componentIndex: 1 }
 parsePath("OBX[2].5");      // { segmentType: "OBX", segmentIndex: 2, fieldIndex: 5 }
-parsePath("PID.3[1].1");    // { segmentType: "PID", segmentIndex: 0, fieldIndex: 3, repetitionIndex: 1, componentIndex: 1 }
+parsePath("PID.3[2].1");    // { segmentType: "PID", segmentIndex: 0, fieldIndex: 3, repetitionIndex: 2, componentIndex: 1 }
 ```
 
 ***

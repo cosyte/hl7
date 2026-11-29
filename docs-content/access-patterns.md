@@ -56,10 +56,11 @@ Use them for most reads. The how-to guides, starting with
 
 ## Dot-paths
 
-String paths in HL7's own `SEG.field.component.subcomponent` form. Field, component and
-subcomponent numbers count from 1, as the standard does. A bracketed index counts from 0: `OBX[1]`
-is the second OBX, and `PID.3[1]` the second repetition of PID-3. Without brackets you read the
-first.
+String paths in HL7's own `SEG.field.component.subcomponent` form. Field, repetition, component
+and subcomponent numbers count from 1, as the standard does and as a warning's position does:
+`PID.3[2]` is the second repetition of PID-3, and `PID.3[0]` is refused. A segment occurrence is a
+count we keep, not a number the standard assigns, and counts from 0: `OBX[1]` is the second OBX.
+Without brackets you read the first.
 
 ```ts runnable
 import { parseHL7 } from "@cosyte/hl7";

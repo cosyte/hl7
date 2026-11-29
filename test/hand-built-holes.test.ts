@@ -329,9 +329,9 @@ describe("the composite encoders, handed an array with a hole or a null", () => 
       },
     });
     expect(msg.get("PID.3")).toBe("MRN1");
-    expect(msg.get("PID.3[1]")).toBeUndefined();
+    expect(msg.get("PID.3[2]")).toBeUndefined();
     expect(msg.get("PID.5")).toBe("Test");
-    expect(msg.get("PID.5[1]")).toBeUndefined();
+    expect(msg.get("PID.5[2]")).toBeUndefined();
   });
 });
 
@@ -346,14 +346,14 @@ describe("mutating a field that carries a null", () => {
     );
 
   it("setField writes beside it and serializes it as empty", () => {
-    expect(msg().setField("PID.3[1].4", "HOSP").toString().split("\r")[1]).toBe(
+    expect(msg().setField("PID.3[2].4", "HOSP").toString().split("\r")[1]).toBe(
       "PID|1||~MRN2^^^HOSP|||Doe^Jane",
     );
   });
 
   it("setComposite writes beside it and serializes it as empty", () => {
     expect(
-      msg().setComposite("PID.3[1]", "CX", { idNumber: "MRN3" }).toString().split("\r")[1],
+      msg().setComposite("PID.3[2]", "CX", { idNumber: "MRN3" }).toString().split("\r")[1],
     ).toBe("PID|1||~MRN3|||Doe^Jane");
   });
 });

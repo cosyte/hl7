@@ -52,7 +52,7 @@ describe("parseHL7 charset: UTF-8 decode", () => {
     expect(msg.get("PID.5.1")).toBe("Zörb");
     expect(msg.get("PID.5.2")).toBe("Renée");
     // Second repetition (0-indexed [1]) = the CJK name.
-    expect(msg.get("PID.5[1].1")).toBe("山田");
+    expect(msg.get("PID.5[2].1")).toBe("山田");
     expect(charsetWarnings(msg.warnings)).toEqual([]);
   });
 

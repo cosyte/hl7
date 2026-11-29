@@ -90,7 +90,7 @@ describe("a component's usage implies its cardinality (AC1 to AC4)", () => {
       segment: "PID",
       field: 3,
       component: 2,
-      repetition: 0,
+      repetition: 1,
       occurrence: 0,
     });
     expect(codes(findings)).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY);
@@ -234,7 +234,7 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
       segment: "PID",
       field: 3,
       component: 4,
-      repetition: 0,
+      repetition: 1,
       occurrence: 0,
     });
   });
@@ -252,7 +252,7 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
   it("one finding per undeclared index PER REPETITION", () => {
     const findings = validate(withPid3("MRN12345^^^HOSP~MRN12345^^^HOSP"), FIRST_THREE);
     expect(findings).toHaveLength(2);
-    expect(findings.map((f) => f.locus.repetition)).toEqual([0, 1]);
+    expect(findings.map((f) => f.locus.repetition)).toEqual([1, 2]);
     for (const f of findings) expect(f.locus.component).toBe(4);
   });
 
@@ -592,7 +592,7 @@ describe("no finding this change introduces ever carries the offending value (AC
       for (let n = 3; n <= SECRET.length; n++) expect(f.message).not.toContain(SECRET.slice(0, n));
     }
     // What it DOES carry: the structural locus and a count of declared components.
-    expect(findings[0]?.message).toContain("PID-3 rep 0 component 4");
+    expect(findings[0]?.message).toContain("PID-3 rep 1 component 4");
     expect(findings[0]?.message).toContain("3 component(s)");
   });
 

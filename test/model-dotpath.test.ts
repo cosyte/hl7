@@ -32,10 +32,10 @@ describe("model/dot-path: parsePath", () => {
   });
 
   it("parses a path with field repetition index", () => {
-    const dp = parsePath("PID.3[1].1");
+    const dp = parsePath("PID.3[2].1");
     expect(dp.segmentType).toBe("PID");
     expect(dp.fieldIndex).toBe(3);
-    expect(dp.repetitionIndex).toBe(1);
+    expect(dp.repetitionIndex).toBe(2);
     expect(dp.componentIndex).toBe(1);
   });
 
@@ -93,14 +93,14 @@ describe("model/dot-path: resolvePath: acceptance paths", () => {
     expect(resolvePath("OBX[0].5", msg.rawSegments, msg.encodingCharacters)).toBe("120");
   });
 
-  it("resolves PID.3[0].1 to component 1 of the first repetition", () => {
+  it("resolves PID.3[1].1 to component 1 of the first repetition", () => {
     const msg = parseHL7(FIXTURE);
-    expect(resolvePath("PID.3[0].1", msg.rawSegments, msg.encodingCharacters)).toBe("100");
+    expect(resolvePath("PID.3[1].1", msg.rawSegments, msg.encodingCharacters)).toBe("100");
   });
 
-  it("resolves PID.3[1].1 to component 1 of the second repetition", () => {
+  it("resolves PID.3[2].1 to component 1 of the second repetition", () => {
     const msg = parseHL7(FIXTURE);
-    expect(resolvePath("PID.3[1].1", msg.rawSegments, msg.encodingCharacters)).toBe("200");
+    expect(resolvePath("PID.3[2].1", msg.rawSegments, msg.encodingCharacters)).toBe("200");
   });
 
   it("resolves PID.3 (omitted [N]) to the FIRST repetition's first subcomponent", () => {
@@ -150,7 +150,7 @@ describe("model/dot-path: resolvePath: acceptance paths", () => {
 
   it("returns undefined for an out-of-range repetition", () => {
     const msg = parseHL7(FIXTURE);
-    expect(resolvePath("PID.3[5].1", msg.rawSegments, msg.encodingCharacters)).toBeUndefined();
+    expect(resolvePath("PID.3[6].1", msg.rawSegments, msg.encodingCharacters)).toBeUndefined();
   });
 
   it("auto-unescapes at the leaf", () => {
@@ -170,9 +170,9 @@ describe("model/dot-path: resolvePath: acceptance paths", () => {
     expect(resolvePath("PID.5.2", msg.rawSegments, msg.encodingCharacters)).toBe("Jane");
   });
 
-  it("resolves PID.3[1].4 to the 4th component of PID-3 rep[1] (MRN)", () => {
+  it("resolves PID.3[2].4 to the 4th component of PID-3 rep[1] (MRN)", () => {
     const msg = parseHL7(FIXTURE);
-    expect(resolvePath("PID.3[1].4", msg.rawSegments, msg.encodingCharacters)).toBe("MRN");
+    expect(resolvePath("PID.3[2].4", msg.rawSegments, msg.encodingCharacters)).toBe("MRN");
   });
 
   it("resolves PID.8 (gender field)", () => {
@@ -187,5 +187,23 @@ describe("model/dot-path: parsePath shape-only (not referentially stable)", () =
     const b = parsePath("PID.5");
     expect(a).toEqual(b);
     // shape equal, identity not required
+  });
+});
+
+describe("model/dot-path: a repetition is numbered from 1", () => {
+  it("refuses [0] on a field repetition, which once named the first", () => {
+    expect(() => parsePath("PID.3[0]")).toThrow(/repetitions are numbered from 1/u);
+    expect(() => parsePath("PID.3[0].1")).toThrow(Hl7UsageError);
+  });
+
+  it("keeps a segment occurrence counted from 0", () => {
+    expect(parsePath("OBX[0].5").segmentIndex).toBe(0);
+  });
+
+  it("numbers a repetition as a warning's position does", () => {
+    const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5\rPID|1||ONE~TWO");
+    expect(msg.get("PID.3[1]")).toBe("ONE");
+    expect(msg.get("PID.3[2]")).toBe("TWO");
+    expect(msg.get("PID.3")).toBe("ONE");
   });
 });

@@ -1171,14 +1171,14 @@ describe("a bare value-set rule is untouched by coding-system bindings existing"
     ]);
     expect(findings.map((f) => f.severity)).toEqual(["error", "error"]);
     expect(findings[0]?.message).toBe(
-      "PID-8 rep 0 component 1 value length 4 exceeds the declared maximum of 1.",
+      "PID-8 rep 1 component 1 value length 4 exceeds the declared maximum of 1.",
     );
     expect(findings[1]?.message).toBe(
-      "PID-8 rep 0 component 1 value is not in the profile value set (3 permitted code(s)).",
+      "PID-8 rep 1 component 1 value is not in the profile value set (3 permitted code(s)).",
     );
     expect(findings.map((f) => f.locus)).toEqual([
-      { segment: "PID", field: 8, component: 1, repetition: 0, occurrence: 0 },
-      { segment: "PID", field: 8, component: 1, repetition: 0, occurrence: 0 },
+      { segment: "PID", field: 8, component: 1, repetition: 1, occurrence: 0 },
+      { segment: "PID", field: 8, component: 1, repetition: 1, occurrence: 0 },
     ]);
   });
 

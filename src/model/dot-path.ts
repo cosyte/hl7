@@ -1,15 +1,16 @@
 /**
  * Dot-path tokenizer and resolver for the `@cosyte/hl7` structural
- * model. Parses strings like `PID.5.1`, `OBX[2].5`, `PID.3[0].1` into a
+ * model. Parses strings like `PID.5.1`, `OBX[2].5`, `PID.3[1].1` into a
  * discriminated-token descriptor, then resolves that descriptor against a
  * `readonly RawSegment[]` tree to produce the decoded leaf string (or
  * `undefined` on missing path). Zero runtime deps: a hand-rolled linear scan
  * (analog: `src/parser/dates.ts::matchTokenFormat`).
  *
- * Indexing conventions:
- * - `[N]` is ALWAYS 0-indexed: applies to segment repeats AND field repeats.
- * - Dot-numbers are ALWAYS 1-indexed: matches HL7 spec and the 1-indexed
- *   `RawSegment.fields`. `PID.5` → `fields[5]`.
+ * Indexing conventions, the same as `Hl7Position` and every other position type:
+ * - A number the standard assigns is 1-based: field, repetition, component and
+ *   subcomponent. `PID.5` → `fields[5]`; `PID.3[1]` is the first repetition of
+ *   PID-3, and `PID.3[0]` is refused.
+ * - A count we invent is 0-based: `OBX[0]` is the first OBX segment.
  * - MSH.1 / MSH.2 are the separator char and encoding-chars string, both
  *   stored at `fields[0]` / `fields[1]` by tokenize.ts.
  * - Missing subcomponent on a single-sub component returns the component
@@ -25,17 +26,16 @@ import type { EncodingCharacters, RawSegment } from "../parser/types.js";
 
 /**
  * Parsed representation of a dot-path string. Produced by `parsePath`,
- * consumed by `resolvePath`. All numeric indices are normalized to the
- * internal convention (segmentIndex = 0-based occurrence, fieldIndex =
- * 1-based HL7 field number, repetitionIndex = 0-based rep, componentIndex
- * and subcomponentIndex = 1-based HL7 positions).
+ * consumed by `resolvePath`. `segmentIndex` is a 0-based occurrence count;
+ * every number the standard assigns (field, repetition, component,
+ * subcomponent) is 1-based, as in `Hl7Position`.
  *
  * @example
  * ```ts
  * import { parsePath } from "@cosyte/hl7";
- * parsePath("OBX[2].5.1");
+ * parsePath("OBX[2].5[1].1");
  * // { segmentType: "OBX", segmentIndex: 2, fieldIndex: 5,
- * //   repetitionIndex: 0, componentIndex: 1 }
+ * //   repetitionIndex: 1, componentIndex: 1 }
  * ```
  */
 export interface DotPath {
@@ -45,7 +45,7 @@ export interface DotPath {
   readonly segmentIndex: number;
   /** 1-based HL7 field number; maps to `RawSegment.fields[fieldIndex]`. */
   readonly fieldIndex: number;
-  /** 0-based repetition index; defaults to 0 when `[N]` is omitted. */
+  /** 1-based repetition number, as `Hl7Position.repetitionIndex`; the first when `[N]` is omitted. */
   readonly repetitionIndex?: number;
   /** 1-based HL7 component position (within a repetition). */
   readonly componentIndex?: number;
@@ -77,7 +77,7 @@ const SEGMENT_NAME_RE = /^[A-Z][A-Z0-9]{2}$/u;
  * import { parsePath } from "@cosyte/hl7";
  * parsePath("PID.5.1");       // { segmentType: "PID", segmentIndex: 0, fieldIndex: 5, componentIndex: 1 }
  * parsePath("OBX[2].5");      // { segmentType: "OBX", segmentIndex: 2, fieldIndex: 5 }
- * parsePath("PID.3[1].1");    // { segmentType: "PID", segmentIndex: 0, fieldIndex: 3, repetitionIndex: 1, componentIndex: 1 }
+ * parsePath("PID.3[2].1");    // { segmentType: "PID", segmentIndex: 0, fieldIndex: 3, repetitionIndex: 2, componentIndex: 1 }
  * ```
  */
 export function parsePath(path: string): DotPath {
@@ -150,6 +150,14 @@ export function parsePath(path: string): DotPath {
   }
   if (i < path.length && path.charAt(i) === "[") {
     const { value, next } = readBracket(path, i);
+    // A repetition is numbered from 1, as HL7 numbers it and as a warning's position does. `[0]`
+    // was the first repetition before the numbering changed, so it is refused rather than read.
+    if (value === 0) {
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+        `Invalid HL7 dot-path: "${path}" (repetitions are numbered from 1).`,
+      );
+    }
     out.repetitionIndex = value;
     i = next;
   }
@@ -249,7 +257,7 @@ export function resolvePath(
 
   // A hole or a `null` that a field built by hand carries reads as empty: an
   // empty repetition or component (nothing in it), an empty subcomponent.
-  const repIndex = parsed.repetitionIndex ?? 0;
+  const repIndex = (parsed.repetitionIndex ?? 1) - 1;
   const rep = field.repetitions[repIndex] ?? undefined;
   if (rep === undefined) return undefined;
 

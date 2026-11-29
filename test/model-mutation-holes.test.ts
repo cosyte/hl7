@@ -62,9 +62,9 @@ describe("a message built by hand with a hole inside a segment", () => {
       MSH_RAW,
       { name: "PID", fields: [field(""), field("1"), field(""), reps] },
     ]);
-    msg.setField("PID.3[0].1", "A");
-    expect(msg.get("PID.3[0]")).toBe("A");
-    expect(msg.get("PID.3[1]")).toBe("B");
+    msg.setField("PID.3[1].1", "A");
+    expect(msg.get("PID.3[1]")).toBe("A");
+    expect(msg.get("PID.3[2]")).toBe("B");
   });
 
   it("setField treats a hole in the components as an empty component", () => {
@@ -99,9 +99,9 @@ describe("a message built by hand with a hole inside a segment", () => {
       MSH_RAW,
       { name: "PID", fields: [field(""), field("1"), field(""), field(""), field(""), reps] },
     ]);
-    msg.setComposite("PID.5[0]", "XPN", { familyName: "Doe" });
-    expect(msg.get("PID.5[0].1")).toBe("Doe");
-    expect(msg.get("PID.5[1].1")).toBe("Second");
+    msg.setComposite("PID.5[1]", "XPN", { familyName: "Doe" });
+    expect(msg.get("PID.5[1].1")).toBe("Doe");
+    expect(msg.get("PID.5[2].1")).toBe("Second");
   });
 
   it("a hole elsewhere in the segment still serializes as an empty position", () => {

@@ -88,7 +88,7 @@ describe("coding-system binding: the mismatch is its own finding", () => {
     );
     expect(findings).toHaveLength(1);
     expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH);
-    expect(findings[0]?.locus.repetition).toBe(0);
+    expect(findings[0]?.locus.repetition).toBe(1);
   });
 
   it("it fires per segment occurrence, naming the occurrence", () => {
@@ -261,7 +261,7 @@ describe("coding-system binding: an absent or blank claim is a finding, never a 
     // about. Only the valued one is judged.
     const { findings } = validateAgainstProfile(parseHL7(oru("~WBC^White^SCT")), LOINC_BOUND);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.locus.repetition).toBe(1);
+    expect(findings[0]?.locus.repetition).toBe(2);
   });
 });
 
@@ -275,7 +275,7 @@ describe("coding-system binding: the finding names the expectation and the locus
       segment: "OBX",
       field: 3,
       component: 3,
-      repetition: 0,
+      repetition: 1,
       occurrence: 1,
     });
     expect(f?.message).toContain("LN");

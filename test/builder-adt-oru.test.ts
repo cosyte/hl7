@@ -382,7 +382,7 @@ describe("every typed input field is emitted (full population)", () => {
     expect(round.structure.missingGroups).toEqual([]);
     expect(round.get("PID.6.1")).toBe("Roe");
     expect(round.get("OBR.2")).toBe("PL1");
-    expect(round.get("OBR.16[1].2")).toBe("Roe");
+    expect(round.get("OBR.16[2].2")).toBe("Roe");
     expect(round.get("OBX.14")).toBe("202607210800");
   });
 });

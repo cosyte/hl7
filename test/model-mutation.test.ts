@@ -48,8 +48,8 @@ describe("model/message: setField", () => {
 
   it("creates missing repetitions within an existing field", () => {
     const msg = parseHL7(FIXTURE);
-    msg.setField("PID.4[2].1", "ALT3");
-    expect(msg.get("PID.4[2].1")).toBe("ALT3");
+    msg.setField("PID.4[3].1", "ALT3");
+    expect(msg.get("PID.4[3].1")).toBe("ALT3");
   });
 
   it("throws Hl7UsageError on missing segment (no auto-create)", () => {

@@ -412,7 +412,7 @@ function checkFields(
         checkComponents(
           componentRules,
           rep,
-          { segment: seg.type, field: rule.field, repetition: r, occurrence },
+          { segment: seg.type, field: rule.field, repetition: r + 1, occurrence },
           severity,
           out,
         );
@@ -433,7 +433,7 @@ function checkFields(
         segment: seg.type,
         field: rule.field,
         component,
-        repetition: r,
+        repetition: r + 1,
         occurrence,
       };
       if (rule.length !== undefined && value.length > rule.length) {

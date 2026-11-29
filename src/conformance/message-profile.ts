@@ -35,9 +35,9 @@ export interface MessageProfileEntry<P = ConformanceProfile> {
   readonly profile: P;
 }
 
-/** One MSH-21 repetition that names something: its 0-indexed position and its `EI`. */
+/** One MSH-21 repetition that names something: its 1-indexed position and its `EI`. */
 export interface MessageProfileClaim {
-  /** 0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does. */
+  /** 1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does. */
   readonly repetition: number;
   /** The repetition read as an `EI`, decoded, with absent components omitted. */
   readonly identifier: EI;
@@ -180,7 +180,9 @@ export function findMessageProfiles<P = ConformanceProfile>(
 
   // A message built by hand can have no MSH; it names no profile.
   const repetitions = msg.segments("MSH")[0]?.field(21).repetitions ?? [];
-  for (const [repetition, rep] of repetitions.entries()) {
+  for (const [index, rep] of repetitions.entries()) {
+    // HL7 numbers a repetition from 1, as every position type here does.
+    const repetition = index + 1;
     const identifier = Object.freeze(parseEi(rep, msg.encodingCharacters));
     if (malformed(rep)) {
       declared = true;

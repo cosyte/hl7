@@ -299,7 +299,7 @@ describe("a message built by hand", () => {
       segments: [{ segment: "PID", fields: [{ field: 8, valueSet: ["M", "F"] }] }],
     });
     expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET]);
-    expect(findings[0]?.locus.repetition).toBe(1);
+    expect(findings[0]?.locus.repetition).toBe(2);
   });
 
   it("skips a hole among the occurrences a subclass hands back", () => {

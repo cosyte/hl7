@@ -124,7 +124,7 @@ const msg = parseHL7(
 const { findings } = validateAgainstProfile(msg, profile);
 
 findings.map((f) => f.code); // => ["HL7_PROFILE_VALUE_NOT_IN_SET", "HL7_PROFILE_NOT_PERMITTED"]
-findings[0]?.message; // => "PID-8 rep 0 component 1 value is not in the profile value set (3 permitted code(s))."
+findings[0]?.message; // => "PID-8 rep 1 component 1 value is not in the profile value set (3 permitted code(s))."
 ```
 
 The engine never throws (a malformed profile gives `HL7_PROFILE_MALFORMED` findings), a valid message

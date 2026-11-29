@@ -87,7 +87,7 @@ describe("reads past what a field carries", () => {
 
   it("Field.value is empty for a repetition or component a mutation left empty", () => {
     const msg = message("PID|1");
-    msg.setField("PID.5[1].1", "Second");
+    msg.setField("PID.5[2].1", "Second");
     msg.setField("PID.6.2", "Given");
     const pid = msg.segments("PID")[0];
     expect(pid?.field(5).repetitions).toHaveLength(2);

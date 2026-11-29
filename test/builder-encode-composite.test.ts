@@ -295,10 +295,10 @@ describe("setComposite (path-based typed setter)", () => {
   it("sets a specific repetition via [n]", () => {
     const msg = buildMessage({ type: "ADT^A01" }).addSegment("PID", [""]);
     msg.setComposite("PID.3", "CX", { idNumber: "MRN001", identifierTypeCode: "MR" });
-    msg.setComposite("PID.3[1]", "CX", { idNumber: "9990", identifierTypeCode: "SS" });
+    msg.setComposite("PID.3[2]", "CX", { idNumber: "9990", identifierTypeCode: "SS" });
     const round = parseHL7(msg.toString());
-    expect(round.get("PID.3[0].1")).toBe("MRN001");
-    expect(round.get("PID.3[1].1")).toBe("9990");
+    expect(round.get("PID.3[1].1")).toBe("MRN001");
+    expect(round.get("PID.3[2].1")).toBe("9990");
   });
 
   it("rejects a component-level path", () => {

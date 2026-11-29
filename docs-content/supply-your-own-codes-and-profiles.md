@@ -144,7 +144,7 @@ trimming.
 | `several`    | the matches reach two or more profiles, from two repetitions or two of your entries |
 
 `profiles` holds each distinct profile matched, in MSH-21 order and then your list's order.
-`matches` pairs each repetition (0-indexed, counting empty ones) with each entry it matched.
+`matches` pairs each repetition (1-indexed, as HL7 numbers it, counting empty ones) with each entry it matched.
 `unmatched` lists every repetition that named something and matched nothing, even when another
 repetition matched, so you can refuse a message that claims a profile you do not know. Each one
 carries a `reason`: `unlisted` when it is a well-formed EI that is not in your list, `malformed`
@@ -181,11 +181,11 @@ const both = findMessageProfiles(
   ours,
 );
 both.outcome; // => "several"
-both.matches.map((m) => [m.repetition, m.entry.profile.name]); // => [[0, "example-intake"], [1, "example-local"]]
+both.matches.map((m) => [m.repetition, m.entry.profile.name]); // => [[1, "example-intake"], [2, "example-local"]]
 
 const unknown = findMessageProfiles(parseHL7(header + "EXPROF-9^OTHERORG"), ours);
 unknown.outcome; // => "none"
-unknown.unmatched; // => [{ repetition: 0, identifier: { entityIdentifier: "EXPROF-9", namespaceId: "OTHERORG" }, reason: "unlisted" }]
+unknown.unmatched; // => [{ repetition: 1, identifier: { entityIdentifier: "EXPROF-9", namespaceId: "OTHERORG" }, reason: "unlisted" }]
 
 const broken = findMessageProfiles(parseHL7(header + "EXPROF-1&X^EXAMPLEORG"), ours);
 broken.outcome; // => "none"

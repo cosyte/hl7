@@ -1017,7 +1017,10 @@ export interface FindingLocus {
    * value-set, a component rule's own usage, or undeclared content.
    */
   readonly component?: number;
-  /** 0-indexed field repetition, when the finding is repetition-scoped. */
+  /**
+   * 1-indexed field repetition, when the finding is repetition-scoped: the number HL7 gives it, as
+   * in `Hl7Position.repetitionIndex` and a dot-path's `[N]`.
+   */
   readonly repetition?: number;
   /** 0-indexed segment occurrence, when the segment type repeats. */
   readonly occurrence?: number;

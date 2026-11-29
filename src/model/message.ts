@@ -421,7 +421,7 @@ export class Hl7Message {
   }
 
   /**
-   * Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+   * Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
    * decoded leaf string (unescaped once at parse: never re-unescaped on
    * read). Returns `undefined` when the path doesn't
    * resolve: never throws on missing path. Throws `Hl7UsageError`
@@ -1116,7 +1116,7 @@ export class Hl7Message {
    * ```ts
    * msg.setField("PID.8", "F");           // patient sex → F
    * msg.setField("PID.5.1", "Jones");     // family name
-   * msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+   * msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
    * ```
    */
   public setField(path: string, value: string): this {
@@ -1174,7 +1174,7 @@ export class Hl7Message {
     const field = mutFields[rawFieldIndex] ?? { repetitions: [], isNull: false };
 
     const mutReps = toMutableArray(field.repetitions);
-    const repIdx = parsed.repetitionIndex ?? 0;
+    const repIdx = (parsed.repetitionIndex ?? 1) - 1;
     while (mutReps.length <= repIdx) {
       mutReps.push({ components: [] });
     }
@@ -1226,7 +1226,7 @@ export class Hl7Message {
    * path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
    * whole field, not a single component. Like {@link setField}, the target
    * segment must already exist (`addSegment` first); the repetition defaults to
-   * index 0 and other repetitions of the field are preserved.
+   * the first (`[1]`) and other repetitions of the field are preserved.
    *
    * Never fabricates: an omitted optional composite field encodes to an
    * empty/absent component, never a defaulted value; an all-empty composite
@@ -1308,7 +1308,7 @@ export class Hl7Message {
     const field = mutFields[rawFieldIndex] ?? { repetitions: [], isNull: false };
 
     const mutReps = toMutableArray(field.repetitions);
-    const repIdx = parsed.repetitionIndex ?? 0;
+    const repIdx = (parsed.repetitionIndex ?? 1) - 1;
     while (mutReps.length <= repIdx) {
       mutReps.push({ components: [] });
     }
