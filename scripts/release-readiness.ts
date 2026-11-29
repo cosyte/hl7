@@ -267,7 +267,7 @@ function readPending(root: string, packageName: string): PendingChangeset[] {
 /* The committed public-export inventory                                                          */
 /* -------------------------------------------------------------------------------------------- */
 
-/** Where `scripts/api-surface.ts` writes the surface, and where this check reads it back. */
+/** Where `pnpm api-surface --write` writes the surface, and where this check reads it back. */
 const INVENTORY_RELATIVE = "release/public-api.json";
 
 /**
@@ -277,7 +277,7 @@ const INVENTORY_RELATIVE = "release/public-api.json";
  * EVERY WAY OF NOT GETTING THAT NUMBER IS A REFUSAL, exit 2. Absent, unparseable, or carrying no
  * usable `exportCount` are all "the surface I was asked to certify was never read", and reporting a
  * clean queue after one of them would certify a surface by omission. A count of zero is refused on
- * the same terms `scripts/api-surface.ts` refuses an empty baseline: a zero-export inventory can
+ * the same terms `pnpm api-surface` refuses an empty baseline: a zero-export inventory can
  * only ever agree with a build that produced nothing.
  *
  * The head is also checked against the body. `exports.length` is what `--write` puts in
@@ -292,7 +292,7 @@ function readInventoryExportCount(root: string): number {
   } catch (error) {
     throw new RefusalError(
       `could not read the public-export inventory at ${path}: ${error instanceof Error ? error.message : String(error)}. ` +
-        "Generate it with `tsx scripts/api-surface.ts --write`.",
+        "Generate it with `pnpm api-surface --write`.",
     );
   }
 
@@ -320,7 +320,7 @@ function readInventoryExportCount(root: string): number {
   if (Array.isArray(exports) && exports.length !== exportCount) {
     throw new RefusalError(
       `the public-export inventory at ${path} states \`exportCount\` ${String(exportCount)} and ` +
-        `lists ${String(exports.length)} exports. Regenerate it with \`tsx scripts/api-surface.ts --write\`.`,
+        `lists ${String(exports.length)} exports. Regenerate it with \`pnpm api-surface --write\`.`,
     );
   }
 

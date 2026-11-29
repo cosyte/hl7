@@ -3,7 +3,7 @@
  * which of them are also named exports of the package. The generated API reference prints those
  * summaries, so a member they call a named export has to be one. These cases read the summary
  * text and check every name it gives against the committed export inventory
- * (`release/public-api.json`, which `tsx scripts/api-surface.ts` compares with the built
+ * (`release/public-api.json`, which `pnpm api-surface` compares with the built
  * `dist/index.d.ts`).
  */
 

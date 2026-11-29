@@ -171,7 +171,9 @@ function expectPositionNotValue(stderr: string, locator: string, values: readonl
 }
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "hl7-phi-scan-"));
+  // Resolved, because the scanner refuses a path that is or passes through a symbolic link, and
+  // on some hosts the tmpdir is one (macOS reports `/var/folders/...`, a link into `/private`).
+  dir = realpathSync(mkdtempSync(join(tmpdir(), "hl7-phi-scan-")));
 });
 
 afterAll(() => {
