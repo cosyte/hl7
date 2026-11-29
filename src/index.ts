@@ -20,10 +20,13 @@ export { Hl7Message } from "./model/message.js";
 export {
   HL7_FATAL_CODES,
   FATAL_CODES,
+  HL7_PROFILE_DEFINITION_ERROR_CODES,
+  HL7_USAGE_ERROR_CODES,
   Hl7ParseError,
+  Hl7UsageError,
   ProfileDefinitionError,
 } from "./parser/errors.js";
-export type { FatalCode } from "./parser/errors.js";
+export type { FatalCode, Hl7UsageErrorCode, ProfileDefinitionErrorCode } from "./parser/errors.js";
 export {
   HL7_WARNING_CODES,
   WARNING_CODES,
@@ -280,12 +283,13 @@ export type { Hl7EncodeErrorCode, ToBytesOptions } from "./serialize/to-bytes.js
 // This is DESCRIPTION, not validation: nothing here evaluates a schema against
 // a value, inspects a message, or produces a finding.
 export {
+  HL7_SCHEMA_ERROR_CODES,
   SCHEMA_EMIT_TARGETS,
   SchemaTargetError,
   emitMessageSchema,
   isSchemaEmitTarget,
 } from "./serialize/schema/emit.js";
-export type { SchemaEmitTarget } from "./serialize/schema/emit.js";
+export type { SchemaEmitTarget, SchemaErrorCode } from "./serialize/schema/emit.js";
 export { JSON_SCHEMA_DIALECT, messageJsonSchema } from "./serialize/schema/json-schema.js";
 export type { JsonSchemaDocument, JsonSchemaNode } from "./serialize/schema/json-schema.js";
 export { messageZodSource } from "./serialize/schema/zod.js";

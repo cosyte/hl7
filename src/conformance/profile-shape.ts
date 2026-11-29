@@ -45,7 +45,7 @@
  */
 
 import { KNOWN_CODING_SYSTEMS, codingSystem } from "../model/coding-system.js";
-import { ProfileDefinitionError } from "../parser/errors.js";
+import { HL7_PROFILE_DEFINITION_ERROR_CODES, ProfileDefinitionError } from "../parser/errors.js";
 
 import { DEFAULT_PROFILE_LEVEL, claimsImplementable, usageIsImplementable } from "./level.js";
 import { collectPredicateDefects } from "./predicate.js";
@@ -750,6 +750,7 @@ export function defineConformanceProfile(profile: unknown): ConformanceProfile {
     const name =
       isObject(profile) && typeof profile["name"] === "string" ? profile["name"] : undefined;
     throw new ProfileDefinitionError(
+      HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_CONFORMANCE_PROFILE_INVALID,
       `Conformance profile has ${String(defects.length)} defect(s): ` +
         defects.map((d) => d.detail).join("; "),
       name,

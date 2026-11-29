@@ -19,12 +19,13 @@
  *
  * **Never fabricate.** Only values the caller supplies are emitted.
  * `patient` and at least one `charges` entry are **required**: a financial
- * transaction message with no subject or no transaction is a typed `TypeError`.
+ * transaction message with no subject or no transaction is a `Hl7UsageError`.
  *
  * Spec traceability: HL7 v2 Ch. 6 (financial management: FT1), Ch. 2 datatypes.
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -202,7 +203,7 @@ function ft1Segment(charge: DftCharge): RawSegment {
  * @param event - the DFT trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed PID/FT1 content. `patient` and a
  *   non-empty `charges` list are required.
- * @throws {TypeError} When `event` is empty, when `init` is not an object, when
+ * @throws {Hl7UsageError} When `event` is empty, when `init` is not an object, when
  *   `patient` is absent, or when `charges` is absent or empty.
  *
  * @example
@@ -234,7 +235,8 @@ export function buildDft(event: string, init: BuildDftInit): Hl7Message {
   assertTriggerEvent("buildDft", "P03", event);
   assertTypedInit("buildDft", init);
   if (init.patient === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildDft: DFT^${event} requires \`patient\` (PID). A financial transaction message is ` +
         "never emitted with a fabricated subject.",
     );
@@ -243,7 +245,8 @@ export function buildDft(event: string, init: BuildDftInit): Hl7Message {
     (init.charges as readonly DftCharge[] | undefined) === undefined ||
     init.charges.length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildDft: DFT^${event} requires at least one \`charges\` entry (FT1). A financial ` +
         "transaction message with no transaction is a typed error, never a fabricated charge.",
     );

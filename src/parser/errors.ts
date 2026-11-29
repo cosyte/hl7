@@ -153,6 +153,52 @@ export class Hl7ParseError extends Error {
 }
 
 /**
+ * Every code a {@link ProfileDefinitionError} carries: which part of a parse profile or a
+ * conformance profile was refused when it was defined.
+ *
+ * @example
+ * ```ts
+ * import { HL7_PROFILE_DEFINITION_ERROR_CODES, ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+ * try {
+ *   defineProfile({ name: "" });
+ * } catch (err) {
+ *   if (
+ *     err instanceof ProfileDefinitionError &&
+ *     err.code === HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME
+ *   ) {
+ *     // name the profile
+ *   }
+ * }
+ * ```
+ */
+export const HL7_PROFILE_DEFINITION_ERROR_CODES = {
+  /** The options are not an object, or carry a key a profile does not have. */
+  HL7_PROFILE_INVALID_OPTIONS: "HL7_PROFILE_INVALID_OPTIONS",
+  /** The profile has no name, or a name that is not a non-empty string. */
+  HL7_PROFILE_INVALID_NAME: "HL7_PROFILE_INVALID_NAME",
+  /** A custom segment is not a Z-segment, or a segment override names one that is not standard. */
+  HL7_PROFILE_INVALID_SEGMENT: "HL7_PROFILE_INVALID_SEGMENT",
+  /** A segment's field map is malformed, or maps one name to two positions. */
+  HL7_PROFILE_INVALID_FIELDS: "HL7_PROFILE_INVALID_FIELDS",
+  /** A date format uses a token the grammar does not have, or is malformed. */
+  HL7_PROFILE_INVALID_DATE_FORMAT: "HL7_PROFILE_INVALID_DATE_FORMAT",
+  /** A conformance profile has one or more defects; the message lists them. */
+  HL7_CONFORMANCE_PROFILE_INVALID: "HL7_CONFORMANCE_PROFILE_INVALID",
+} as const;
+
+/**
+ * One code of {@link HL7_PROFILE_DEFINITION_ERROR_CODES}.
+ *
+ * @example
+ * ```ts
+ * import type { ProfileDefinitionErrorCode } from "@cosyte/hl7";
+ * const code: ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
+ * ```
+ */
+export type ProfileDefinitionErrorCode =
+  (typeof HL7_PROFILE_DEFINITION_ERROR_CODES)[keyof typeof HL7_PROFILE_DEFINITION_ERROR_CODES];
+
+/**
  * Thrown by `defineProfile()` and profile-validation code when a
  * profile definition is structurally invalid: e.g. references an undefined
  * parent, declares a malformed custom segment, or includes an unsupported
@@ -161,14 +207,18 @@ export class Hl7ParseError extends Error {
  *
  * @example
  * ```ts
- * import { ProfileDefinitionError } from "@cosyte/hl7";
- * throw new ProfileDefinitionError(
- *   "Unknown parent profile: epic-v7",
- *   "my-epic-extension",
- * );
+ * import { ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+ * try {
+ *   defineProfile({ name: "" });
+ * } catch (err) {
+ *   if (err instanceof ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
+ * }
  * ```
  */
 export class ProfileDefinitionError extends Error {
+  /** Which part of the definition was refused. */
+  public readonly code: ProfileDefinitionErrorCode;
+  /** The name the profile gave itself, when it gave a usable one. */
   public readonly profileName: string | undefined;
 
   /**
@@ -178,9 +228,93 @@ export class ProfileDefinitionError extends Error {
    *
    * @internal
    */
-  public constructor(message: string, profileName?: string) {
+  public constructor(code: ProfileDefinitionErrorCode, message: string, profileName?: string) {
     super(message);
     this.name = "ProfileDefinitionError";
+    this.code = code;
     this.profileName = profileName;
+  }
+}
+
+/**
+ * Every code an {@link Hl7UsageError} carries: a call the library refuses because of how it was
+ * made, never because of what a message holds.
+ *
+ * @example
+ * ```ts
+ * import { HL7_USAGE_ERROR_CODES, Hl7UsageError, parseHL7 } from "@cosyte/hl7";
+ * try {
+ *   parseHL7("MSH|^~\\&|A|B\r").get("pid.5");
+ * } catch (err) {
+ *   if (err instanceof Hl7UsageError && err.code === HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH) {
+ *     // the dot-path is malformed
+ *   }
+ * }
+ * ```
+ */
+export const HL7_USAGE_ERROR_CODES = {
+  /** A dot-path is malformed, or names a component where a whole field is needed. */
+  HL7_INVALID_PATH: "HL7_INVALID_PATH",
+  /** An edit names a segment occurrence the message does not hold. */
+  HL7_SEGMENT_NOT_FOUND: "HL7_SEGMENT_NOT_FOUND",
+  /** A segment name does not have the three-character shape HL7 gives one. */
+  HL7_INVALID_SEGMENT_NAME: "HL7_INVALID_SEGMENT_NAME",
+  /** An edit would remove the MSH segment, which every message keeps. */
+  HL7_MSH_NOT_REMOVABLE: "HL7_MSH_NOT_REMOVABLE",
+  /**
+   * A builder's input is malformed or lacks a part the message requires: no patient, no
+   * observation, an empty message type, an unknown acknowledgment code, and the like.
+   */
+  HL7_INVALID_BUILD_INPUT: "HL7_INVALID_BUILD_INPUT",
+  /** An option has the wrong type, such as a `dateFormats` that is not an array. */
+  HL7_INVALID_OPTIONS: "HL7_INVALID_OPTIONS",
+  /** A streaming reader was handed something that is not a source of chunks, or a bad chunk. */
+  HL7_INVALID_SOURCE: "HL7_INVALID_SOURCE",
+  /** A message with no segment at all was asked to serialize. */
+  HL7_NO_SEGMENTS: "HL7_NO_SEGMENTS",
+  /** An internal step was called in a way the library itself never calls it. */
+  HL7_INTERNAL_INVARIANT: "HL7_INTERNAL_INVARIANT",
+} as const;
+
+/**
+ * One code of {@link HL7_USAGE_ERROR_CODES}.
+ *
+ * @example
+ * ```ts
+ * import type { Hl7UsageErrorCode } from "@cosyte/hl7";
+ * const code: Hl7UsageErrorCode = "HL7_INVALID_PATH";
+ * ```
+ */
+export type Hl7UsageErrorCode = (typeof HL7_USAGE_ERROR_CODES)[keyof typeof HL7_USAGE_ERROR_CODES];
+
+/**
+ * Thrown when a call is made in a way the library refuses: a malformed dot-path, an edit to a
+ * segment the message does not hold, a builder input that lacks a part the message needs, or a
+ * streaming source that is not one. It replaces the native `TypeError` these calls threw, so a
+ * caller narrows with `instanceof` and then on `code`, as for every other error here.
+ *
+ * @example
+ * ```ts
+ * import { Hl7UsageError, buildOru } from "@cosyte/hl7";
+ * try {
+ *   buildOru({ sendingApplication: "LAB", observations: [] });
+ * } catch (err) {
+ *   if (err instanceof Hl7UsageError) console.log(err.code); // "HL7_INVALID_BUILD_INPUT"
+ * }
+ * ```
+ */
+export class Hl7UsageError extends Error {
+  /** Why the call was refused. */
+  public readonly code: Hl7UsageErrorCode;
+
+  /**
+   * Construct a new `Hl7UsageError`.
+   *
+   * @internal
+   */
+  public constructor(code: Hl7UsageErrorCode, message: string) {
+    super(message);
+    this.name = "Hl7UsageError";
+    this.code = code;
   }
 }

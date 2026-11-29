@@ -13,6 +13,7 @@
  * Every message here is synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import { HL7_WARNING_CODES, defineProfile, parseHL7 } from "../src/index.js";
@@ -283,9 +284,9 @@ describe("neither spelling of the query stops working", () => {
     // Unchanged by case-insensitive segment reading: a dot-path is the caller's own source
     // text, and `parsePath` has always refused a lowercase segment name.
     const msg = parseHL7(oru("PID", "OBR", "obx"));
-    expect(() => msg.get("obx.5")).toThrow(TypeError);
-    expect(() => msg.setField("obx.5", "x")).toThrow(TypeError);
-    expect(() => msg.removeSegment("obx")).toThrow(TypeError);
+    expect(() => msg.get("obx.5")).toThrow(Hl7UsageError);
+    expect(() => msg.setField("obx.5", "x")).toThrow(Hl7UsageError);
+    expect(() => msg.removeSegment("obx")).toThrow(Hl7UsageError);
   });
 
   it("but the canonical query reaches the miscased segment on the wire", () => {

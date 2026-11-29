@@ -8,6 +8,7 @@
  * `segments(type)` method.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { parsePath, resolvePath } from "./dot-path.js";
 import { Segment } from "./segment.js";
 import { matchesOverlayKey } from "./typed-overlays.js";
@@ -424,7 +425,7 @@ export class Hl7Message {
    * Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
    * decoded leaf string (unescaped once at parse: never re-unescaped on
    * read). Returns `undefined` when the path doesn't
-   * resolve: never throws on missing path. Throws `TypeError`
+   * resolve: never throws on missing path. Throws `Hl7UsageError`
    * on malformed path syntax (e.g. `"pid.5"`, empty string).
    *
    * @example
@@ -1099,7 +1100,7 @@ export class Hl7Message {
    * returns `this` for chaining. Auto-creates missing repetitions,
    * components, and subcomponents WITHIN an existing field, but does NOT
    * auto-create segments: callers must `addSegment` first (throws
-   * `TypeError` with an actionable message otherwise).
+   * `Hl7UsageError` with an actionable message otherwise).
    *
    * The value is accepted verbatim: unescaped delimiter characters are NOT
    * rejected on input. Re-escaping is the serializer's concern.
@@ -1118,7 +1119,7 @@ export class Hl7Message {
    * ```
    */
   public setField(path: string, value: string): this {
-    // parsePath throws TypeError on malformed path.
+    // parsePath throws Hl7UsageError on malformed path.
     const parsed = parsePath(path);
 
     // Find the target segment by type + 0-indexed occurrence. The WIRE name is
@@ -1148,7 +1149,8 @@ export class Hl7Message {
       }
     }
     if (seg === undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_SEGMENT_NOT_FOUND,
         `setField: segment "${parsed.segmentType}" (occurrence ${String(parsed.segmentIndex)}) not found. ` +
           `Add it first with addSegment("${parsed.segmentType}", [...]).`,
       );
@@ -1220,7 +1222,7 @@ export class Hl7Message {
    *
    * The path must resolve to a **field** (`"PID.5"`) or a specific
    * **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-   * path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+   * path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
    * whole field, not a single component. Like {@link setField}, the target
    * segment must already exist (`addSegment` first); the repetition defaults to
    * index 0 and other repetitions of the field are preserved.
@@ -1244,11 +1246,12 @@ export class Hl7Message {
     kind: K,
     value: CompositeValueByKind[K],
   ): this {
-    // parsePath throws TypeError on malformed path syntax.
+    // parsePath throws Hl7UsageError on malformed path syntax.
     const parsed = parsePath(path);
 
     if (parsed.componentIndex !== undefined || parsed.subcomponentIndex !== undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
         `setComposite: path "${path}" targets a component/subcomponent, but a typed ` +
           `composite occupies a whole field. Use a field path (e.g. "PID.5") or a ` +
           `field-repetition path (e.g. "PID.11[1]").`,
@@ -1280,7 +1283,8 @@ export class Hl7Message {
       }
     }
     if (seg === undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_SEGMENT_NOT_FOUND,
         `setComposite: segment "${parsed.segmentType}" (occurrence ${String(parsed.segmentIndex)}) not found. ` +
           `Add it first with addSegment("${parsed.segmentType}", [...]).`,
       );
@@ -1321,7 +1325,7 @@ export class Hl7Message {
 
   /**
    * Append a new segment to the end of the message. `name` must match
-   * `/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+   * `/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
    *
    * `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
    * produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -1342,7 +1346,8 @@ export class Hl7Message {
    */
   public addSegment(name: string, fields: readonly (string | RawField)[]): this {
     if (!SEGMENT_NAME_RE.test(name)) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SEGMENT_NAME,
         `addSegment: invalid segment name "${name}". ` +
           `Expected 3 chars matching [A-Z][A-Z0-9]{2} (e.g. "PID", "PV1", "OBX", "ZPI").`,
       );
@@ -1383,10 +1388,10 @@ export class Hl7Message {
    * - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
    * - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
    *
-   * `MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+   * `MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
    * HL7 message must retain its MSH segment). Unknown segment types are a
    * no-op (idempotent; no throw). Segment name must match the same shape
-   * regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+   * regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
    *
    * Invalidates caches on return; warnings untouched.
    *
@@ -1402,13 +1407,15 @@ export class Hl7Message {
     occurrenceOrOptions?: number | { readonly all?: boolean },
   ): this {
     if (!SEGMENT_NAME_RE.test(segmentType)) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SEGMENT_NAME,
         `removeSegment: invalid segment name "${segmentType}". ` +
           `Expected 3 chars matching [A-Z][A-Z0-9]{2} (e.g. "PID", "PV1", "OBX", "ZPI").`,
       );
     }
     if (segmentType === "MSH") {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_MSH_NOT_REMOVABLE,
         `removeSegment: refusing to remove MSH (every HL7 message must have exactly one MSH segment).`,
       );
     }

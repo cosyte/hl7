@@ -7,6 +7,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -34,15 +35,19 @@ import {
 } from "./_helpers/supported-pairs.js";
 
 describe("buildMessage", () => {
-  it("names a null init in its TypeError", () => {
+  it("names a null init in its Hl7UsageError", () => {
     expect(() => buildMessage(null as never)).toThrow(/Received: null\./);
+    expect(() => buildMessage(null as never)).toThrow(Hl7UsageError);
   });
 });
 
 describe("encodeComposite", () => {
-  it("throws a TypeError naming a kind outside CompositeKind", () => {
+  it("throws an Hl7UsageError naming a kind outside CompositeKind", () => {
     expect(() => encodeComposite("ZZZ" as never, undefined as never)).toThrow(
-      new TypeError('encodeComposite: unknown composite kind "ZZZ".'),
+      new Hl7UsageError(
+        "HL7_INVALID_BUILD_INPUT",
+        'encodeComposite: unknown composite kind "ZZZ".',
+      ),
     );
   });
 });

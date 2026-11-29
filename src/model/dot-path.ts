@@ -19,6 +19,7 @@
  *   second `unescape` here would double-decode it.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { canonicalSegmentName } from "../parser/known-segments.js";
 import type { EncodingCharacters, RawSegment } from "../parser/types.js";
 
@@ -68,7 +69,7 @@ const SEGMENT_NAME_RE = /^[A-Z][A-Z0-9]{2}$/u;
 /**
  * Parse an HL7 dot-path string into a `DotPath` descriptor. Accepts shapes
  * like `SEG`, `SEG[n]`, `SEG.N`, `SEG.N[r]`, `SEG.N.C`, `SEG.N.C.S`, and all
- * combinations up to `SEG[n].N[r].C.S`. Throws `TypeError` with the offending
+ * combinations up to `SEG[n].N[r].C.S`. Throws `Hl7UsageError` with the offending
  * path string on any malformed input.
  *
  * @example
@@ -81,20 +82,27 @@ const SEGMENT_NAME_RE = /^[A-Z][A-Z0-9]{2}$/u;
  */
 export function parsePath(path: string): DotPath {
   if (path.length === 0) {
-    throw new TypeError(`Invalid HL7 dot-path: "" (empty).`);
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+      `Invalid HL7 dot-path: "" (empty).`,
+    );
   }
 
   // 1. Segment name: must be 3 chars matching [A-Z][A-Z0-9]{2}.
   if (path.length < 3) {
-    throw new TypeError(`Invalid HL7 dot-path: "${path}" (segment name too short).`);
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+      `Invalid HL7 dot-path: "${path}" (segment name too short).`,
+    );
   }
   // NOT folded. The tolerance this parser owes is to the WIRE, where a vendor
   // chooses the spelling; a dot-path is the caller's own source text, where
-  // they do. `pid.5` stays a TypeError, as it always has, so every accessor
+  // they do. `pid.5` stays a refusal, as it always has, so every accessor
   // asks for a segment the same way.
   const segmentType = path.slice(0, 3);
   if (!SEGMENT_NAME_RE.test(segmentType)) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
       `Invalid HL7 dot-path: "${path}" (segment name must match [A-Z][A-Z0-9]{2}).`,
     );
   }
@@ -123,13 +131,17 @@ export function parsePath(path: string): DotPath {
 
   // 3. Expect `.` then a field number (1-indexed), plus optional `[r]`.
   if (path.charAt(i) !== ".") {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
       `Invalid HL7 dot-path: "${path}" (expected '.' after segment at position ${String(i)}).`,
     );
   }
   i += 1;
   if (i === path.length) {
-    throw new TypeError(`Invalid HL7 dot-path: "${path}" (trailing dot).`);
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+      `Invalid HL7 dot-path: "${path}" (trailing dot).`,
+    );
   }
   {
     const { value, next } = readDigits(path, i);
@@ -145,13 +157,17 @@ export function parsePath(path: string): DotPath {
   // 4. Optional `.C` component (1-indexed).
   if (i < path.length) {
     if (path.charAt(i) !== ".") {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
         `Invalid HL7 dot-path: "${path}" (unexpected '${path.charAt(i)}' at position ${String(i)}).`,
       );
     }
     i += 1;
     if (i === path.length) {
-      throw new TypeError(`Invalid HL7 dot-path: "${path}" (trailing dot).`);
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+        `Invalid HL7 dot-path: "${path}" (trailing dot).`,
+      );
     }
     const { value, next } = readDigits(path, i);
     out.componentIndex = value;
@@ -161,13 +177,17 @@ export function parsePath(path: string): DotPath {
   // 5. Optional `.S` subcomponent (1-indexed).
   if (i < path.length) {
     if (path.charAt(i) !== ".") {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
         `Invalid HL7 dot-path: "${path}" (unexpected '${path.charAt(i)}' at position ${String(i)}).`,
       );
     }
     i += 1;
     if (i === path.length) {
-      throw new TypeError(`Invalid HL7 dot-path: "${path}" (trailing dot).`);
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+        `Invalid HL7 dot-path: "${path}" (trailing dot).`,
+      );
     }
     const { value, next } = readDigits(path, i);
     out.subcomponentIndex = value;
@@ -176,7 +196,8 @@ export function parsePath(path: string): DotPath {
 
   // 6. Any trailing content → malformed (e.g. `PID.5.1.1.1`, `PID.5xyz`).
   if (i !== path.length) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
       `Invalid HL7 dot-path: "${path}" (trailing content at position ${String(i)}: too deep or malformed).`,
     );
   }
@@ -188,7 +209,7 @@ export function parsePath(path: string): DotPath {
  * Resolve a dot-path string against a raw segment tree to its decoded
  * leaf value. Returns `undefined` whenever the path does not resolve (missing
  * segment, out-of-range field/component/subcomponent/repetition), and never
- * throws on a missing value. Throws `TypeError` only when `path` itself is
+ * throws on a missing value. Throws `Hl7UsageError` only when `path` itself is
  * malformed: callers relying on "never throws" should pre-validate or wrap
  * in try/catch.
  *
@@ -293,7 +314,7 @@ function findSegment(
 /**
  * Consume a run of ASCII digits from `path` starting at `start`. Returns the
  * parsed non-negative integer and the next cursor position. Throws
- * `TypeError` when `path[start]` is not a digit (e.g. after a trailing dot
+ * `Hl7UsageError` when `path[start]` is not a digit (e.g. after a trailing dot
  * with no number, or a negative sign).
  *
  * @internal
@@ -306,7 +327,8 @@ function readDigits(path: string, start: number): { value: number; next: number 
     j += 1;
   }
   if (j === start) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
       `Invalid HL7 dot-path: "${path}" (expected digit at position ${String(start)}).`,
     );
   }
@@ -318,7 +340,7 @@ function readDigits(path: string, start: number): { value: number; next: number 
 /**
  * Consume a `[N]` bracket expression from `path` starting at `start` (which
  * must be the `[`). Returns the non-negative integer and the next cursor
- * position. Throws `TypeError` on empty brackets, non-digit content, missing
+ * position. Throws `Hl7UsageError` on empty brackets, non-digit content, missing
  * close bracket, or negative index.
  *
  * @internal
@@ -327,16 +349,21 @@ function readBracket(path: string, start: number): { value: number; next: number
   // Caller guarantees path.charAt(start) === "["
   const close = path.indexOf("]", start + 1);
   if (close === -1) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
       `Invalid HL7 dot-path: "${path}" (unclosed '[' at position ${String(start)}).`,
     );
   }
   const inner = path.slice(start + 1, close);
   if (inner.length === 0) {
-    throw new TypeError(`Invalid HL7 dot-path: "${path}" (empty brackets).`);
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
+      `Invalid HL7 dot-path: "${path}" (empty brackets).`,
+    );
   }
   if (!/^\d+$/u.test(inner)) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
       `Invalid HL7 dot-path: "${path}" (bracket content "${inner}" is not a non-negative integer).`,
     );
   }

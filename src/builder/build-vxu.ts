@@ -17,12 +17,13 @@
  * emitted only when supplied: a guessed add/delete/update or a guessed
  * administered-versus-historical claim corrupts a registry's deduplication.
  * `patient` and at least one `immunizations` entry are **required**: a
- * vaccination update with no subject or no dose is a typed `TypeError`.
+ * vaccination update with no subject or no dose is a `Hl7UsageError`.
  *
  * Spec traceability: HL7 v2 Ch. 4A (RXA/RXR), Ch. 2 datatypes.
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -229,7 +230,7 @@ function rxrSegment(r: VxuRoute): RawSegment {
  *
  * @param init - the MSH envelope + typed PID/RXA content. `patient` and a
  *   non-empty `immunizations` list are required.
- * @throws {TypeError} When `init` is not an object, when `patient` is absent, or
+ * @throws {Hl7UsageError} When `init` is not an object, when `patient` is absent, or
  *   when `immunizations` is absent or empty.
  *
  * @example
@@ -263,7 +264,8 @@ function rxrSegment(r: VxuRoute): RawSegment {
 export function buildVxu(init: BuildVxuInit): Hl7Message {
   assertTypedInit("buildVxu", init);
   if (init.patient === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildVxu: VXU^V04 requires `patient` (PID). A vaccination record update is never emitted " +
         "with a fabricated subject.",
     );
@@ -272,7 +274,8 @@ export function buildVxu(init: BuildVxuInit): Hl7Message {
     (init.immunizations as readonly VxuImmunization[] | undefined) === undefined ||
     init.immunizations.length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildVxu: VXU^V04 requires at least one `immunizations` entry (RXA). A vaccination " +
         "record update with no dose is a typed error, never a fabricated administration.",
     );

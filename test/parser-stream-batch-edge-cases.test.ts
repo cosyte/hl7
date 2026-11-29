@@ -7,6 +7,7 @@
  * Every case asserts what a consumer reads back. All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -102,7 +103,7 @@ describe("splitBatch", () => {
 
   it("rethrows an error that is not a parse error instead of reporting a failed message", () => {
     // `dateFormats` must be an array; a JavaScript caller can pass anything.
-    expect(() => splitBatch(`${MSH_A}\rPID|1`, { dateFormats: 5 as never })).toThrow(TypeError);
+    expect(() => splitBatch(`${MSH_A}\rPID|1`, { dateFormats: 5 as never })).toThrow(Hl7UsageError);
   });
 });
 
@@ -113,7 +114,7 @@ describe("parseStream", () => {
   });
 
   it("refuses a source that is null or not iterable", async () => {
-    await expect(collect(null as never)).rejects.toThrow(TypeError);
+    await expect(collect(null as never)).rejects.toThrow(Hl7UsageError);
     const notIterable: object = {};
     await expect(collect(notIterable as never)).rejects.toThrow(
       /must be an async-iterable or iterable of chunks \(e\.g\. a Node Readable\)/u,
@@ -125,7 +126,7 @@ describe("parseStream", () => {
       // `dateFormats` must be an array; a JavaScript caller can pass anything.
       for await (const _ of parseStream([`${MSH_A}\rPID|1\r`], { dateFormats: 5 as never }));
     };
-    await expect(run()).rejects.toThrow(TypeError);
+    await expect(run()).rejects.toThrow(Hl7UsageError);
   });
 
   it("splits on an LF that comes before the next CR", async () => {

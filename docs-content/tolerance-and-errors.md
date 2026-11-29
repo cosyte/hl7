@@ -43,7 +43,7 @@ The 4 Tier-3 fatal codes (`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALI
 
 ## Error handling
 
-Six kinds of error are thrown, and each is a top-level export or a built-in:
+Six kinds of error are thrown, each a top-level export with a `code` from its own registry. Narrow with `instanceof`, then on `code`:
 
 | Error                    | Thrown by                                                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -52,7 +52,12 @@ Six kinds of error are thrown, and each is a top-level export or a built-in:
 | `SchemaTargetError`      | `emitMessageSchema`, for a target it does not support                                                                                                                                |
 | `Hl7EncodeError`         | `msg.toBytes`, for a character its character set has no byte for, or a set it has no encoder for                                                                                     |
 | `Hl7XmlError`            | `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml`, for a document or message they refuse                                                                                                  |
-| `TypeError`              | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
+| `Hl7UsageError`          | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
+
+A call the library refuses throws an `Hl7UsageError`, where it once threw a native `TypeError`; its `code` is
+one of `HL7_USAGE_ERROR_CODES`. `ProfileDefinitionError` carries a code from
+`HL7_PROFILE_DEFINITION_ERROR_CODES`, and `SchemaTargetError` one from `HL7_SCHEMA_ERROR_CODES`; it
+echoes the requested target only when the target has the shape of a target name.
 
 `Hl7ParseWarning` is not thrown: it is the data on `msg.warnings`.
 

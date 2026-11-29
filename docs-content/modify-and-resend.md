@@ -14,7 +14,7 @@ the bytes it arrived with.
 ## Change a field
 
 `setField` takes the same dot-path as `get`. It creates missing repetitions and components inside
-an existing field, and throws a `TypeError` for a segment the message does not have: add the segment
+an existing field, and throws an `Hl7UsageError` for a segment the message does not have: add the segment
 first.
 
 ```ts runnable

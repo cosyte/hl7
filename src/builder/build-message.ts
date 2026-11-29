@@ -19,7 +19,7 @@
  * - Encoding chars always `DEFAULT_ENCODING_CHARACTERS`.
  * - Subsequent `.addSegment(name, fields)` takes `readonly string[]`
  *   field input.
- * - Missing/empty `type` throws `TypeError`.
+ * - Missing/empty `type` throws `Hl7UsageError`.
  *
  * **Absent vs. explicit null at the wire level:** at the HL7 wire level,
  * an empty-string field and an omitted field produce IDENTICAL output
@@ -30,6 +30,7 @@
  * the emitter preserves as the literal two-char string `""`.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -160,7 +161,8 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
     typeof init.type !== "string" ||
     init.type.trim().length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildMessage: `type` is required and must be a non-empty string " +
         '(e.g. "ADT^A01" or "ORU^R01^ORU_R01"). ' +
         `Received: ${JSON.stringify(init === null || init === undefined ? init : init.type)}.`,
@@ -175,7 +177,8 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
   // through.
   const typeParts = init.type.split("^");
   if (typeParts.every((p) => p.trim().length === 0)) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildMessage: `type` must contain at least one non-empty component " +
         '(e.g. "ADT^A01", not "^" or "^^"). ' +
         `Received: ${JSON.stringify(init.type)}.`,

@@ -6,6 +6,7 @@
  * synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { Buffer } from "node:buffer";
 import { Readable } from "node:stream";
 
@@ -544,7 +545,7 @@ describe("readMessages and readSegments: the source", () => {
     for (const read of readers) {
       const bads: unknown[] = [42, null, undefined, {}];
       for (const bad of bads) {
-        await expect(drain(read(bad as Hl7ReadSource))).rejects.toThrow(TypeError);
+        await expect(drain(read(bad as Hl7ReadSource))).rejects.toThrow(Hl7UsageError);
       }
       await expect(drain(read([42] as unknown as Hl7ReadSource))).rejects.toThrow(
         /each chunk must be a string or a Uint8Array; received number/u,

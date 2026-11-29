@@ -41,7 +41,7 @@ own MSH-18 charset resolution runs on them, exactly as `splitBatch` does. A
 source is expected to be **homogeneous** (all-text or all-binary), which every
 real `Readable` is.
 
-A bare `string` or `Buffer` is **rejected** with a `TypeError`: both are
+A bare `string` or `Buffer` is **rejected** with an `Hl7UsageError`: both are
 themselves iterable (a string of characters, a Buffer of byte numbers), so
 passing one would be silently mis-consumed. Use `parseHL7` for a single message,
 or wrap a whole buffer you want to stream: `parseStream([buffer])`.

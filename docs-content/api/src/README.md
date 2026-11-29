@@ -1000,7 +1000,7 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 > **addSegment**(`name`, `fields`): `this`
 
 Append a new segment to the end of the message. `name` must match
-`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
 
 `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
 produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -1183,7 +1183,7 @@ for (const doc of msg.documents()) {
 Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
-resolve: never throws on missing path. Throws `TypeError`
+resolve: never throws on missing path. Throws `Hl7UsageError`
 on malformed path syntax (e.g. `"pid.5"`, empty string).
 
 ###### Parameters
@@ -1601,10 +1601,10 @@ Remove segments by type + occurrence or by type + all. Call shapes:
 - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
 - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
 
-`MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+`MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
 HL7 message must retain its MSH segment). Unknown segment types are a
 no-op (idempotent; no throw). Segment name must match the same shape
-regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
 
 Invalidates caches on return; warnings untouched.
 
@@ -1677,7 +1677,7 @@ forging a component boundary. No hand-assembly of `^`/`&`/`~`.
 
 The path must resolve to a **field** (`"PID.5"`) or a specific
 **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
 index 0 and other repetitions of the field are preserved.
@@ -1729,7 +1729,7 @@ Set the string value at a dot-path. Mutates the underlying tree and
 returns `this` for chaining. Auto-creates missing repetitions,
 components, and subcomponents WITHIN an existing field, but does NOT
 auto-create segments: callers must `addSegment` first (throws
-`TypeError` with an actionable message otherwise).
+`Hl7UsageError` with an actionable message otherwise).
 
 The value is accepted verbatim: unescaped delimiter characters are NOT
 rejected on input. Re-escaping is the serializer's concern.
@@ -1981,6 +1981,66 @@ release.
 
 ***
 
+### Hl7UsageError
+
+Thrown when a call is made in a way the library refuses: a malformed dot-path, an edit to a
+segment the message does not hold, a builder input that lacks a part the message needs, or a
+streaming source that is not one. It replaces the native `TypeError` these calls threw, so a
+caller narrows with `instanceof` and then on `code`, as for every other error here.
+
+#### Example
+
+```ts
+import { Hl7UsageError, buildOru } from "@cosyte/hl7";
+try {
+  buildOru({ sendingApplication: "LAB", observations: [] });
+} catch (err) {
+  if (err instanceof Hl7UsageError) console.log(err.code); // "HL7_INVALID_BUILD_INPUT"
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new Hl7UsageError**(`code`, `message`): [`Hl7UsageError`](#hl7usageerror)
+
+**`Internal`**
+
+Construct a new `Hl7UsageError`.
+
+###### Parameters
+
+###### code
+
+[`Hl7UsageErrorCode`](#hl7usageerrorcode-1)
+
+###### message
+
+`string`
+
+###### Returns
+
+[`Hl7UsageError`](#hl7usageerror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`Hl7UsageErrorCode`](#hl7usageerrorcode-1)
+
+Why the call was refused.
+
+***
+
 ### Hl7XmlError
 
 Thrown by `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml` when they refuse a document or a
@@ -2074,11 +2134,12 @@ better diagnostics.
 #### Example
 
 ```ts
-import { ProfileDefinitionError } from "@cosyte/hl7";
-throw new ProfileDefinitionError(
-  "Unknown parent profile: epic-v7",
-  "my-epic-extension",
-);
+import { ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+try {
+  defineProfile({ name: "" });
+} catch (err) {
+  if (err instanceof ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
+}
 ```
 
 #### Extends
@@ -2089,7 +2150,7 @@ throw new ProfileDefinitionError(
 
 ##### Constructor
 
-> **new ProfileDefinitionError**(`message`, `profileName?`): [`ProfileDefinitionError`](#profiledefinitionerror)
+> **new ProfileDefinitionError**(`code`, `message`, `profileName?`): [`ProfileDefinitionError`](#profiledefinitionerror)
 
 **`Internal`**
 
@@ -2098,6 +2159,10 @@ callers may omit it when the offending profile cannot be named
 (e.g. during initial validation before a name is parsed).
 
 ###### Parameters
+
+###### code
+
+[`ProfileDefinitionErrorCode`](#profiledefinitionerrorcode-1)
 
 ###### message
 
@@ -2117,9 +2182,17 @@ callers may omit it when the offending profile cannot be named
 
 #### Properties
 
+##### code
+
+> `readonly` **code**: [`ProfileDefinitionErrorCode`](#profiledefinitionerrorcode-1)
+
+Which part of the definition was refused.
+
 ##### profileName
 
 > `readonly` **profileName**: `string` \| `undefined`
+
+The name the profile gave itself, when it gave a usable one.
 
 ***
 
@@ -2127,7 +2200,10 @@ callers may omit it when the offending profile cannot be named
 
 Thrown when emission is requested for a target this library does not support.
 Carries the requested name and the supported set as data as well as in the
-message, so a caller can react without parsing prose.
+message, so a caller can react without parsing prose. The requested name is
+echoed only when it has the shape of a target name (a letter or digit, then
+up to 63 letters, digits, dots, hyphens and underscores); any other string
+is `<withheld>`, in the message and in `requestedTarget`.
 
 #### Example
 
@@ -2137,6 +2213,7 @@ try {
   emitMessageSchema("openapi-3.1");
 } catch (error) {
   if (error instanceof SchemaTargetError) {
+    error.code; // "HL7_UNSUPPORTED_SCHEMA_TARGET"
     error.requestedTarget; // "openapi-3.1"
     error.supportedTargets; // ["json-schema-2020-12", "zod"]
   }
@@ -2171,11 +2248,17 @@ Build the error for one unsupported target name.
 
 #### Properties
 
+##### code
+
+> `readonly` **code**: `"HL7_UNSUPPORTED_SCHEMA_TARGET"`
+
+Why emission was refused.
+
 ##### requestedTarget
 
 > `readonly` **requestedTarget**: `string`
 
-The target name the caller asked for, verbatim.
+The target name the caller asked for, or `<withheld>` when it is not shaped like one.
 
 ##### supportedTargets
 
@@ -3275,7 +3358,7 @@ buildAck(inbound, { code: "AR", error: { conditionCode: "200" } });
 The acknowledgment disposition to emit in MSA-1 (HL7 Table 0008). One of
 `AA`/`AE`/`AR` (original) or `CA`/`CE`/`CR` (enhanced accept-level).
 Required: `buildAck` builds the disposition it is told. An unknown code
-is a programming error and throws `TypeError`.
+is a programming error and throws `Hl7UsageError`.
 
 ##### error?
 
@@ -10541,7 +10624,7 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 > **addSegment**(`name`, `fields`): `this`
 
 Append a new segment to the end of the message. `name` must match
-`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
 
 `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
 produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -10752,7 +10835,7 @@ for (const doc of msg.documents()) {
 Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
-resolve: never throws on missing path. Throws `TypeError`
+resolve: never throws on missing path. Throws `Hl7UsageError`
 on malformed path syntax (e.g. `"pid.5"`, empty string).
 
 ###### Parameters
@@ -11210,10 +11293,10 @@ Remove segments by type + occurrence or by type + all. Call shapes:
 - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
 - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
 
-`MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+`MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
 HL7 message must retain its MSH segment). Unknown segment types are a
 no-op (idempotent; no throw). Segment name must match the same shape
-regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
 
 Invalidates caches on return; warnings untouched.
 
@@ -11284,7 +11367,7 @@ forging a component boundary. No hand-assembly of `^`/`&`/`~`.
 
 The path must resolve to a **field** (`"PID.5"`) or a specific
 **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
 index 0 and other repetitions of the field are preserved.
@@ -11340,7 +11423,7 @@ Set the string value at a dot-path. Mutates the underlying tree and
 returns `this` for chaining. Auto-creates missing repetitions,
 components, and subcomponents WITHIN an existing field, but does NOT
 auto-create segments: callers must `addSegment` first (throws
-`TypeError` with an actionable message otherwise).
+`Hl7UsageError` with an actionable message otherwise).
 
 The value is accepted verbatim: unescaped delimiter characters are NOT
 rejected on input. Re-escaping is the serializer's concern.
@@ -13094,7 +13177,7 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 > **addSegment**(`name`, `fields`): `this`
 
 Append a new segment to the end of the message. `name` must match
-`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
 
 `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
 produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -13305,7 +13388,7 @@ for (const doc of msg.documents()) {
 Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
-resolve: never throws on missing path. Throws `TypeError`
+resolve: never throws on missing path. Throws `Hl7UsageError`
 on malformed path syntax (e.g. `"pid.5"`, empty string).
 
 ###### Parameters
@@ -13754,10 +13837,10 @@ Remove segments by type + occurrence or by type + all. Call shapes:
 - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
 - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
 
-`MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+`MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
 HL7 message must retain its MSH segment). Unknown segment types are a
 no-op (idempotent; no throw). Segment name must match the same shape
-regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
 
 Invalidates caches on return; warnings untouched.
 
@@ -13838,7 +13921,7 @@ forging a component boundary. No hand-assembly of `^`/`&`/`~`.
 
 The path must resolve to a **field** (`"PID.5"`) or a specific
 **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
 index 0 and other repetitions of the field are preserved.
@@ -13894,7 +13977,7 @@ Set the string value at a dot-path. Mutates the underlying tree and
 returns `this` for chaining. Auto-creates missing repetitions,
 components, and subcomponents WITHIN an existing field, but does NOT
 auto-create segments: callers must `addSegment` first (throws
-`TypeError` with an actionable message otherwise).
+`Hl7UsageError` with an actionable message otherwise).
 
 The value is accepted verbatim: unescaped delimiter characters are NOT
 rejected on input. Re-escaping is the serializer's concern.
@@ -15198,6 +15281,21 @@ for await (const entry of parseStream(src)) {
 
 ***
 
+### Hl7UsageErrorCode
+
+> **Hl7UsageErrorCode** = *typeof* [`HL7_USAGE_ERROR_CODES`](#hl7_usage_error_codes)\[keyof *typeof* [`HL7_USAGE_ERROR_CODES`](#hl7_usage_error_codes)\]
+
+One code of [HL7\_USAGE\_ERROR\_CODES](#hl7_usage_error_codes).
+
+#### Example
+
+```ts
+import type { Hl7UsageErrorCode } from "@cosyte/hl7";
+const code: Hl7UsageErrorCode = "HL7_INVALID_PATH";
+```
+
+***
+
 ### IdentityEventKind
 
 > **IdentityEventKind** = `"merge"` \| `"move"` \| `"change"` \| `"link"` \| `"unlink"` \| `"add"` \| `"update"`
@@ -15742,6 +15840,21 @@ const verb: PredicateVerb = "contains";
 
 ***
 
+### ProfileDefinitionErrorCode
+
+> **ProfileDefinitionErrorCode** = *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\[keyof *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\]
+
+One code of [HL7\_PROFILE\_DEFINITION\_ERROR\_CODES](#hl7_profile_definition_error_codes).
+
+#### Example
+
+```ts
+import type { ProfileDefinitionErrorCode } from "@cosyte/hl7";
+const code: ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
+```
+
+***
+
 ### ProfileFieldName
 
 > **ProfileFieldName**\<`P`, `S`\> = `P` *extends* `object` ? `DeclaredFieldName`\<`C`, `S`\> : `string`
@@ -15921,6 +16034,21 @@ One of the emission targets this library supports.
 import { emitMessageSchema, type SchemaEmitTarget } from "@cosyte/hl7";
 const target: SchemaEmitTarget = "json-schema-2020-12";
 emitMessageSchema(target).startsWith("{");
+```
+
+***
+
+### SchemaErrorCode
+
+> **SchemaErrorCode** = *typeof* [`HL7_SCHEMA_ERROR_CODES`](#hl7_schema_error_codes)\[keyof *typeof* [`HL7_SCHEMA_ERROR_CODES`](#hl7_schema_error_codes)\]
+
+One code of [HL7\_SCHEMA\_ERROR\_CODES](#hl7_schema_error_codes).
+
+#### Example
+
+```ts
+import type { SchemaErrorCode } from "@cosyte/hl7";
+const code: SchemaErrorCode = "HL7_UNSUPPORTED_SCHEMA_TARGET";
 ```
 
 ***
@@ -16846,6 +16974,92 @@ const missing = findings.filter((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_
 
 ***
 
+### HL7\_PROFILE\_DEFINITION\_ERROR\_CODES
+
+> `const` **HL7\_PROFILE\_DEFINITION\_ERROR\_CODES**: `object`
+
+Every code a [ProfileDefinitionError](#profiledefinitionerror) carries: which part of a parse profile or a
+conformance profile was refused when it was defined.
+
+#### Type Declaration
+
+##### HL7\_CONFORMANCE\_PROFILE\_INVALID
+
+> `readonly` **HL7\_CONFORMANCE\_PROFILE\_INVALID**: `"HL7_CONFORMANCE_PROFILE_INVALID"` = `"HL7_CONFORMANCE_PROFILE_INVALID"`
+
+A conformance profile has one or more defects; the message lists them.
+
+##### HL7\_PROFILE\_INVALID\_DATE\_FORMAT
+
+> `readonly` **HL7\_PROFILE\_INVALID\_DATE\_FORMAT**: `"HL7_PROFILE_INVALID_DATE_FORMAT"` = `"HL7_PROFILE_INVALID_DATE_FORMAT"`
+
+A date format uses a token the grammar does not have, or is malformed.
+
+##### HL7\_PROFILE\_INVALID\_FIELDS
+
+> `readonly` **HL7\_PROFILE\_INVALID\_FIELDS**: `"HL7_PROFILE_INVALID_FIELDS"` = `"HL7_PROFILE_INVALID_FIELDS"`
+
+A segment's field map is malformed, or maps one name to two positions.
+
+##### HL7\_PROFILE\_INVALID\_NAME
+
+> `readonly` **HL7\_PROFILE\_INVALID\_NAME**: `"HL7_PROFILE_INVALID_NAME"` = `"HL7_PROFILE_INVALID_NAME"`
+
+The profile has no name, or a name that is not a non-empty string.
+
+##### HL7\_PROFILE\_INVALID\_OPTIONS
+
+> `readonly` **HL7\_PROFILE\_INVALID\_OPTIONS**: `"HL7_PROFILE_INVALID_OPTIONS"` = `"HL7_PROFILE_INVALID_OPTIONS"`
+
+The options are not an object, or carry a key a profile does not have.
+
+##### HL7\_PROFILE\_INVALID\_SEGMENT
+
+> `readonly` **HL7\_PROFILE\_INVALID\_SEGMENT**: `"HL7_PROFILE_INVALID_SEGMENT"` = `"HL7_PROFILE_INVALID_SEGMENT"`
+
+A custom segment is not a Z-segment, or a segment override names one that is not standard.
+
+#### Example
+
+```ts
+import { HL7_PROFILE_DEFINITION_ERROR_CODES, ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+try {
+  defineProfile({ name: "" });
+} catch (err) {
+  if (
+    err instanceof ProfileDefinitionError &&
+    err.code === HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME
+  ) {
+    // name the profile
+  }
+}
+```
+
+***
+
+### HL7\_SCHEMA\_ERROR\_CODES
+
+> `const` **HL7\_SCHEMA\_ERROR\_CODES**: `object`
+
+Every code a [SchemaTargetError](#schematargeterror) carries.
+
+#### Type Declaration
+
+##### HL7\_UNSUPPORTED\_SCHEMA\_TARGET
+
+> `readonly` **HL7\_UNSUPPORTED\_SCHEMA\_TARGET**: `"HL7_UNSUPPORTED_SCHEMA_TARGET"` = `"HL7_UNSUPPORTED_SCHEMA_TARGET"`
+
+The requested target is not one of [SCHEMA\_EMIT\_TARGETS](#schema_emit_targets).
+
+#### Example
+
+```ts
+import { HL7_SCHEMA_ERROR_CODES } from "@cosyte/hl7";
+HL7_SCHEMA_ERROR_CODES.HL7_UNSUPPORTED_SCHEMA_TARGET; // "HL7_UNSUPPORTED_SCHEMA_TARGET"
+```
+
+***
+
 ### HL7\_STRUCTURE\_FINDING\_CODES
 
 > `const` **HL7\_STRUCTURE\_FINDING\_CODES**: `object`
@@ -16918,6 +17132,85 @@ const { findings } = validateMessageStructure(msg);
 const misordered = findings.filter(
   (f) => f.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
 );
+```
+
+***
+
+### HL7\_USAGE\_ERROR\_CODES
+
+> `const` **HL7\_USAGE\_ERROR\_CODES**: `object`
+
+Every code an [Hl7UsageError](#hl7usageerror) carries: a call the library refuses because of how it was
+made, never because of what a message holds.
+
+#### Type Declaration
+
+##### HL7\_INTERNAL\_INVARIANT
+
+> `readonly` **HL7\_INTERNAL\_INVARIANT**: `"HL7_INTERNAL_INVARIANT"` = `"HL7_INTERNAL_INVARIANT"`
+
+An internal step was called in a way the library itself never calls it.
+
+##### HL7\_INVALID\_BUILD\_INPUT
+
+> `readonly` **HL7\_INVALID\_BUILD\_INPUT**: `"HL7_INVALID_BUILD_INPUT"` = `"HL7_INVALID_BUILD_INPUT"`
+
+A builder's input is malformed or lacks a part the message requires: no patient, no
+observation, an empty message type, an unknown acknowledgment code, and the like.
+
+##### HL7\_INVALID\_OPTIONS
+
+> `readonly` **HL7\_INVALID\_OPTIONS**: `"HL7_INVALID_OPTIONS"` = `"HL7_INVALID_OPTIONS"`
+
+An option has the wrong type, such as a `dateFormats` that is not an array.
+
+##### HL7\_INVALID\_PATH
+
+> `readonly` **HL7\_INVALID\_PATH**: `"HL7_INVALID_PATH"` = `"HL7_INVALID_PATH"`
+
+A dot-path is malformed, or names a component where a whole field is needed.
+
+##### HL7\_INVALID\_SEGMENT\_NAME
+
+> `readonly` **HL7\_INVALID\_SEGMENT\_NAME**: `"HL7_INVALID_SEGMENT_NAME"` = `"HL7_INVALID_SEGMENT_NAME"`
+
+A segment name does not have the three-character shape HL7 gives one.
+
+##### HL7\_INVALID\_SOURCE
+
+> `readonly` **HL7\_INVALID\_SOURCE**: `"HL7_INVALID_SOURCE"` = `"HL7_INVALID_SOURCE"`
+
+A streaming reader was handed something that is not a source of chunks, or a bad chunk.
+
+##### HL7\_MSH\_NOT\_REMOVABLE
+
+> `readonly` **HL7\_MSH\_NOT\_REMOVABLE**: `"HL7_MSH_NOT_REMOVABLE"` = `"HL7_MSH_NOT_REMOVABLE"`
+
+An edit would remove the MSH segment, which every message keeps.
+
+##### HL7\_NO\_SEGMENTS
+
+> `readonly` **HL7\_NO\_SEGMENTS**: `"HL7_NO_SEGMENTS"` = `"HL7_NO_SEGMENTS"`
+
+A message with no segment at all was asked to serialize.
+
+##### HL7\_SEGMENT\_NOT\_FOUND
+
+> `readonly` **HL7\_SEGMENT\_NOT\_FOUND**: `"HL7_SEGMENT_NOT_FOUND"` = `"HL7_SEGMENT_NOT_FOUND"`
+
+An edit names a segment occurrence the message does not hold.
+
+#### Example
+
+```ts
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError, parseHL7 } from "@cosyte/hl7";
+try {
+  parseHL7("MSH|^~\\&|A|B\r").get("pid.5");
+} catch (err) {
+  if (err instanceof Hl7UsageError && err.code === HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH) {
+    // the dot-path is malformed
+  }
+}
 ```
 
 ***
@@ -21092,7 +21385,7 @@ console.log(nm.value); // 120.5
 
 Parse an HL7 dot-path string into a `DotPath` descriptor. Accepts shapes
 like `SEG`, `SEG[n]`, `SEG.N`, `SEG.N[r]`, `SEG.N.C`, `SEG.N.C.S`, and all
-combinations up to `SEG[n].N[r].C.S`. Throws `TypeError` with the offending
+combinations up to `SEG[n].N[r].C.S`. Throws `Hl7UsageError` with the offending
 path string on any malformed input.
 
 #### Parameters
@@ -22311,7 +22604,7 @@ resolveCharset("CP850");         // { canonical: "CP850", treatment: "verbatim",
 Resolve a dot-path string against a raw segment tree to its decoded
 leaf value. Returns `undefined` whenever the path does not resolve (missing
 segment, out-of-range field/component/subcomponent/repetition), and never
-throws on a missing value. Throws `TypeError` only when `path` itself is
+throws on a missing value. Throws `Hl7UsageError` only when `path` itself is
 malformed: callers relying on "never throws" should pre-validate or wrap
 in try/catch.
 

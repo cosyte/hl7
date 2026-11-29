@@ -14,6 +14,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -302,12 +303,12 @@ describe("setComposite (path-based typed setter)", () => {
 
   it("rejects a component-level path", () => {
     const msg = buildMessage({ type: "ADT^A01" }).addSegment("PID", [""]);
-    expect(() => msg.setComposite("PID.5.1", "XPN", { familyName: "X" })).toThrow(TypeError);
+    expect(() => msg.setComposite("PID.5.1", "XPN", { familyName: "X" })).toThrow(Hl7UsageError);
   });
 
   it("throws when the segment is absent (mirrors setField)", () => {
     const msg = buildMessage({ type: "ADT^A01" });
-    expect(() => msg.setComposite("PID.5", "XPN", { familyName: "X" })).toThrow(TypeError);
+    expect(() => msg.setComposite("PID.5", "XPN", { familyName: "X" })).toThrow(Hl7UsageError);
   });
 
   it("a delimiter-laden value set via setComposite cannot break framing", () => {

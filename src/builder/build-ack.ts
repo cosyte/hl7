@@ -16,6 +16,7 @@
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { denseField } from "../model/dense-raw.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
@@ -82,7 +83,7 @@ export interface BuildAckOptions {
    * The acknowledgment disposition to emit in MSA-1 (HL7 Table 0008). One of
    * `AA`/`AE`/`AR` (original) or `CA`/`CE`/`CR` (enhanced accept-level).
    * Required: `buildAck` builds the disposition it is told. An unknown code
-   * is a programming error and throws `TypeError`.
+   * is a programming error and throws `Hl7UsageError`.
    */
   readonly code: AckCode;
   /**
@@ -168,10 +169,14 @@ export function detectAckMode(inbound: Hl7Message): AckMode {
  */
 export function buildAck(inbound: Hl7Message, options: BuildAckOptions): Hl7Message {
   if (!(inbound instanceof Hl7Message)) {
-    throw new TypeError("buildAck: `inbound` must be an Hl7Message (from parseHL7).");
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
+      "buildAck: `inbound` must be an Hl7Message (from parseHL7).",
+    );
   }
   if (typeof options.code !== "string" || !isKnownAckCode(options.code)) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildAck: \`code\` must be a known HL7 Table 0008 acknowledgment code ` +
         `(AA/AE/AR/CA/CE/CR). Received: ${JSON.stringify(options.code)}.`,
     );

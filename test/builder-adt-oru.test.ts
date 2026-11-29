@@ -14,6 +14,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -208,12 +209,12 @@ describe("buildAdt", () => {
 
   it("throws a typed error when patient is absent", () => {
     // @ts-expect-error: patient is required
-    expect(() => buildAdt("A01", {})).toThrow(TypeError);
+    expect(() => buildAdt("A01", {})).toThrow(Hl7UsageError);
   });
 
   it("throws a typed error when the event is empty", () => {
-    expect(() => buildAdt("", ADT_INIT)).toThrow(TypeError);
-    expect(() => buildAdt("   ", ADT_INIT)).toThrow(TypeError);
+    expect(() => buildAdt("", ADT_INIT)).toThrow(Hl7UsageError);
+    expect(() => buildAdt("   ", ADT_INIT)).toThrow(Hl7UsageError);
   });
 });
 
@@ -266,17 +267,17 @@ describe("buildOru", () => {
   });
 
   it("throws a typed error when observations is empty", () => {
-    expect(() => buildOru({ ...ORU_INIT, observations: [] })).toThrow(TypeError);
+    expect(() => buildOru({ ...ORU_INIT, observations: [] })).toThrow(Hl7UsageError);
   });
 
   it("throws a typed error when observations is absent", () => {
     // @ts-expect-error: observations is required
-    expect(() => buildOru({ patient: ORU_INIT.patient })).toThrow(TypeError);
+    expect(() => buildOru({ patient: ORU_INIT.patient })).toThrow(Hl7UsageError);
   });
 
   it("throws a typed error when patient is absent", () => {
     // @ts-expect-error: patient is required
-    expect(() => buildOru({ observations: ORU_INIT.observations })).toThrow(TypeError);
+    expect(() => buildOru({ observations: ORU_INIT.observations })).toThrow(Hl7UsageError);
   });
 
   it("a hostile observation value cannot break framing", () => {

@@ -18,7 +18,7 @@
 import type { Buffer } from "node:buffer";
 
 import { DEFAULT_ENCODING_CHARACTERS, readDelimiters } from "./delimiters.js";
-import { HL7_FATAL_CODES, Hl7ParseError } from "./errors.js";
+import { HL7_FATAL_CODES, HL7_USAGE_ERROR_CODES, Hl7ParseError, Hl7UsageError } from "./errors.js";
 import { KNOWN_SEGMENTS, canonicalSegmentName } from "./known-segments.js";
 import { emitIfFramed, stripMllp } from "./mllp.js";
 import { canonicalCharset } from "./charset.js";
@@ -483,6 +483,14 @@ export function mergeDateFormats(
   effectiveProfile: Profile | undefined,
 ): readonly string[] | undefined {
   // options.dateFormats precede profile.dateFormats in the try-order.
+  // A JavaScript caller can pass anything; refuse it with a code rather than a native TypeError.
+  const given: unknown = options.dateFormats;
+  if (given !== undefined && !Array.isArray(given)) {
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_OPTIONS,
+      "parseHL7: `dateFormats` must be an array of format strings.",
+    );
+  }
   const optionFormats = options.dateFormats ?? [];
   const profileFormats = effectiveProfile?.dateFormats ?? [];
   const mergedFormats: string[] = [];

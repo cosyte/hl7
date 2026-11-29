@@ -1,3 +1,4 @@
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 import { buildMessage, dtmToDate, parseHL7 } from "../src/index.js";
 import type { BuildMessageInit } from "../src/index.js";
@@ -166,35 +167,35 @@ describe("buildMessage", () => {
   });
 
   describe("validation", () => {
-    it("throws TypeError on missing type", () => {
+    it("throws Hl7UsageError on missing type", () => {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
       const missingType = {} as BuildMessageInit;
-      expect(() => buildMessage(missingType)).toThrow(TypeError);
+      expect(() => buildMessage(missingType)).toThrow(Hl7UsageError);
       expect(() => buildMessage(missingType)).toThrow(/type/);
     });
 
-    it("throws TypeError on empty type", () => {
-      expect(() => buildMessage({ type: "" })).toThrow(TypeError);
+    it("throws Hl7UsageError on empty type", () => {
+      expect(() => buildMessage({ type: "" })).toThrow(Hl7UsageError);
     });
 
-    it("throws TypeError on whitespace-only type", () => {
-      expect(() => buildMessage({ type: "   " })).toThrow(TypeError);
+    it("throws Hl7UsageError on whitespace-only type", () => {
+      expect(() => buildMessage({ type: "   " })).toThrow(Hl7UsageError);
     });
 
-    it("throws TypeError when type is not a string", () => {
-      expect(() => buildMessage({ type: 123 as unknown as string })).toThrow(TypeError);
+    it("throws Hl7UsageError when type is not a string", () => {
+      expect(() => buildMessage({ type: 123 as unknown as string })).toThrow(Hl7UsageError);
     });
 
-    it("throws TypeError on `^` only (all components empty)", () => {
-      expect(() => buildMessage({ type: "^" })).toThrow(TypeError);
+    it("throws Hl7UsageError on `^` only (all components empty)", () => {
+      expect(() => buildMessage({ type: "^" })).toThrow(Hl7UsageError);
     });
 
-    it("throws TypeError on `^^` (three empty components)", () => {
-      expect(() => buildMessage({ type: "^^" })).toThrow(TypeError);
+    it("throws Hl7UsageError on `^^` (three empty components)", () => {
+      expect(() => buildMessage({ type: "^^" })).toThrow(Hl7UsageError);
     });
 
-    it("throws TypeError on whitespace-only components like `   ^   `", () => {
-      expect(() => buildMessage({ type: "   ^   " })).toThrow(TypeError);
+    it("throws Hl7UsageError on whitespace-only components like `   ^   `", () => {
+      expect(() => buildMessage({ type: "   ^   " })).toThrow(Hl7UsageError);
     });
 
     it("accepts single-component type (no `^`): still valid", () => {

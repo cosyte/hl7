@@ -13,6 +13,7 @@ describe("defineProfile", () => {
     const options: Record<string, unknown> = { name: "p", "": 1 };
     expect(() => defineProfile(options as never)).toThrow(
       new ProfileDefinitionError(
+        "HL7_PROFILE_INVALID_OPTIONS",
         "Profile 'p' has unknown option key ''. Known keys: name, description, dateFormats, " +
           "customSegments, segmentOverrides, onWarning, extends.",
         "p",

@@ -10,6 +10,7 @@
  * empty artifact is never returned.
  */
 
+import { WITHHELD } from "../../parser/tokens.js";
 import { messageJsonSchema } from "./json-schema.js";
 import { messageZodSource } from "./zod.js";
 
@@ -37,9 +38,43 @@ export const SCHEMA_EMIT_TARGETS = ["json-schema-2020-12", "zod"] as const;
 export type SchemaEmitTarget = (typeof SCHEMA_EMIT_TARGETS)[number];
 
 /**
+ * Every code a {@link SchemaTargetError} carries.
+ *
+ * @example
+ * ```ts
+ * import { HL7_SCHEMA_ERROR_CODES } from "@cosyte/hl7";
+ * HL7_SCHEMA_ERROR_CODES.HL7_UNSUPPORTED_SCHEMA_TARGET; // "HL7_UNSUPPORTED_SCHEMA_TARGET"
+ * ```
+ */
+export const HL7_SCHEMA_ERROR_CODES = {
+  /** The requested target is not one of {@link SCHEMA_EMIT_TARGETS}. */
+  HL7_UNSUPPORTED_SCHEMA_TARGET: "HL7_UNSUPPORTED_SCHEMA_TARGET",
+} as const;
+
+/**
+ * One code of {@link HL7_SCHEMA_ERROR_CODES}.
+ *
+ * @example
+ * ```ts
+ * import type { SchemaErrorCode } from "@cosyte/hl7";
+ * const code: SchemaErrorCode = "HL7_UNSUPPORTED_SCHEMA_TARGET";
+ * ```
+ */
+export type SchemaErrorCode = (typeof HL7_SCHEMA_ERROR_CODES)[keyof typeof HL7_SCHEMA_ERROR_CODES];
+
+/**
+ * The shape a target name is echoed in: a letter or digit, then up to 63 letters, digits, dots,
+ * hyphens and underscores. Any other string is withheld whole, never cut.
+ */
+const ECHOABLE_TARGET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
+
+/**
  * Thrown when emission is requested for a target this library does not support.
  * Carries the requested name and the supported set as data as well as in the
- * message, so a caller can react without parsing prose.
+ * message, so a caller can react without parsing prose. The requested name is
+ * echoed only when it has the shape of a target name (a letter or digit, then
+ * up to 63 letters, digits, dots, hyphens and underscores); any other string
+ * is `<withheld>`, in the message and in `requestedTarget`.
  *
  * @example
  * ```ts
@@ -48,6 +83,7 @@ export type SchemaEmitTarget = (typeof SCHEMA_EMIT_TARGETS)[number];
  *   emitMessageSchema("openapi-3.1");
  * } catch (error) {
  *   if (error instanceof SchemaTargetError) {
+ *     error.code; // "HL7_UNSUPPORTED_SCHEMA_TARGET"
  *     error.requestedTarget; // "openapi-3.1"
  *     error.supportedTargets; // ["json-schema-2020-12", "zod"]
  *   }
@@ -55,19 +91,23 @@ export type SchemaEmitTarget = (typeof SCHEMA_EMIT_TARGETS)[number];
  * ```
  */
 export class SchemaTargetError extends Error {
-  /** The target name the caller asked for, verbatim. */
+  /** Why emission was refused. */
+  public readonly code: SchemaErrorCode;
+  /** The target name the caller asked for, or `<withheld>` when it is not shaped like one. */
   public readonly requestedTarget: string;
   /** Every target this library does support. */
   public readonly supportedTargets: readonly SchemaEmitTarget[];
 
   /** Build the error for one unsupported target name. */
   public constructor(requestedTarget: string) {
+    const shown = ECHOABLE_TARGET.test(requestedTarget) ? requestedTarget : WITHHELD;
     super(
-      `Unsupported schema emission target ${JSON.stringify(requestedTarget)}. ` +
+      `Unsupported schema emission target ${JSON.stringify(shown)}. ` +
         `Supported targets: ${SCHEMA_EMIT_TARGETS.join(", ")}.`,
     );
     this.name = "SchemaTargetError";
-    this.requestedTarget = requestedTarget;
+    this.code = HL7_SCHEMA_ERROR_CODES.HL7_UNSUPPORTED_SCHEMA_TARGET;
+    this.requestedTarget = shown;
     this.supportedTargets = SCHEMA_EMIT_TARGETS;
   }
 }

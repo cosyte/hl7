@@ -17,7 +17,7 @@ import { Buffer } from "node:buffer";
 
 import { isBlankLine } from "./blank-line.js";
 import { readDelimiters } from "./delimiters.js";
-import { HL7_FATAL_CODES, Hl7ParseError } from "./errors.js";
+import { HL7_FATAL_CODES, Hl7ParseError, HL7_USAGE_ERROR_CODES, Hl7UsageError } from "./errors.js";
 import {
   chooseBufferCharset,
   discriminateOptionsOrProfile,
@@ -173,7 +173,10 @@ async function* chunksOf(source: Hl7ReadSource, reader: string): AsyncGenerator<
     return;
   }
   if (source === null || typeof source !== "object") {
-    throw new TypeError(`${reader}: the source must be a string, bytes, a stream or an iterable.`);
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+      `${reader}: the source must be a string, bytes, a stream or an iterable.`,
+    );
   }
   const getReader = (source as { getReader?: unknown }).getReader;
   if (typeof getReader === "function") {
@@ -207,7 +210,10 @@ async function* chunksOf(source: Hl7ReadSource, reader: string): AsyncGenerator<
     for (const chunk of source as Iterable<unknown>) yield chunk;
     return;
   }
-  throw new TypeError(`${reader}: the source must be a string, bytes, a stream or an iterable.`);
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+    `${reader}: the source must be a string, bytes, a stream or an iterable.`,
+  );
 }
 
 /**
@@ -224,14 +230,18 @@ class ChunkKind {
     const kind =
       typeof chunk === "string" ? "text" : chunk instanceof Uint8Array ? "bytes" : undefined;
     if (kind === undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
         `${this.reader}: each chunk must be a string or a Uint8Array; ` +
           `received ${chunk === null ? "null" : typeof chunk}.`,
       );
     }
     if (this.kind === undefined) this.kind = kind;
     else if (this.kind !== kind) {
-      throw new TypeError(`${this.reader}: the chunks must be all strings or all bytes, not both.`);
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+        `${this.reader}: the chunks must be all strings or all bytes, not both.`,
+      );
     }
     return chunk as string | Uint8Array;
   }

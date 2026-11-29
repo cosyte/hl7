@@ -12,7 +12,7 @@
  * recognizes (SCH and the RGS resource group), so it re-parses with **zero
  * warnings** and `msg.structure.missingGroups` empty. At least one resource
  * group is therefore **required**: a scheduling notification with no resource
- * group is a typed `TypeError`, not a message that arrives incomplete.
+ * group is a `Hl7UsageError`, not a message that arrives incomplete.
  *
  * **Never fabricate.** Only values the caller supplies are emitted; the filler
  * status code (SCH-25) in particular is emitted verbatim and never defaulted,
@@ -22,6 +22,7 @@
  * Ch. 2 datatypes. Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -265,7 +266,7 @@ function resourceSegment(resource: SiuResource): RawSegment {
  * @param event - the SIU trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
  *   a non-empty `resourceGroups` list are required.
- * @throws {TypeError} When `event` is empty, when `init` is not an object, when
+ * @throws {Hl7UsageError} When `event` is empty, when `init` is not an object, when
  *   `appointment` is absent, or when `resourceGroups` is absent or empty.
  *
  * @example
@@ -301,7 +302,8 @@ export function buildSiu(event: string, init: BuildSiuInit): Hl7Message {
   assertTriggerEvent("buildSiu", "S12", event);
   assertTypedInit("buildSiu", init);
   if (init.appointment === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildSiu: SIU^${event} requires \`appointment\` (SCH). A scheduling notification with no ` +
         "scheduling activity is a typed error, never a fabricated appointment.",
     );
@@ -310,7 +312,8 @@ export function buildSiu(event: string, init: BuildSiuInit): Hl7Message {
     (init.resourceGroups as readonly SiuResourceGroup[] | undefined) === undefined ||
     init.resourceGroups.length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildSiu: SIU^${event} requires at least one \`resourceGroups\` entry (RGS). A scheduling ` +
         "notification with no resource group is a typed error, never a fabricated group.",
     );

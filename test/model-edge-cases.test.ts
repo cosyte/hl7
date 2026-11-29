@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ENCODING_CHARACTERS,
   Hl7Message,
+  Hl7UsageError,
   parseHL7,
   parsePath,
   resolvePath,
@@ -58,7 +59,7 @@ describe("parsePath syntax errors", () => {
   ] as const) {
     it(`refuses "${path}": ${reason}`, () => {
       expect(() => parsePath(path)).toThrow(
-        new TypeError(`Invalid HL7 dot-path: "${path}" (${reason}).`),
+        new Hl7UsageError("HL7_INVALID_PATH", `Invalid HL7 dot-path: "${path}" (${reason}).`),
       );
     });
   }

@@ -17,6 +17,7 @@
  * (`PID^1^5`), never data values.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -304,13 +305,15 @@ describe("buildAck: fail-safe (no inbound MSH-10)", () => {
 });
 
 describe("buildAck: programming-error guards", () => {
-  it("throws TypeError when inbound is not an Hl7Message", () => {
+  it("throws Hl7UsageError when inbound is not an Hl7Message", () => {
     const notAMessage = {} as unknown as ReturnType<typeof parseHL7>;
-    expect(() => buildAck(notAMessage, { code: "AA" })).toThrow(TypeError);
+    expect(() => buildAck(notAMessage, { code: "AA" })).toThrow(Hl7UsageError);
   });
 
-  it("throws TypeError on an unknown acknowledgment code", () => {
-    expect(() => buildAck(parseHL7(INBOUND), { code: "ZZ" as unknown as "AA" })).toThrow(TypeError);
+  it("throws Hl7UsageError on an unknown acknowledgment code", () => {
+    expect(() => buildAck(parseHL7(INBOUND), { code: "ZZ" as unknown as "AA" })).toThrow(
+      Hl7UsageError,
+    );
   });
 });
 

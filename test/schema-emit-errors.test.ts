@@ -42,7 +42,7 @@ describe("AC9: an unsupported target throws a typed error and returns nothing", 
     }
   });
 
-  it("names the requested target and the supported set in the message", () => {
+  it("names the requested target, when shaped like one, and the supported set in the message", () => {
     for (const target of unsupported) {
       let caught: unknown;
       try {
@@ -52,7 +52,8 @@ describe("AC9: an unsupported target throws a typed error and returns nothing", 
       }
       expect(caught).toBeInstanceOf(SchemaTargetError);
       const message = caught instanceof Error ? caught.message : "";
-      expect(message, target).toContain(JSON.stringify(target));
+      const shaped = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(target);
+      expect(message, target).toContain(JSON.stringify(shaped ? target : "<withheld>"));
       for (const supported of SCHEMA_EMIT_TARGETS) {
         expect(message, `${target} / ${supported}`).toContain(supported);
       }
@@ -69,6 +70,7 @@ describe("AC9: an unsupported target throws a typed error and returns nothing", 
     expect(caught).toBeInstanceOf(SchemaTargetError);
     if (!(caught instanceof SchemaTargetError)) throw new Error("unreachable");
     expect(caught.name).toBe("SchemaTargetError");
+    expect(caught.code).toBe("HL7_UNSUPPORTED_SCHEMA_TARGET");
     expect(caught.requestedTarget).toBe("openapi-3.1");
     expect(caught.supportedTargets).toEqual(["json-schema-2020-12", "zod"]);
     expect(caught).toBeInstanceOf(Error);
@@ -92,5 +94,25 @@ describe("AC9: an unsupported target throws a typed error and returns nothing", 
       expect(emitMessageSchema(target).length).toBeGreaterThan(100);
     }
     for (const target of unsupported) expect(isSchemaEmitTarget(target), target).toBe(false);
+  });
+});
+
+describe("the requested target is echoed only when it has a target's shape", () => {
+  it.each([
+    ["free text with spaces and a comma", "not a target, only text"],
+    ["a name past 64 characters", `json-schema-${"x".repeat(60)}`],
+    ["a line break", "zod\nPID|1"],
+  ])("withholds %s whole, in the message and on the error", (_, target) => {
+    let caught: unknown;
+    try {
+      emitMessageSchema(target);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(SchemaTargetError);
+    if (!(caught instanceof SchemaTargetError)) throw new Error("unreachable");
+    expect(caught.requestedTarget).toBe("<withheld>");
+    expect(caught.message).not.toContain(target);
+    expect(caught.message).toContain('"<withheld>"');
   });
 });

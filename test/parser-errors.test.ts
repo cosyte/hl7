@@ -38,11 +38,16 @@ describe("parser/errors: fatal codes + error classes", () => {
   });
 
   it("ProfileDefinitionError is an Error subclass with a stable name", () => {
-    const err = new ProfileDefinitionError("bad profile", "myProfile");
+    const err = new ProfileDefinitionError(
+      "HL7_PROFILE_INVALID_OPTIONS",
+      "bad profile",
+      "myProfile",
+    );
     expect(err).toBeInstanceOf(Error);
     expect(err).toBeInstanceOf(ProfileDefinitionError);
     expect(err.name).toBe("ProfileDefinitionError");
     expect(err.message).toBe("bad profile");
     expect(err.profileName).toBe("myProfile");
+    expect(err.code).toBe("HL7_PROFILE_INVALID_OPTIONS");
   });
 });

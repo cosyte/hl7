@@ -50,7 +50,7 @@ import { Buffer } from "node:buffer";
 
 import { parseBytesRead, parseHL7 } from "./index.js";
 import { isBlankLine } from "./blank-line.js";
-import { Hl7ParseError } from "./errors.js";
+import { Hl7ParseError, HL7_USAGE_ERROR_CODES, Hl7UsageError } from "./errors.js";
 import type { Hl7Position, ParseOptions, Profile } from "./types.js";
 import { unterminatedStreamMessage } from "./warnings.js";
 import type { Hl7ParseWarning } from "./warnings.js";
@@ -154,7 +154,8 @@ function decodeChunk(chunk: unknown): { text: string; wasBuffer: boolean } {
   if (chunk instanceof Uint8Array) {
     return { text: Buffer.from(chunk).toString("latin1"), wasBuffer: true };
   }
-  throw new TypeError(
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
     "parseStream: each chunk must be a string, Buffer, or Uint8Array; " +
       `received ${chunk === null ? "null" : typeof chunk}.`,
   );
@@ -170,7 +171,10 @@ function decodeChunk(chunk: unknown): { text: string; wasBuffer: boolean } {
  */
 async function* iterateChunks(source: Hl7StreamSource): AsyncGenerator<unknown> {
   if (source === null || source === undefined) {
-    throw new TypeError("parseStream: source must be an async-iterable or iterable of chunks.");
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+      "parseStream: source must be an async-iterable or iterable of chunks.",
+    );
   }
   const asAsync = (source as { [Symbol.asyncIterator]?: unknown })[Symbol.asyncIterator];
   if (typeof asAsync === "function") {
@@ -182,7 +186,8 @@ async function* iterateChunks(source: Hl7StreamSource): AsyncGenerator<unknown> 
     for (const chunk of source as Iterable<unknown>) yield chunk;
     return;
   }
-  throw new TypeError(
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
     "parseStream: source must be an async-iterable or iterable of chunks (e.g. a Node Readable).",
   );
 }
@@ -374,7 +379,8 @@ export async function* parseStream(
   // single message is `parseHL7`'s job, and a whole buffer to stream is wrapped
   // in an array (`parseStream([buffer])`).
   if (typeof source === "string" || source instanceof Uint8Array) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
       "parseStream expects a stream of chunks (a Node Readable, an async-iterable, or an " +
         "iterable of string/Buffer chunks), not a single string or Buffer. For one message use " +
         "parseHL7; to stream a whole buffer, wrap it: parseStream([buffer]).",

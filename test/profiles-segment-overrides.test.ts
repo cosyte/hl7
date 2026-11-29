@@ -12,6 +12,7 @@
  * clinical accessors and both serializations is what says that cannot happen.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import { parseHL7, ProfileDefinitionError, HL7_WARNING_CODES } from "../src/index.js";
@@ -353,8 +354,8 @@ describe("AC-5: additive only, proved by parsing one message twice", () => {
     // Dot-paths stay positional. The override map is reachable through the
     // named accessor and through nothing else, so `msg.get("PID.siteMrn")`
     // is the same syntax error it always was.
-    expect(() => a.get("PID.siteMrn")).toThrow(TypeError);
-    expect(() => b.get("PID.siteMrn")).toThrow(TypeError);
+    expect(() => a.get("PID.siteMrn")).toThrow(Hl7UsageError);
+    expect(() => b.get("PID.siteMrn")).toThrow(Hl7UsageError);
   });
 
   it("the warning list is equal, code and position alike", () => {

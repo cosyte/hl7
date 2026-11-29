@@ -22,6 +22,7 @@
  * Zero runtime deps: pure data derived from the registry at module load.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { compareCodeUnits } from "../parser/code-order.js";
 import {
   MESSAGE_STRUCTURE_DEFINITIONS,
@@ -258,7 +259,8 @@ export function supportsBuilderMessage(messageCode: string, triggerEvent: string
  */
 export function assertTypedInit(builder: string, init: unknown): void {
   if (init === null || typeof init !== "object" || Array.isArray(init)) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `${builder}: the typed init must be an object. Received: ${describeInit(init)}.`,
     );
   }
@@ -279,7 +281,8 @@ function describeInit(init: unknown): string {
  */
 export function assertTriggerEvent(builder: string, example: string, event: unknown): void {
   if (typeof event !== "string" || event.trim().length === 0) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `${builder}: \`event\` (the trigger event, e.g. ${JSON.stringify(example)}) is required ` +
         `and must be a non-empty string. Received: ${JSON.stringify(event)}.`,
     );
@@ -319,7 +322,8 @@ export function assertRequiredContent(
       return member === undefined ? seg : `${seg} (\`${member}\`)`;
     })
     .join(", ");
-  throw new TypeError(
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
     `${builder}: ${messageCode}^${triggerEvent} requires ${detail}. The published structure ` +
       `for this message type gives ${missing.join("/")} a minimum of one, so an init that ` +
       `omits it is a typed error rather than an incomplete message.`,

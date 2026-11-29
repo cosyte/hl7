@@ -1,3 +1,4 @@
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import { parseHL7 } from "../src/parser/index.js";
@@ -64,8 +65,8 @@ describe("model/dot-path: parsePath rejects malformed paths", () => {
     ["PID[-1].5"], // negative segment rep
     ["PID.5[]"], // empty bracket
     ["PID.5[a]"], // non-digit bracket
-  ])("throws TypeError on %s", (badPath) => {
-    expect(() => parsePath(badPath)).toThrow(TypeError);
+  ])("throws Hl7UsageError on %s", (badPath) => {
+    expect(() => parsePath(badPath)).toThrow(Hl7UsageError);
   });
 });
 

@@ -17,6 +17,7 @@
  * The generative analogues live in `test/property/stream.property.test.ts`.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -294,11 +295,14 @@ describe("parseStream: unterminated final message (surfaced, never dropped, neve
 });
 
 describe("parseStream: guards and immutability", () => {
-  it("rejects a bare string source with a helpful TypeError", async () => {
+  it("rejects a bare string source with a helpful Hl7UsageError", async () => {
     await expect(async () => {
       // A string is Iterable<string>, so it type-checks as a source: the guard is a runtime reject.
       for await (const _ of parseStream("MSH|^~\\&|A")) void _;
     }).rejects.toThrow(/not a single string or Buffer/);
+    await expect(async () => {
+      for await (const _ of parseStream("MSH|^~\\&|A")) void _;
+    }).rejects.toThrow(Hl7UsageError);
   });
 
   it("rejects a bare Buffer source", async () => {

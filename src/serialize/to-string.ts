@@ -16,6 +16,7 @@
  * @internal
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import type { Hl7Message } from "../model/message.js";
 import { PendingSegment } from "../parser/segment-source.js";
 import { emitField, emitSegment } from "./emit-field.js";
@@ -59,7 +60,8 @@ export function emitMessage(
   segments: readonly RawSegment[] = msg.rawSegments,
 ): string {
   if (segments.length === 0) {
-    throw new Error(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_NO_SEGMENTS,
       "emitMessage: refusing to emit a message with zero segments. " +
         "Every HL7 message must contain at least an MSH segment per HL7 v2 spec.",
     );
