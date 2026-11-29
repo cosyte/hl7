@@ -83,16 +83,10 @@ export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
 /**
  * Thrown by `parseHL7` when the input violates one of the 4 unrecoverable
  * Tier-3 structural rules (missing MSH, truncated MSH, invalid encoding
- * characters, or empty input). Carries positional context plus a short
- * snippet of the offending input so consumers can log actionable errors.
+ * characters, or empty input). Carries a code and a position, and no text
+ * from the input.
  *
  * @remarks
- * `snippet` may contain PHI when parsing real clinical messages, and the
- * library does not redact it: redact at the call site if required by your
- * compliance posture. **It is the only field carrying input verbatim and
- * unfiltered** (capped at 40 characters plus an ellipsis, but not shape-checked
- * in any way), so it is the one to redact first.
- *
  * `message` is bounded but not absolutely content-free, and the difference is
  * worth stating because `message` is what a logger prints by default and what
  * `stack` embeds. A token lifted from the input is echoed only when it matches
@@ -108,11 +102,7 @@ export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
  *
  * Under `{ strict: true }` an escalated Tier-2 warning is thrown as this
  * error, carrying the warning's own code (so `code` is a {@link FatalCode} or
- * a {@link WarningCode}), its bounded message and a `snippet` of the
- * **first 40 characters of the input**. That snippet is the head of the
- * message rather than the deviation's own segment, so it is usually the MSH
- * header; it is deliberately not re-pointed at the offending segment, since
- * doing so would move more clinical content into the unredacted field.
+ * a {@link WarningCode}), its bounded message and its position.
  *
  * Test for the fatal codes you handle and treat any other `code` as an
  * escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a
@@ -126,7 +116,7 @@ export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
  *   parseHL7("");
  * } catch (err) {
  *   if (err instanceof Hl7ParseError && err.code === "HL7_EMPTY_INPUT") {
- *     // handle empty input: err.position, err.snippet available
+ *     // handle empty input: err.position says where
  *   }
  * }
  * ```
@@ -137,26 +127,28 @@ export class Hl7ParseError extends Error {
    * `{ strict: true }`.
    */
   public readonly code: FatalCode | WarningCode;
+  /** Where the parser stopped: the segment, and the field where one is known. */
   public readonly position: Hl7Position;
-  public readonly snippet: string;
+  /**
+   * Always the empty string. It once held up to 40 characters of the input, which could be a
+   * patient's name or record number; an error now carries no text from the input.
+   *
+   * @deprecated Read `code` and `position` instead. This field is removed in the next minor
+   * release.
+   */
+  public readonly snippet: string = "";
 
   /**
-   * Construct a new `Hl7ParseError`. All four fields are required so every
-   * thrower populates full positional context.
+   * Construct a new `Hl7ParseError`. Every thrower supplies the code, a bounded message and
+   * the position.
    *
    * @internal
    */
-  public constructor(
-    code: FatalCode | WarningCode,
-    message: string,
-    position: Hl7Position,
-    snippet: string,
-  ) {
+  public constructor(code: FatalCode | WarningCode, message: string, position: Hl7Position) {
     super(message);
     this.name = "Hl7ParseError";
     this.code = code;
     this.position = position;
-    this.snippet = snippet;
   }
 }
 

@@ -158,7 +158,7 @@ describe("parser/delimiters: readDelimiters (fatal paths)", () => {
     }
   });
 
-  it("fatal errors carry segmentIndex=0 and a non-empty snippet", () => {
+  it("fatal errors carry segmentIndex=0 and an empty snippet", () => {
     try {
       readDelimiters("PID|123");
       expect.fail("should throw");
@@ -166,7 +166,7 @@ describe("parser/delimiters: readDelimiters (fatal paths)", () => {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
         expect(err.position.segmentIndex).toBe(0);
-        expect(err.snippet.length).toBeGreaterThan(0);
+        expect(err.snippet).toBe("");
       }
     }
   });

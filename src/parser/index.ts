@@ -25,7 +25,6 @@ import { canonicalCharset } from "./charset.js";
 import { normalize, normalizeBuffer } from "./normalize.js";
 import { scanMessage } from "./scan.js";
 import { PendingSegment, SegmentSource, markAltered } from "./segment-source.js";
-import { snippet as segmentSnippet } from "./segments.js";
 import { buildScannedSegment } from "./tokenize.js";
 import { fieldsBySegment, locateInteriorFramingBytes } from "./wire-fidelity.js";
 import { analyzeMessageStructure, findMessageStructureDefinition } from "./message-structure.js";
@@ -39,7 +38,6 @@ import {
 import type { Hl7ParseWarning } from "./warnings.js";
 import type {
   CustomSegmentDefinition,
-  Hl7Position,
   ParseOptions,
   Profile,
   RawField,
@@ -148,7 +146,6 @@ export function discriminateOptionsOrProfile(
 export function makeEmitter(
   warnings: Hl7ParseWarning[],
   options: ParseOptions,
-  input: string | (() => string),
   effectiveProfile: Profile | undefined,
 ): (w: Hl7ParseWarning) => void {
   return (w) => {
@@ -156,10 +153,8 @@ export function makeEmitter(
       // Strict mode escalates every Tier-2 warning into a thrown
       // `Hl7ParseError` that keeps the warning's own code, so consumers have
       // one catch surface. `Hl7ParseError.code` is typed
-      // `FatalCode | WarningCode` to say so. A reader that streams a message passes the head of
-      // the text as a function, read only when a warning is escalated.
-      const text = typeof input === "string" ? input : input();
-      throw new Hl7ParseError(w.code, w.message, w.position, buildSnippet(text, w.position));
+      // `FatalCode | WarningCode` to say so. The error carries no text from the input.
+      throw new Hl7ParseError(w.code, w.message, w.position);
     }
     warnings.push(w);
     // profile.onWarning fires BEFORE options.onWarning. Each call is
@@ -184,18 +179,6 @@ export function makeEmitter(
       }
     }
   };
-}
-
-/**
- * Build a bounded snippet of the input for attaching to a strict-mode
- * `Hl7ParseError`. The parser does not track character offsets: positions
- * are segment/field/component indices, so we return a leading excerpt
- * of the input bounded by `segments.snippet`.
- *
- * @internal
- */
-function buildSnippet(input: string, _position: Hl7Position): string {
-  return segmentSnippet(input.slice(0, 80));
 }
 
 /**
@@ -620,12 +603,9 @@ function parseInput(
 
   // Step 2: HL7_EMPTY_INPUT fatal check at the top of the pipeline.
   if (text.length === 0) {
-    throw new Hl7ParseError(
-      HL7_FATAL_CODES.HL7_EMPTY_INPUT,
-      "Input is empty.",
-      { segmentIndex: 0 },
-      "",
-    );
+    throw new Hl7ParseError(HL7_FATAL_CODES.HL7_EMPTY_INPUT, "Input is empty.", {
+      segmentIndex: 0,
+    });
   }
 
   // Step 3: Strip UTF-8 BOM silently (Tier-1; no warning).
@@ -647,7 +627,6 @@ function parseInput(
       HL7_FATAL_CODES.HL7_EMPTY_INPUT,
       "Input is empty after MLLP framing was stripped.",
       { segmentIndex: 0 },
-      "",
     );
   }
 
@@ -673,7 +652,7 @@ function parseInput(
   // profile-aware) and forward any warnings captured during the
   // Buffer decode. Buffer-decode warnings route through BOTH profile and
   // options handlers: full fidelity from the first warning onwards.
-  const emit = makeEmitter(warnings, options, inputForPipeline, effectiveProfile);
+  const emit = makeEmitter(warnings, options, effectiveProfile);
   for (const pre of bufferWarnings) emit(pre);
 
   // Step 8: MLLP framing warning (Tier-2): fired AFTER the fatal checks
@@ -696,7 +675,6 @@ function parseInput(
       HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
       "No segments found after normalization.",
       { segmentIndex: 0 },
-      "",
     );
   }
 

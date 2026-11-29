@@ -158,16 +158,10 @@ const LF = 0x0a;
 const NONE: readonly Hl7ParseWarning[] = Object.freeze([]);
 
 /**
- * How much of a message's head is kept: a strict-mode error's snippet reads the first 80
- * characters, and shows 40 of them and an ellipsis when there are more than 40.
+ * How much of a message's head is kept: enough to tell a text that is one line break, and nothing
+ * else, from one that holds a segment.
  */
-const HEAD = 82;
-
-/**
- * How long the head must be before the first segment is built. Past 41 characters, dropping the
- * one trailing CR an MLLP frame's end removes still leaves more than 40, so the snippet is known.
- */
-const SNIPPET_READY = 42;
+const HEAD = 2;
 
 /** A UTF-8 byte order mark read one byte to one character. */
 const LATIN1_BOM = "\u00ef\u00bb\u00bf";
@@ -728,14 +722,14 @@ export async function* readSegments(
   let afterCr = false;
   let framed = false;
   let framingReported = false;
-  // The first characters of the text as parseHL7 reads it, for a strict-mode error's snippet.
+  // The first characters of the text as parseHL7 reads it.
   let head = "";
-  // Lines read but not yet built: the first until the head is long enough, then at most two.
+  // Lines read but not yet built: at most two.
   const queue: { text: string; term: string }[] = [];
 
   // The warnings of the segment being built.
   const bucket: Hl7ParseWarning[] = [];
-  const emit = makeEmitter(bucket, options, () => head, profile);
+  const emit = makeEmitter(bucket, options, profile);
   const mllpReported = (options.stripMllpFraming ?? true) === true;
   const trimFields = options.trimFields ?? true;
   const customSegments = profile?.customSegments;
@@ -779,7 +773,7 @@ export async function* readSegments(
     while (lines.next()) queueLine(lines.text, lines.term);
   };
 
-  /** Queue a whole line, and keep the first characters of the text for a snippet. */
+  /** Queue a whole line, and keep the first characters of the text. */
   const queueLine = (text: string, term: string): void => {
     queue.push({ text, term });
     if (head.length < HEAD) head = `${head}${text}${term === "" ? "" : "\r"}`.slice(0, HEAD);
@@ -841,9 +835,7 @@ export async function* readSegments(
       take(decoder.decode(concatBytes(undecoded), false));
       undecoded = undefined;
     }
-    // A segment is built once the one after it has arrived, and the first only once the head is
-    // long enough that a strict-mode snippet is what parseHL7 would give.
-    if (index === 0 && head.length < SNIPPET_READY) continue;
+    // A segment is built once the one after it has arrived.
     while (queue.length > 1) yield build(false);
   }
   if (kinds.kind === "bytes") {
@@ -858,12 +850,9 @@ export async function* readSegments(
   lines.end();
   while (lines.next()) queueLine(lines.text, lines.term);
   if (!sawText) {
-    throw new Hl7ParseError(
-      HL7_FATAL_CODES.HL7_EMPTY_INPUT,
-      "Input is empty.",
-      { segmentIndex: 0 },
-      "",
-    );
+    throw new Hl7ParseError(HL7_FATAL_CODES.HL7_EMPTY_INPUT, "Input is empty.", {
+      segmentIndex: 0,
+    });
   }
   // An MLLP frame that ends with FS CR: that CR is the frame's, not a segment terminator.
   // The CR came last and was kept, so it ends the last line queued, which is still queued: a line
@@ -879,7 +868,6 @@ export async function* readSegments(
       HL7_FATAL_CODES.HL7_EMPTY_INPUT,
       "Input is empty after MLLP framing was stripped.",
       { segmentIndex: 0 },
-      "",
     );
   }
   // The whole text, as parseHL7 reads it, is one line break: no segment at all.
@@ -890,7 +878,6 @@ export async function* readSegments(
       HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
       "No segments found after normalization.",
       { segmentIndex: 0 },
-      "",
     );
   }
   if (framing.openingVtMarks(lastTwo)) {

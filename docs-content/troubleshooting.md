@@ -125,10 +125,9 @@ Design around these. They're deliberate scope choices, not bugs:
 - **Datetimes are fidelity values, not eager `Date`s.** `TS` fields preserve the raw string and a
   `precision` so timezone and precision are never silently lost; convert to a `Date` explicitly when
   you need one.
-- **`Hl7ParseError.snippet` is the field to redact first.** It carries up to 40 characters of raw
-  input verbatim and the library never redacts it, so scrub it at your logging edge. Under
-  `{ strict: true }` the escalated error carries a `snippet` of the first 40 characters of the input,
-  so it remains the field to redact on that path too.
+- **`Hl7ParseError` carries no input.** It holds a code and a position. Its `snippet` field once
+  held up to 40 characters of the input; it is now always empty, and it is removed in the next minor
+  release.
 - **Warning and error _messages_ are bounded, but not absolutely content-free.** A token lifted from
   the input is echoed **only when it matches the form the spec defines for it**: a three-character
   segment identifier, an MSH-9 type, an MSH-12 version, or a charset label the closed Table 0211

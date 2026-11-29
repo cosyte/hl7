@@ -58,7 +58,7 @@ Six kinds of error are thrown, and each is a top-level export or a built-in:
 
 ### `Hl7ParseError`
 
-Thrown by `parseHL7` when the input hits one of the four Tier-3 fatal codes, or any warning under `{ strict: true }`. Carries positional context plus a short snippet taken from the start of the input (up to 40 characters, plus an ellipsis when truncated).
+Thrown by `parseHL7` when the input hits one of the four Tier-3 fatal codes, or any warning under `{ strict: true }`. Carries a code and a position, and no text from the input.
 
 ```ts runnable
 import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "@cosyte/hl7";
@@ -76,13 +76,11 @@ error instanceof Hl7ParseError; // => true
 (error as Hl7ParseError).snippet; // => ""
 ```
 
-`Hl7ParseError.snippet` may contain PHI when parsing real clinical messages. The library does NOT redact it. Redact it at your call site if compliance demands it.
-
-**`snippet` is the only field carrying input verbatim and unfiltered** (capped at 40 characters plus an ellipsis, but not shape-checked in any way), so redact it first.
+`Hl7ParseError.snippet` is always the empty string. It once held up to 40 characters of the input, which could be a patient's name or record number. It is deprecated and removed in the next minor release: read `code` and `position` instead.
 
 `message` is bounded but not absolutely content-free, which is worth stating because `message` is what a logger prints by default and what `stack` embeds. A token taken from the input is echoed only when it matches the form the spec defines for it: a three-character segment identifier, an MSH-9 type, an MSH-12 version, or a charset label the closed Table 0211 actually contains. Anything else becomes `<withheld>`. So a message cannot carry a field's value, but it can carry a residue of up to three characters when a malformed line happens to look like a segment identifier. The other shapes are narrower in practice than their patterns allow, because the library only ever feeds them registry-matched values; the patterns themselves admit more (a message type up to 26 characters, a version up to 14), which matters only if you construct warnings yourself.
 
-Under `{ strict: true }` an escalated Tier-2 warning is thrown as an `Hl7ParseError` carrying that same bounded message, plus a `snippet` of the first 40 characters of the input rather than of the deviation's own segment.
+Under `{ strict: true }` an escalated Tier-2 warning is thrown as an `Hl7ParseError` carrying that same bounded message and the warning's position.
 
 ### When a warning becomes a throw
 

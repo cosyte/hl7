@@ -14,7 +14,6 @@
  */
 
 import { HL7_FATAL_CODES, Hl7ParseError } from "./errors.js";
-import { snippet } from "./segments.js";
 import type { EncodingCharacters } from "./types.js";
 
 /**
@@ -66,14 +65,12 @@ export const DEFAULT_ENCODING_CHARACTERS: EncodingCharacters = {
  */
 export function readDelimiters(firstSegment: string): EncodingCharacters {
   const fatalPosition = { segmentIndex: 0 };
-  const snip = snippet(firstSegment);
 
   if (firstSegment.length < 3 || firstSegment.slice(0, 3) !== "MSH") {
     throw new Hl7ParseError(
       HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
       "First segment is not MSH: HL7 v2 messages must begin with an MSH segment.",
       fatalPosition,
-      snip,
     );
   }
 
@@ -84,7 +81,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_MSH_TOO_SHORT,
       "MSH segment is truncated: cannot read encoding characters.",
       fatalPosition,
-      snip,
     );
   }
 
@@ -95,7 +91,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
       "MSH-1 field separator is whitespace: refusing to parse.",
       fatalPosition,
-      snip,
     );
   }
 
@@ -112,7 +107,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
       `MSH-2 encoding characters must be 4 (v2.1 to v2.6) or 5 (v2.7+ adds truncation) characters (got ${String(chars.length)}).`,
       fatalPosition,
-      snip,
     );
   }
   if (new Set(chars).size !== chars.length) {
@@ -120,7 +114,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
       `MSH-2 encoding characters must be ${String(chars.length)} distinct characters.`,
       fatalPosition,
-      snip,
     );
   }
   if (chars.some((c) => /\s/u.test(c))) {
@@ -128,7 +121,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
       "MSH-2 encoding characters must not contain whitespace.",
       fatalPosition,
-      snip,
     );
   }
   /* v8 ignore next -- MSH-2 is cut at the first field separator after MSH-1, so it cannot contain one */
@@ -137,7 +129,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
       "Field separator must not appear among the MSH-2 encoding characters.",
       fatalPosition,
-      snip,
     );
   }
 
@@ -158,7 +149,6 @@ export function readDelimiters(firstSegment: string): EncodingCharacters {
       HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
       "MSH-2 encoding characters could not be read.",
       fatalPosition,
-      snip,
     );
   }
 

@@ -20,8 +20,8 @@ describe("parser/errors: fatal codes + error classes", () => {
     for (const [k, v] of entries) expect(k).toBe(v);
   });
 
-  it("Hl7ParseError exposes all 4 required fields and is instanceof Error", () => {
-    const err = new Hl7ParseError("HL7_EMPTY_INPUT", "input empty", { segmentIndex: 0 }, "");
+  it("Hl7ParseError exposes its fields, an empty snippet, and is instanceof Error", () => {
+    const err = new Hl7ParseError("HL7_EMPTY_INPUT", "input empty", { segmentIndex: 0 });
     expect(err).toBeInstanceOf(Error);
     expect(err).toBeInstanceOf(Hl7ParseError);
     expect(err.name).toBe("Hl7ParseError");

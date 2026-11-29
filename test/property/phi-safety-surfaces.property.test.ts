@@ -48,7 +48,6 @@ import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "../../src/index.js";
 const RUN_CONFIG = { numRuns: 300 } as const;
 
 /** Same bound as `phi-safety.property.test.ts`: 40 raw chars + 1 ellipsis. */
-const SNIPPET_BOUND = 41;
 
 /** Fixed synthetic PHI-shaped tokens: same shapes as phi-safety.property.test.ts. */
 const PHI_MARKERS = [
@@ -127,7 +126,7 @@ describe("PHI-exec: HL7_NO_MSH_SEGMENT fatal message never echoes field values",
           "MSH-2 encoding characters must be 4 (v2.1 to v2.6) or 5 (v2.7+ adds truncation) characters (got 0).",
         );
         assertMessageNeverEchoesMarker(err, marker);
-        expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+        expect(err.snippet).toBe("");
       }
     }
   });
@@ -229,8 +228,8 @@ describe("PHI-exec: HL7_EMPTY_INPUT fatal carries a static message and empty sni
   });
 });
 
-describe("PHI-exec: documented snippet contract: bounded, not value-free (errors.ts:66-72)", () => {
-  it("property: fatal snippets on PHI-shaped adversarial input stay within the documented 41-char bound", () => {
+describe("PHI-exec: a fatal carries an empty snippet", () => {
+  it("property: fatal snippets on PHI-shaped adversarial input are empty", () => {
     // This is the ACTUAL contract: snippet may carry PHI, bounded in length.
     // We assert the bound (what's promised), not absence (what's NOT promised).
     checkProperty(
@@ -240,7 +239,7 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
           parseHL7(raw);
         } catch (err) {
           if (err instanceof Hl7ParseError) {
-            expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+            expect(err.snippet).toBe("");
           }
         }
       }),
@@ -286,7 +285,7 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
     );
   });
 
-  it("strict-mode escalation snippet (index.ts::buildSnippet, a SEPARATE call site) is also bounded to 41 chars", () => {
+  it("strict-mode escalation snippet is empty too", () => {
     // Strict mode escalates the FIRST Tier-2 warning into an Hl7ParseError
     // via `buildSnippet`, a distinct code path from the direct-fatal
     // `readDelimiters` snippet call already covered above. PHI-shaped
@@ -303,7 +302,7 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
           throw new Error("expected strict mode to escalate HL7_UNKNOWN_SEGMENT to a throw");
         } catch (err) {
           if (err instanceof Hl7ParseError) {
-            expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+            expect(err.snippet).toBe("");
           } else {
             throw err;
           }

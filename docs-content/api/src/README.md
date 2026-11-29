@@ -1875,16 +1875,10 @@ const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log
 
 Thrown by `parseHL7` when the input violates one of the 4 unrecoverable
 Tier-3 structural rules (missing MSH, truncated MSH, invalid encoding
-characters, or empty input). Carries positional context plus a short
-snippet of the offending input so consumers can log actionable errors.
+characters, or empty input). Carries a code and a position, and no text
+from the input.
 
 #### Remarks
-
-`snippet` may contain PHI when parsing real clinical messages, and the
-library does not redact it: redact at the call site if required by your
-compliance posture. **It is the only field carrying input verbatim and
-unfiltered** (capped at 40 characters plus an ellipsis, but not shape-checked
-in any way), so it is the one to redact first.
 
 `message` is bounded but not absolutely content-free, and the difference is
 worth stating because `message` is what a logger prints by default and what
@@ -1901,11 +1895,7 @@ themselves admit more (a message type up to 26 characters, a version up to
 
 Under `{ strict: true }` an escalated Tier-2 warning is thrown as this
 error, carrying the warning's own code (so `code` is a [FatalCode](#fatalcode) or
-a [WarningCode](#warningcode)), its bounded message and a `snippet` of the
-**first 40 characters of the input**. That snippet is the head of the
-message rather than the deviation's own segment, so it is usually the MSH
-header; it is deliberately not re-pointed at the offending segment, since
-doing so would move more clinical content into the unredacted field.
+a [WarningCode](#warningcode)), its bounded message and its position.
 
 Test for the fatal codes you handle and treat any other `code` as an
 escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a
@@ -1920,7 +1910,7 @@ try {
   parseHL7("");
 } catch (err) {
   if (err instanceof Hl7ParseError && err.code === "HL7_EMPTY_INPUT") {
-    // handle empty input: err.position, err.snippet available
+    // handle empty input: err.position says where
   }
 }
 ```
@@ -1933,12 +1923,12 @@ try {
 
 ##### Constructor
 
-> **new Hl7ParseError**(`code`, `message`, `position`, `snippet`): [`Hl7ParseError`](#hl7parseerror)
+> **new Hl7ParseError**(`code`, `message`, `position`): [`Hl7ParseError`](#hl7parseerror)
 
 **`Internal`**
 
-Construct a new `Hl7ParseError`. All four fields are required so every
-thrower populates full positional context.
+Construct a new `Hl7ParseError`. Every thrower supplies the code, a bounded message and
+the position.
 
 ###### Parameters
 
@@ -1953,10 +1943,6 @@ thrower populates full positional context.
 ###### position
 
 [`Hl7Position`](#hl7position)
-
-###### snippet
-
-`string`
 
 ###### Returns
 
@@ -1979,9 +1965,19 @@ A [FatalCode](#fatalcode), or the [WarningCode](#warningcode) of a warning escal
 
 > `readonly` **position**: [`Hl7Position`](#hl7position)
 
-##### snippet
+Where the parser stopped: the segment, and the field where one is known.
 
-> `readonly` **snippet**: `string`
+##### ~~snippet~~
+
+> `readonly` **snippet**: `string` = `""`
+
+Always the empty string. It once held up to 40 characters of the input, which could be a
+patient's name or record number; an error now carries no text from the input.
+
+###### Deprecated
+
+Read `code` and `position` instead. This field is removed in the next minor
+release.
 
 ***
 

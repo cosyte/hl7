@@ -107,7 +107,7 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
   });
 
-  it("fatal errors carry populated message, position, snippet fields (shape)", () => {
+  it("fatal errors carry populated message and position, and an empty snippet", () => {
     let caught: unknown;
     try {
       parseHL7("PID|1");
@@ -118,7 +118,7 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     if (caught instanceof Hl7ParseError) {
       expect(caught.message.length).toBeGreaterThan(0);
       expect(caught.position.segmentIndex).toBe(0);
-      expect(caught.snippet.length).toBeGreaterThan(0);
+      expect(caught.snippet).toBe("");
     }
   });
 });

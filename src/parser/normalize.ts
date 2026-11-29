@@ -259,7 +259,6 @@ export function chunkDecoder(charset: string | undefined, emit: EmitFn): ChunkDe
               "parseHL7 reads such a message verbatim, which a streamed read cannot do once it has " +
               "handed out earlier segments: parse the message whole with parseHL7.",
             CHARSET_POSITION,
-            "",
           );
         }
       },

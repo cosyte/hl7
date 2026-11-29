@@ -77,8 +77,8 @@ describe("What is safe to log", () => {
     expect(text).not.toBe("");
   });
 
-  it("names Hl7ParseError.snippet as never to log", () => {
-    expect(text).toMatch(/Hl7ParseError\.snippet/u);
+  it("says Hl7ParseError.snippet is always empty", () => {
+    expect(text).toMatch(/`Hl7ParseError\.snippet`, which is always empty/u);
   });
 
   /** The results and shapes whose `raw` carries input verbatim: a whole message, a segment, a field. */

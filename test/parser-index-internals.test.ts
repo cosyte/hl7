@@ -60,7 +60,6 @@ describe("makeEmitter", () => {
           throw new Error("caller handler failed");
         },
       },
-      "MSH|^~\\&|",
       profile,
     );
     expect(() => {

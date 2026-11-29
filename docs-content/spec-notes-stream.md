@@ -146,9 +146,8 @@ a field value**, so no PHI is exposed.
 MSH-18, the byte order mark, MLLP framing, line endings, delimiters, the scanner, the segment-name
 and structure checks) one segment at a time, so each segment and its warnings are the ones
 `parseHL7` gives for the whole message. It decodes bytes once MSH has arrived, in the character set
-MSH-18 or `options.charset` names, a chunk at a time. A segment is built when the next one begins,
-and the first only once 42 characters have arrived, so a strict-mode error carries the same
-snippet `parseHL7` gives. Its two documented differences, invalid bytes for a strictly decoded set
+MSH-18 or `options.charset` names, a chunk at a time. A segment is built when the next one begins.
+Its two documented differences, invalid bytes for a strictly decoded set
 and the order of strict-mode errors, are on the [how-to page](./read-as-it-arrives.md).
 
 ## Put it to use

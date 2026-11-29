@@ -39,7 +39,6 @@ const RUN_CONFIG = { numRuns: 200 } as const;
  * code point (`…`). Locked here so a regression in the bound surfaces
  * as a test failure, not a silent PHI-exposure blow-out.
  */
-const SNIPPET_BOUND = 41;
 
 /**
  * Fixed synthetic PHI-shaped tokens. Each is distinct enough to never
@@ -297,8 +296,8 @@ describe("property: PHI safety when a field-internal line break forges a segment
   });
 });
 
-describe("Hl7ParseError.snippet length bound", () => {
-  it("snippet stays ≤ 41 chars (40 + ellipsis) for arbitrarily-large fatal inputs", () => {
+describe("Hl7ParseError.snippet is empty", () => {
+  it("snippet is empty for arbitrarily-large fatal inputs", () => {
     // Generate adversarially-sized inputs and check the snippet bound on any
     // fatal that fires. By design, snippet CONTENT may carry PHI: the bound
     // is what locks the consumer-redaction contract.
@@ -308,7 +307,7 @@ describe("Hl7ParseError.snippet length bound", () => {
           parseHL7(raw);
         } catch (err) {
           if (err instanceof Hl7ParseError) {
-            expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+            expect(err.snippet).toBe("");
           }
         }
       }),
@@ -316,7 +315,7 @@ describe("Hl7ParseError.snippet length bound", () => {
     );
   });
 
-  it("HL7_EMPTY_INPUT fatal carries a bounded (length-0) snippet", () => {
+  it("HL7_EMPTY_INPUT fatal carries an empty snippet", () => {
     try {
       parseHL7("");
       // Reaching here is a contract violation; parseHL7("") MUST throw.
@@ -325,12 +324,12 @@ describe("Hl7ParseError.snippet length bound", () => {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
         expect(err.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
-        expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+        expect(err.snippet).toBe("");
       }
     }
   });
 
-  it("oversized MSH-shaped fatal input yields a bounded snippet", () => {
+  it("oversized MSH-shaped fatal input yields an empty snippet", () => {
     // A long line beginning with `MSH` but with bad encoding chars triggers
     // HL7_INVALID_ENCODING_CHARACTERS; the input is well over 40 chars so the
     // bound is exercised against truncation, not against short inputs.
@@ -340,9 +339,8 @@ describe("Hl7ParseError.snippet length bound", () => {
       throw new Error("expected parseHL7 to throw on bad encoding chars");
     } catch (err) {
       if (err instanceof Hl7ParseError) {
-        expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+        expect(err.snippet).toBe("");
         // Snippet must not be the entire 2003-char input.
-        expect(err.snippet.length).toBeLessThan(big.length);
       }
     }
   });
