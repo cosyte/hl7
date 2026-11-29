@@ -113,8 +113,8 @@ type DeclaredFieldName<C, S extends string> =
  *
  * @example
  * ```ts
- * import { defineProfile, type ProfileFieldName } from "@cosyte/hl7";
- * const epic = defineProfile({
+ * import { defineHl7Profile, type ProfileFieldName } from "@cosyte/hl7";
+ * const epic = defineHl7Profile({
  *   name: "epic",
  *   customSegments: { ZDP: { fields: { departmentCode: 3, departmentName: 4 } } },
  * });
@@ -129,7 +129,7 @@ export type ProfileFieldName<P, S extends string> = P extends {
   : string;
 
 /**
- * The profile {@link defineProfile} produces for one options object: every
+ * The profile {@link defineHl7Profile} produces for one options object: every
  * member of the general {@link Profile} interface, with `customSegments` at the
  * declarations that options object actually carries (its own, merged with every
  * parent's).
@@ -141,8 +141,8 @@ export type ProfileFieldName<P, S extends string> = P extends {
  *
  * @example
  * ```ts
- * import { defineProfile, type Profile } from "@cosyte/hl7";
- * const epic = defineProfile({
+ * import { defineHl7Profile, type Profile } from "@cosyte/hl7";
+ * const epic = defineHl7Profile({
  *   name: "epic",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -168,8 +168,8 @@ export interface DefinedProfile<O> extends Omit<Profile, "customSegments"> {
  *
  * @example
  * ```ts
- * import { defineProfile, parseHL7 } from "@cosyte/hl7";
- * const epic = defineProfile({
+ * import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+ * const epic = defineHl7Profile({
  *   name: "epic",
  *   customSegments: { ZDP: { fields: { departmentCode: 3, departmentName: 4 } } },
  * });

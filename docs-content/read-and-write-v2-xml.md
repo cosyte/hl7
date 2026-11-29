@@ -66,7 +66,7 @@ What the reader does:
   carries does not matter to the reader, so it needs no table of data types for any version. Two
   things about it do: the components of one value must all name the same type, and none may be
   named for a segment, its own or another (`PID.3` or `OBX.1` inside `PID.5`). Either is refused
-  with `UNEXPECTED_ELEMENT`.
+  with `HL7_XML_UNEXPECTED_ELEMENT`.
 - **It walks through groups.** An element named `STRUCTURE.GROUP`, whatever the group is called,
   is a group, and its segments are read in document order. The reader needs no group table, so a
   grouped document reads the same as the one above.
@@ -77,12 +77,12 @@ What the reader does:
   the pipe form's `\H\`, and `<escape V=".br"/>` as `\.br\`. Its `V` must be highlighting (`H`,
   `N`) or a formatting command (`.br`, `.sp`, `.in`, `.ti`, `.sk`, `.ce`, `.fi`, `.nf`, with an
   optional signed number); any other, or an `escape` element that holds text or elements, is
-  refused with `ESCAPE_NOT_SUPPORTED`.
+  refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`.
 - **`""` is the explicit null,** as it is in the pipe form.
 - **MSH.1 and MSH.2 set the delimiters,** and must be the first two fields of the first segment,
   which must be MSH. A five-character MSH.2 declares the v2.7 truncation character.
 - **One document is one message.** A second MSH anywhere in the document is refused with
-  `UNEXPECTED_ELEMENT`, so it cannot set new delimiters for the segments after it.
+  `HL7_XML_UNEXPECTED_ELEMENT`, so it cannot set new delimiters for the segments after it.
 - **It takes `parseHL7`'s options** (`strict`, `onWarning`, `profile`, `lazy` and the rest), and
   reports the same warnings. A message read from XML is lazy by default, as any other is.
 - **It reads a string.** Decode the bytes you received (UTF-8 for most senders) before you call
@@ -92,29 +92,29 @@ What the reader does:
 ## Hostile input is refused
 
 The reader builds no DOM and applies the same rules as our C-CDA reader. It refuses, with an
-`Hl7XmlError` whose `code` comes from `XML_ERROR_CODES`:
+`Hl7XmlError` whose `code` comes from `HL7_XML_ERROR_CODES`:
 
-| Code                     | When                                                                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `DTD_NOT_ALLOWED`        | The document declares a DTD or an entity (`<!DOCTYPE`, `<!ENTITY`).                                                                    |
-| `ENTITY_NOT_ALLOWED`     | It references an entity other than the five XML predefines.                                                                            |
-| `FORBIDDEN_CHARACTER`    | It holds a character XML 1.0 does not allow, written or referenced.                                                                    |
-| `INPUT_TOO_LARGE`        | It is over `limits.maxInputBytes`, 30,000,000 by default.                                                                              |
-| `DEPTH_LIMIT_EXCEEDED`   | Its elements nest deeper than `limits.maxDepth`, 64 by default.                                                                        |
-| `ELEMENT_LIMIT_EXCEEDED` | It has more than `limits.maxElements` elements, 1,000,000 by default, each empty position a skipped-over element names counted as one. |
-| `NOT_WELL_FORMED`        | It is not well-formed XML, an element that repeats an attribute (`<NTE a="1" a="2">`) among them.                                      |
-| `INVALID_OPTIONS`        | A limit is not a number, NaN included. `Infinity` lifts a cap; zero or a negative number refuses every document.                       |
+| Code                             | When                                                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `HL7_XML_DTD_NOT_ALLOWED`        | The document declares a DTD or an entity (`<!DOCTYPE`, `<!ENTITY`).                                                                    |
+| `HL7_XML_ENTITY_NOT_ALLOWED`     | It references an entity other than the five XML predefines.                                                                            |
+| `HL7_XML_FORBIDDEN_CHARACTER`    | It holds a character XML 1.0 does not allow, written or referenced.                                                                    |
+| `HL7_XML_INPUT_TOO_LARGE`        | It is over `limits.maxInputBytes`, 30,000,000 by default.                                                                              |
+| `HL7_XML_DEPTH_LIMIT_EXCEEDED`   | Its elements nest deeper than `limits.maxDepth`, 64 by default.                                                                        |
+| `HL7_XML_ELEMENT_LIMIT_EXCEEDED` | It has more than `limits.maxElements` elements, 1,000,000 by default, each empty position a skipped-over element names counted as one. |
+| `HL7_XML_NOT_WELL_FORMED`        | It is not well-formed XML, an element that repeats an attribute (`<NTE a="1" a="2">`) among them.                                      |
+| `HL7_XML_INVALID_OPTIONS`        | A limit is not a number, NaN included. `Infinity` lifts a cap; zero or a negative number refuses every document.                       |
 
 A document that is well-formed XML but not the shape of a v2 message is refused too:
 
-| Code                          | When                                                                                                                                                                                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NAMESPACE_NOT_SUPPORTED`     | An element is in a namespace other than `urn:hl7-org:v2xml` or none.                                                                                                                                                  |
-| `INVALID_ENCODING_CHARACTERS` | The first segment is not MSH, MSH does not open with one MSH.1 and one MSH.2, or they are not one and four or five characters.                                                                                        |
-| `UNEXPECTED_ELEMENT`          | An element is not a segment, group, field, component or subcomponent where it stands: a second MSH, a field of another segment, a component named for a segment, or components of one value named for two data types. |
-| `MIXED_CONTENT`               | An element holds both text and child elements, or text stands between segments or fields.                                                                                                                             |
-| `OUT_OF_ORDER`                | A field comes before one it should follow, or a component or subcomponent repeats or comes out of order.                                                                                                              |
-| `ESCAPE_NOT_SUPPORTED`        | An `escape` element that is not a formatting escape or holds anything, or the escape character in text (see below).                                                                                                   |
+| Code                                  | When                                                                                                                                                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HL7_XML_NAMESPACE_NOT_SUPPORTED`     | An element is in a namespace other than `urn:hl7-org:v2xml` or none.                                                                                                                                                  |
+| `HL7_XML_INVALID_ENCODING_CHARACTERS` | The first segment is not MSH, MSH does not open with one MSH.1 and one MSH.2, or they are not one and four or five characters.                                                                                        |
+| `HL7_XML_UNEXPECTED_ELEMENT`          | An element is not a segment, group, field, component or subcomponent where it stands: a second MSH, a field of another segment, a component named for a segment, or components of one value named for two data types. |
+| `HL7_XML_MIXED_CONTENT`               | An element holds both text and child elements, or text stands between segments or fields.                                                                                                                             |
+| `HL7_XML_OUT_OF_ORDER`                | A field comes before one it should follow, or a component or subcomponent repeats or comes out of order.                                                                                                              |
+| `HL7_XML_ESCAPE_NOT_SUPPORTED`        | An `escape` element that is not a formatting escape or holds anything, or the escape character in text (see below).                                                                                                   |
 
 Delimiters that `parseHL7` itself refuses, such as two the same, are left to its own
 `Hl7ParseError`, as they would be in the pipe form.
@@ -133,7 +133,7 @@ try {
   if (error instanceof Hl7XmlError) code = error.code;
 }
 
-code; // => "DTD_NOT_ALLOWED"
+code; // => "HL7_XML_DTD_NOT_ALLOWED"
 ```
 
 ## Write a message
@@ -146,7 +146,7 @@ is to read them from a message your partner sent, or from one of their examples,
 
 The writer also places the segments in the message structure's group elements. We ship no group
 table, so it takes the structure from you in `groups`, and refuses a message written without it
-with `GROUPS_UNKNOWN`. An ACK has no groups, so this one is written with `groups: "none"`:
+with `HL7_XML_GROUPS_UNKNOWN`. An ACK has no groups, so this one is written with `groups: "none"`:
 
 ```ts runnable
 import { parseHL7, toHl7Xml } from "@cosyte/hl7";
@@ -228,28 +228,28 @@ What the writer does:
 - **The root element is the message structure:** the `structure` option, else the structure in
   `groups`, else MSH-9.3, else the structure our message structure registry gives MSH-9.1 and
   MSH-9.2. `ADT^A04` with no MSH-9.3 is written `<ADT_A01>`, since the two events share one
-  structure. A code and trigger the registry does not map is refused with `STRUCTURE_UNKNOWN`
+  structure. A code and trigger the registry does not map is refused with `HL7_XML_STRUCTURE_UNKNOWN`
   rather than guessed. The namespace is `urn:hl7-org:v2xml`, or none with `namespace: null`.
 - **Segments are placed in groups,** each written as an element named for the structure and the
   group (`ORU_R01.REPORT`), nested and repeated as the structure gives them. The structure comes
-  from `groups`. Without it the writer refuses with `GROUPS_UNKNOWN`, which names the structure;
+  from `groups`. Without it the writer refuses with `HL7_XML_GROUPS_UNKNOWN`, which names the structure;
   `groups: "none"` writes every segment directly under the root. Segments that do not fit the structure (a
-  required segment missing, or one with no place in it) are refused with `STRUCTURE_MISMATCH`.
+  required segment missing, or one with no place in it) are refused with `HL7_XML_STRUCTURE_MISMATCH`.
 - **A field or component with a composite type in `dataTypes` is written with child elements,**
   even when it holds one value (`<OBX.3><CWE.1>TST-1</CWE.1></OBX.3>`), as the encoding requires.
   One with a primitive type (`ST`, `TX`, `FT`, `NM`, `ID`, `IS`, `SI`, `DT`, `DTM`, `TM`, `GTS`,
-  `SNM`) or none is written as text when it holds one value, and refused with `DATA_TYPE_UNKNOWN`
+  `SNM`) or none is written as text when it holds one value, and refused with `HL7_XML_DATA_TYPE_UNKNOWN`
   when it holds more.
 - **Formatting escapes are `escape` elements, in `TX` and `FT` values.** In a value typed `TX` or
   `FT`, `\H\` is written `<escape V="H"/>`, `\.br\` and a line break `<escape V=".br"/>`, and
   `\.in+4\` `<escape V=".in+4"/>`. In any other value a formatting escape is refused with
-  `ESCAPE_NOT_SUPPORTED`, except a line break, which is written `&#10;`: the standard allows
+  `HL7_XML_ESCAPE_NOT_SUPPORTED`, except a line break, which is written `&#10;`: the standard allows
   formatting escapes only in text fields (HL7 v2 chapter 2, the escape sequences in text fields),
   so tell the writer which fields are `TX` or `FT` (`"NTE.3": "FT"`).
 - **Hex escapes are character references.** `\Xc9\` in a message whose MSH-18 is `8859/1` is
   written `&#xc9;`. The bytes are decoded in MSH-18's character set: ASCII (MSH-18 blank),
   `UNICODE UTF-8`, `8859/1` or `WINDOWS-1252`. Bytes that are not text in it, or any other
-  character set, are refused with `ESCAPE_NOT_SUPPORTED`, as are character set switches
+  character set, are refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`, as are character set switches
   (`\C..\`, `\M..\`) and vendor escapes (`\Z..\`). In `WINDOWS-1252` that includes the five
   bytes the set assigns no character (81, 8D, 8F, 90 and 9D): decoded, each would be the C1
   control of the same number, which no sender means, so the escape is refused rather than written
@@ -262,7 +262,7 @@ What the writer does:
   same field count. Empty components and subcomponents after the last filled one are not kept:
   `a^` is written and read back as `a`, the same value.
 - A data type named for a segment (`"PID.3": "PID"`, `"PID.3": "OBX"`) is refused with
-  `INVALID_OPTIONS`, and a message holding a second MSH with `UNEXPECTED_ELEMENT`, since the reader
+  `HL7_XML_INVALID_OPTIONS`, and a message holding a second MSH with `HL7_XML_UNEXPECTED_ELEMENT`, since the reader
   refuses both.
 - A carriage return in a value is written `&#13;`.
 - `parseHL7Xml` reads what it writes back to the same model, for any delimiters.
@@ -280,7 +280,7 @@ XML schemas and an implementation guide that uses them. We quote none of their t
   the namespace.
 - The HL7 v2 standard, chapter 2, on escape sequences in text fields. It names `TX`, `FT` and `CF`
   as the types that carry formatting escapes. The writer allows `escape` elements in `TX` and `FT`
-  only, so a `CF` value that holds a formatting escape is refused with `ESCAPE_NOT_SUPPORTED`; we
+  only, so a `CF` value that holds a formatting escape is refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`; we
   found no published rule for how the XML encoding writes it.
 - A public copy of the v2.5 and v2.4 v2 XML schemas
   (<https://schemas.liquid-technologies.com/HL7/hl7_25_xsd/oru_r01_xsd.html> and the pages beside
@@ -300,9 +300,9 @@ yourself.
 
 - **The escape character in text.** No source we found says how a `\` (the third character of
   MSH.2) in a value is written in XML. The reader refuses one in text, and the writer refuses a
-  value holding one, both with `ESCAPE_NOT_SUPPORTED`.
+  value holding one, both with `HL7_XML_ESCAPE_NOT_SUPPORTED`.
 - **A composite with no data type.** The rules give no element name for one, so the writer refuses
-  it with `DATA_TYPE_UNKNOWN`. We ship no table of each version's data types; the writer takes them
+  it with `HL7_XML_DATA_TYPE_UNKNOWN`. We ship no table of each version's data types; the writer takes them
   from you. A field whose type follows another field, such as OBX-5 following OBX-2, gets one type
   per key, so `xmlDataTypes` leaves out a key it saw with two types and the writer then refuses a
   composite there.

@@ -116,7 +116,7 @@ describe("public exports: structure surface", () => {
     expect(typeof mod.missingRequiredSegment).toBe("function");
     expect(typeof mod.findMessageStructureDefinition).toBe("function");
     expect(typeof mod.STRUCTURE_REGISTRY_PROVENANCE).toBe("object");
-    expect(mod.WARNING_CODES.MISSING_EXPECTED_GROUP).toBe("MISSING_EXPECTED_GROUP");
+    expect(mod.HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP).toBe("HL7_MISSING_EXPECTED_GROUP");
   });
 
   it("structure types resolve (compile-time check via usage)", async () => {

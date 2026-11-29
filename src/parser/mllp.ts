@@ -3,7 +3,7 @@
  * `@cosyte/hl7` parser pipeline. MLLP wraps an HL7 v2 message with a
  * start-block byte (`0x0B` / VT) and an end-block pair (`0x1C` / FS followed
  * by `0x0D` / CR). This module strips those control bytes and flags the event
- * via the `MLLP_FRAMING_STRIPPED` Tier-2 warning.
+ * via the `HL7_MLLP_FRAMING_STRIPPED` Tier-2 warning.
  *
  * MLLP stripping runs after BOM strip and before
  * line-ending normalization in the overall pipeline. `parseHL7` composes the
@@ -19,7 +19,7 @@ import type { Hl7Position } from "./types.js";
  * Result of an MLLP framing strip. `wasFramed` is `true` iff any of the three
  * MLLP control bytes (VT = `0x0B`, FS = `0x1C`, trailing CR = `0x0D` paired
  * with an FS) were removed from the input: the signal downstream code uses
- * to decide whether to emit an `MLLP_FRAMING_STRIPPED` warning.
+ * to decide whether to emit an `HL7_MLLP_FRAMING_STRIPPED` warning.
  *
  * @example
  * ```ts
@@ -68,7 +68,7 @@ export function stripMllp(input: string): StripMllpResult {
 }
 
 /**
- * Emit an `MLLP_FRAMING_STRIPPED` warning via the supplied callback when the
+ * Emit an `HL7_MLLP_FRAMING_STRIPPED` warning via the supplied callback when the
  * given strip result indicates framing bytes were removed. No-op when
  * `result.wasFramed` is false. Kept as a companion helper (rather than
  * collapsed into `stripMllp`) so the two concerns (transform and emit)

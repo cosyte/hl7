@@ -1,6 +1,6 @@
 /**
  * Tier-2 warning registry and factories for the `@cosyte/hl7` parser
- * pipeline. Consumers compare `warning.code === WARNING_CODES.<CODE>` to
+ * pipeline. Consumers compare `warning.code === HL7_WARNING_CODES.<CODE>` to
  * narrow and react; the parser uses the factories here to construct every
  * warning it emits so that messages, payload shape, and positional context
  * stay consistent across stages.
@@ -18,7 +18,7 @@ import type { Hl7Position } from "./types.js";
  *
  * Separate from {@link safeDerivedToken} because a shape test is structurally
  * the wrong instrument here, and no regex can be made right. Table 0211 is a
- * **closed enumerated table**, and `UNKNOWN_CHARSET` fires precisely when a
+ * **closed enumerated table**, and `HL7_UNKNOWN_CHARSET` fires precisely when a
  * label is absent from it, so at the moment of the warning there is no
  * spec-defined spelling left to test against: `UNICODE UTF-8` and a patient
  * name are shape-siblings. The bound is therefore **membership**, not
@@ -38,55 +38,75 @@ export function safeCharsetLabel(value: string): string {
 /**
  * Stable string codes for every Tier-2 warning the parser may emit. The
  * registry is frozen via `as const` so TypeScript infers the exact string
- * literal union for `WarningCode`: there is zero runtime cost and no
+ * literal union for `Hl7WarningCode`: there is zero runtime cost and no
  * magic-string comparisons for consumers.
  *
  * @example
  * ```ts
- * import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+ * import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
  * const msg = parseHL7(raw);
- * if (msg.warnings.some((w) => w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED)) {
+ * if (msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED)) {
  *   // handle MLLP-wrapped input
  * }
  * ```
  */
+export const HL7_WARNING_CODES = {
+  HL7_MLLP_FRAMING_STRIPPED: "HL7_MLLP_FRAMING_STRIPPED",
+  HL7_FIELD_WHITESPACE_TRIMMED: "HL7_FIELD_WHITESPACE_TRIMMED",
+  HL7_UNKNOWN_ESCAPE_SEQUENCE: "HL7_UNKNOWN_ESCAPE_SEQUENCE",
+  HL7_TIMESTAMP_FALLBACK_FORMAT: "HL7_TIMESTAMP_FALLBACK_FORMAT",
+  HL7_SEGMENT_CASE: "HL7_SEGMENT_CASE",
+  HL7_UNKNOWN_SEGMENT: "HL7_UNKNOWN_SEGMENT",
+  HL7_ENCODING_MISMATCH: "HL7_ENCODING_MISMATCH",
+  HL7_MISSING_EXPECTED_GROUP: "HL7_MISSING_EXPECTED_GROUP",
+  HL7_UNKNOWN_CHARSET: "HL7_UNKNOWN_CHARSET",
+  HL7_UNSUPPORTED_CHARSET: "HL7_UNSUPPORTED_CHARSET",
+  HL7_ACK_NO_CORRELATION_ID: "HL7_ACK_NO_CORRELATION_ID",
+  HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR: "HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR",
+  HL7_BATCH_COUNT_MISMATCH: "HL7_BATCH_COUNT_MISMATCH",
+  HL7_BATCH_MISSING_TRAILER: "HL7_BATCH_MISSING_TRAILER",
+  HL7_UNTERMINATED_STREAM_MESSAGE: "HL7_UNTERMINATED_STREAM_MESSAGE",
+  HL7_NON_REPEATING_FIELD_REPEATED: "HL7_NON_REPEATING_FIELD_REPEATED",
+} as const;
+
+/**
+ * The warning codes under their names from before the `HL7_` prefix. Each key is an old name and each
+ * value the prefixed code it became, so a comparison written through this object keeps working.
+ *
+ * @deprecated Use {@link HL7_WARNING_CODES}. This object is removed in the next minor release.
+ */
 export const WARNING_CODES = {
-  MLLP_FRAMING_STRIPPED: "MLLP_FRAMING_STRIPPED",
-  FIELD_WHITESPACE_TRIMMED: "FIELD_WHITESPACE_TRIMMED",
-  UNKNOWN_ESCAPE_SEQUENCE: "UNKNOWN_ESCAPE_SEQUENCE",
-  TIMESTAMP_FALLBACK_FORMAT: "TIMESTAMP_FALLBACK_FORMAT",
-  SEGMENT_CASE: "SEGMENT_CASE",
-  EXTRA_FIELDS: "EXTRA_FIELDS",
-  UNKNOWN_SEGMENT: "UNKNOWN_SEGMENT",
-  DUPLICATE_REQUIRED_SEGMENT: "DUPLICATE_REQUIRED_SEGMENT",
-  ENCODING_MISMATCH: "ENCODING_MISMATCH",
-  MISSING_REQUIRED_FIELD: "MISSING_REQUIRED_FIELD",
-  MISSING_EXPECTED_GROUP: "MISSING_EXPECTED_GROUP",
-  OUT_OF_ORDER_SEGMENT: "OUT_OF_ORDER_SEGMENT",
-  VERSION_MISMATCH: "VERSION_MISMATCH",
-  UNKNOWN_CHARSET: "UNKNOWN_CHARSET",
-  UNSUPPORTED_CHARSET: "UNSUPPORTED_CHARSET",
-  ACK_NO_CORRELATION_ID: "ACK_NO_CORRELATION_ID",
-  MERGE_MISSING_PRIOR_OR_SURVIVOR: "MERGE_MISSING_PRIOR_OR_SURVIVOR",
-  BATCH_COUNT_MISMATCH: "BATCH_COUNT_MISMATCH",
-  BATCH_MISSING_TRAILER: "BATCH_MISSING_TRAILER",
-  UNTERMINATED_STREAM_MESSAGE: "UNTERMINATED_STREAM_MESSAGE",
-  NON_REPEATING_FIELD_REPEATED: "NON_REPEATING_FIELD_REPEATED",
+  MLLP_FRAMING_STRIPPED: HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
+  FIELD_WHITESPACE_TRIMMED: HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+  UNKNOWN_ESCAPE_SEQUENCE: HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+  TIMESTAMP_FALLBACK_FORMAT: HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT,
+  SEGMENT_CASE: HL7_WARNING_CODES.HL7_SEGMENT_CASE,
+  UNKNOWN_SEGMENT: HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+  ENCODING_MISMATCH: HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
+  MISSING_EXPECTED_GROUP: HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
+  UNKNOWN_CHARSET: HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET,
+  UNSUPPORTED_CHARSET: HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
+  ACK_NO_CORRELATION_ID: HL7_WARNING_CODES.HL7_ACK_NO_CORRELATION_ID,
+  MERGE_MISSING_PRIOR_OR_SURVIVOR: HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
+  BATCH_COUNT_MISMATCH: HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH,
+  BATCH_MISSING_TRAILER: HL7_WARNING_CODES.HL7_BATCH_MISSING_TRAILER,
+  UNTERMINATED_STREAM_MESSAGE: HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE,
+  NON_REPEATING_FIELD_REPEATED: HL7_WARNING_CODES.HL7_NON_REPEATING_FIELD_REPEATED,
 } as const;
 
 /**
  * Discriminant type for `Hl7ParseWarning.code`. Narrowing a warning by this
  * code lets consumers write exhaustive `switch` blocks (enabled by the
  * `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
- * comparison against the `WARNING_CODES` registry.
+ * comparison against the `HL7_WARNING_CODES` registry.
  *
  * @example
  * ```ts
- * import type { Hl7ParseWarning, WarningCode } from "@cosyte/hl7";
+ * import type { Hl7ParseWarning, Hl7WarningCode } from "@cosyte/hl7";
  * function describe(w: Hl7ParseWarning): string {
- *   const code: WarningCode = w.code;
+ *   const code: Hl7WarningCode = w.code;
  *   switch (code) {
- *     case "MLLP_FRAMING_STRIPPED":
+ *     case "HL7_MLLP_FRAMING_STRIPPED":
  *       return "stripped MLLP framing";
  *     default:
  *       return `warning: ${code}`;
@@ -94,7 +114,14 @@ export const WARNING_CODES = {
  * }
  * ```
  */
-export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
+export type Hl7WarningCode = (typeof HL7_WARNING_CODES)[keyof typeof HL7_WARNING_CODES];
+
+/**
+ * The name this type had before the `Hl7` prefix.
+ *
+ * @deprecated Use {@link Hl7WarningCode}. This alias is removed in the next minor release.
+ */
+export type WarningCode = Hl7WarningCode;
 
 /**
  * Data shape for every Tier-2 warning emitted by the parser. Warnings are
@@ -106,20 +133,20 @@ export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
  * ```ts
  * import type { Hl7ParseWarning } from "@cosyte/hl7";
  * const w: Hl7ParseWarning = {
- *   code: "UNKNOWN_SEGMENT",
+ *   code: "HL7_UNKNOWN_SEGMENT",
  *   message: "Unknown segment: ZZZ",
  *   position: { segmentIndex: 4 },
  * };
  * ```
  */
 export interface Hl7ParseWarning {
-  readonly code: WarningCode;
+  readonly code: Hl7WarningCode;
   readonly message: string;
   readonly position: Hl7Position;
 }
 
 /**
- * Build a `MLLP_FRAMING_STRIPPED` warning. Emitted once per parse when the
+ * Build a `HL7_MLLP_FRAMING_STRIPPED` warning. Emitted once per parse when the
  * preprocessor detects and removes MLLP framing bytes (`0x0B` / `0x1C` /
  * trailing `0x0D`) from the input.
  *
@@ -131,14 +158,14 @@ export interface Hl7ParseWarning {
  */
 export function mllpFramingStripped(position: Hl7Position): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.MLLP_FRAMING_STRIPPED,
+    code: HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
     message: "MLLP framing bytes (VT/FS/CR) were stripped from the input.",
     position,
   };
 }
 
 /**
- * Build a `FIELD_WHITESPACE_TRIMMED` warning. Emitted when the parser trims
+ * Build a `HL7_FIELD_WHITESPACE_TRIMMED` warning. Emitted when the parser trims
  * leading or trailing whitespace from a field value (the `trimFields`
  * option, on by default). The message carries only the leading/trailing
  * character **counts**: NEVER the field value itself (before or after
@@ -161,7 +188,7 @@ export function fieldWhitespaceTrimmed(
   if (trailingCount > 0) parts.push(`${String(trailingCount)} trailing`);
   const summary = parts.length > 0 ? parts.join(" + ") : "0";
   return {
-    code: WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
+    code: HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
     message: `Field had ${summary} whitespace character(s) trimmed.`,
     position,
   };
@@ -208,7 +235,7 @@ export function classifyEscapeType(body: string): string | null {
 }
 
 /**
- * Build an `UNKNOWN_ESCAPE_SEQUENCE` warning for a **terminated** escape
+ * Build an `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning for a **terminated** escape
  * sequence (`\..\`) whose body is not a recognized HL7 escape. The message
  * NEVER embeds the escape body: only its length and, when the body's first
  * character is a recognized HL7 escape-identifier letter (structural HL7
@@ -229,14 +256,14 @@ export function unknownEscapeSequence(position: Hl7Position, body: string): Hl7P
   const type = classifyEscapeType(body);
   const typeClause = type !== null ? ` of type "${type}"` : "";
   return {
-    code: WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+    code: HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
     message: `Unknown HL7 escape sequence${typeClause} (${String(body.length)} chars) preserved verbatim.`,
     position,
   };
 }
 
 /**
- * Build an `UNKNOWN_ESCAPE_SEQUENCE` warning for an **unterminated** escape
+ * Build an `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning for an **unterminated** escape
  * (an escape character with no closing partner before end-of-input). The
  * "body" in this case is the entire remainder of the field, so the message
  * carries NEITHER the body NOR its length (the length of a truncated tail is
@@ -253,14 +280,14 @@ export function unknownEscapeSequence(position: Hl7Position, body: string): Hl7P
  */
 export function unterminatedEscapeSequence(position: Hl7Position): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+    code: HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
     message: "Unterminated HL7 escape sequence preserved verbatim.",
     position,
   };
 }
 
 /**
- * Build a `TIMESTAMP_FALLBACK_FORMAT` warning: a date/time value that did not
+ * Build a `HL7_TIMESTAMP_FALLBACK_FORMAT` warning: a date/time value that did not
  * parse as strict HL7 but did match a fallback format.
  *
  * This is the warning's constructor, not its emit site. The only code path
@@ -284,14 +311,14 @@ export function timestampFallbackFormat(
   matchedFormat: string,
 ): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.TIMESTAMP_FALLBACK_FORMAT,
+    code: HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT,
     message: `Timestamp parsed with fallback format "${matchedFormat}" (not the strict HL7 format).`,
     position,
   };
 }
 
 /**
- * Build a `SEGMENT_CASE` warning. Emitted when a segment identifier carries an
+ * Build a `HL7_SEGMENT_CASE` warning. Emitted when a segment identifier carries an
  * ASCII lowercase letter (e.g. `pid` instead of `PID`, or `Obx` instead of
  * `OBX`), which no segment identifier in the HL7 v2 standard does. The parser accepts the
  * segment and resolves it as the segment it names, so `msg.segments("PID")`,
@@ -310,7 +337,7 @@ export function timestampFallbackFormat(
  */
 export function segmentCase(position: Hl7Position, observed: string): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.SEGMENT_CASE,
+    code: HL7_WARNING_CODES.HL7_SEGMENT_CASE,
     message:
       `Segment identifier "${safeDerivedToken(observed, "segmentId")}" is not uppercase; ` +
       `resolved as "${safeDerivedToken(canonicalSegmentName(observed), "segmentId")}" ` +
@@ -320,30 +347,7 @@ export function segmentCase(position: Hl7Position, observed: string): Hl7ParseWa
 }
 
 /**
- * Build an `EXTRA_FIELDS` warning. Emitted when a segment contains more
- * fields than the profile definition (or HL7 spec) declares: the extras
- * are preserved on `RawSegment.fields` but flagged for consumers.
- *
- * @example
- * ```ts
- * import { extraFields } from "@cosyte/hl7";
- * const w = extraFields({ segmentIndex: 4 }, "PID", 3);
- * ```
- */
-export function extraFields(
-  position: Hl7Position,
-  segmentName: string,
-  extraCount: number,
-): Hl7ParseWarning {
-  return {
-    code: WARNING_CODES.EXTRA_FIELDS,
-    message: `Segment "${safeDerivedToken(segmentName, "segmentId")}" has ${String(extraCount)} more field(s) than the profile declares.`,
-    position,
-  };
-}
-
-/**
- * Build an `UNKNOWN_SEGMENT` warning. Emitted when a segment identifier is
+ * Build an `HL7_UNKNOWN_SEGMENT` warning. Emitted when a segment identifier is
  * not in the HL7 spec's standard set and not registered in the active
  * profile's `customSegments`.
  *
@@ -363,7 +367,7 @@ export function extraFields(
  */
 export function unknownSegment(position: Hl7Position, segmentName: string): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.UNKNOWN_SEGMENT,
+    code: HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     message:
       `Unknown segment "${safeDerivedToken(segmentName, "segmentId")}": no standard HL7 segment ` +
       `of that name (compared ignoring case) and no profile claim.`,
@@ -372,30 +376,7 @@ export function unknownSegment(position: Hl7Position, segmentName: string): Hl7P
 }
 
 /**
- * Build a `DUPLICATE_REQUIRED_SEGMENT` warning. Emitted when a segment the
- * profile marks as singleton appears more than once (e.g. two `MSH`
- * segments). The parser keeps both; the warning alerts the consumer to
- * potential sender bugs.
- *
- * @example
- * ```ts
- * import { duplicateRequiredSegment } from "@cosyte/hl7";
- * const w = duplicateRequiredSegment({ segmentIndex: 1 }, "MSH");
- * ```
- */
-export function duplicateRequiredSegment(
-  position: Hl7Position,
-  segmentName: string,
-): Hl7ParseWarning {
-  return {
-    code: WARNING_CODES.DUPLICATE_REQUIRED_SEGMENT,
-    message: `Required singleton segment "${safeDerivedToken(segmentName, "segmentId")}" appears more than once.`,
-    position,
-  };
-}
-
-/**
- * Build an `ENCODING_MISMATCH` warning. Emitted when the MSH-2 encoding
+ * Build an `HL7_ENCODING_MISMATCH` warning. Emitted when the MSH-2 encoding
  * characters declared by the sender do not match what the parser observed
  * downstream (e.g. the sender declares `^~\&` but uses `!@#$` as actual
  * separators in later segments).
@@ -408,37 +389,14 @@ export function duplicateRequiredSegment(
  */
 export function encodingMismatch(position: Hl7Position, detail: string): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.ENCODING_MISMATCH,
+    code: HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
     message: `Encoding mismatch: ${detail}`,
     position,
   };
 }
 
 /**
- * Build a `MISSING_REQUIRED_FIELD` warning. Emitted when a field the active
- * profile marks as required is empty or missing. Distinct from the
- * `NO_MSH_SEGMENT` fatal, which escalates a missing MSH altogether.
- *
- * @example
- * ```ts
- * import { missingRequiredField } from "@cosyte/hl7";
- * const w = missingRequiredField({ segmentIndex: 0, fieldIndex: 3 }, "MSH", 3);
- * ```
- */
-export function missingRequiredField(
-  position: Hl7Position,
-  segmentName: string,
-  fieldIndex: number,
-): Hl7ParseWarning {
-  return {
-    code: WARNING_CODES.MISSING_REQUIRED_FIELD,
-    message: `Required field ${safeDerivedToken(segmentName, "segmentId")}-${String(fieldIndex)} is missing or empty.`,
-    position,
-  };
-}
-
-/**
- * Build a `MISSING_EXPECTED_GROUP` warning. Emitted once per
+ * Build a `HL7_MISSING_EXPECTED_GROUP` warning. Emitted once per
  * absent Required segment group when the message's (MSH-9.1, MSH-9.2) type is
  * one the structure safety net recognizes and an expected group is entirely
  * missing: e.g. an `ORU^R01` carrying no `OBR`/`OBX` result group, the
@@ -466,7 +424,7 @@ export function missingExpectedGroup(
   anchorSegments: readonly string[],
 ): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.MISSING_EXPECTED_GROUP,
+    code: HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
     message:
       `Message type "${safeDerivedToken(messageType, "messageType")}" is missing its expected "${groupName}" segment group ` +
       `(no ${anchorSegments.join("/")}); message may be truncated or misrouted.`,
@@ -475,7 +433,7 @@ export function missingExpectedGroup(
 }
 
 /**
- * Build a `MISSING_EXPECTED_GROUP` warning naming one absent required SEGMENT.
+ * Build a `HL7_MISSING_EXPECTED_GROUP` warning naming one absent required SEGMENT.
  *
  * This is what the parser emits: once per segment the published structure
  * definition gives a minimum of one and the message does not carry, e.g. an
@@ -513,7 +471,7 @@ export function missingRequiredSegment(
       ? "which its expected structure gives a minimum of one"
       : `which its published structure (${structureId}) gives a minimum of one`;
   return {
-    code: WARNING_CODES.MISSING_EXPECTED_GROUP,
+    code: HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
     message:
       `Message type "${safeDerivedToken(messageType, "messageType")}" is missing segment "${segmentName}", ` +
       `${source}; message may be truncated or misrouted.`,
@@ -522,49 +480,7 @@ export function missingRequiredSegment(
 }
 
 /**
- * Build an `OUT_OF_ORDER_SEGMENT` warning. Emitted when a segment appears
- * outside the order the active profile declares (e.g. `EVN` appearing
- * before `MSH` in a typical ADT message).
- *
- * @example
- * ```ts
- * import { outOfOrderSegment } from "@cosyte/hl7";
- * const w = outOfOrderSegment({ segmentIndex: 2 }, "EVN");
- * ```
- */
-export function outOfOrderSegment(position: Hl7Position, segmentName: string): Hl7ParseWarning {
-  return {
-    code: WARNING_CODES.OUT_OF_ORDER_SEGMENT,
-    message: `Segment "${safeDerivedToken(segmentName, "segmentId")}" appears out of the order declared by the active profile.`,
-    position,
-  };
-}
-
-/**
- * Build a `VERSION_MISMATCH` warning. Emitted when MSH-12 declares an HL7
- * version that does not match what the active profile or `ParseOptions`
- * expected.
- *
- * @example
- * ```ts
- * import { versionMismatch } from "@cosyte/hl7";
- * const w = versionMismatch({ segmentIndex: 0, fieldIndex: 12 }, "2.9", "2.5");
- * ```
- */
-export function versionMismatch(
-  position: Hl7Position,
-  declared: string,
-  expected: string,
-): Hl7ParseWarning {
-  return {
-    code: WARNING_CODES.VERSION_MISMATCH,
-    message: `HL7 version mismatch: message declares "${safeDerivedToken(declared, "version")}", expected "${expected}".`,
-    position,
-  };
-}
-
-/**
- * Build an `UNKNOWN_CHARSET` warning. Emitted when MSH-18 (or an
+ * Build an `HL7_UNKNOWN_CHARSET` warning. Emitted when MSH-18 (or an
  * `options.charset` override) declares a value that is **not a recognized HL7
  * Table-0211 character set**. The parser never guesses an encoding: it reads the
  * raw bytes as `latin1` (a 1:1 byte mapping) so single-byte content stays
@@ -580,14 +496,14 @@ export function versionMismatch(
  */
 export function unknownCharset(position: Hl7Position, requested: string): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.UNKNOWN_CHARSET,
+    code: HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET,
     message: `Unrecognized character set "${safeCharsetLabel(requested)}"; not decoded, bytes read as latin1.`,
     position,
   };
 }
 
 /**
- * Build an `UNSUPPORTED_CHARSET` warning. Emitted when a **recognized**
+ * Build an `HL7_UNSUPPORTED_CHARSET` warning. Emitted when a **recognized**
  * Table-0211 character set is not decoded into text: either because this parser
  * does not decode it (the multibyte / ISO-2022-switched East-Asian sets: JIS,
  * GB 18030, KS X 1001, CNS 11643, BIG-5: and the wide Unicode transforms
@@ -610,14 +526,14 @@ export function unknownCharset(position: Hl7Position, requested: string): Hl7Par
  */
 export function unsupportedCharset(position: Hl7Position, code: string): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.UNSUPPORTED_CHARSET,
+    code: HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
     message: `Character set "${safeCharsetLabel(code)}" was not decoded; bytes read as latin1.`,
     position,
   };
 }
 
 /**
- * Build an `ACK_NO_CORRELATION_ID` warning. Emitted by `buildAck`,
+ * Build an `HL7_ACK_NO_CORRELATION_ID` warning. Emitted by `buildAck`,
  * not by the parser: the inbound message carried no MSH-10 message control ID,
  * so the generated ACK leaves MSA-2 empty and, when a positive accept was
  * requested, downgrades it to an error code rather than fabricating an
@@ -626,14 +542,14 @@ export function unsupportedCharset(position: Hl7Position, code: string): Hl7Pars
  *
  * @example
  * ```ts
- * import { buildAck, WARNING_CODES } from "@cosyte/hl7";
+ * import { buildAck, HL7_WARNING_CODES } from "@cosyte/hl7";
  * const ack = buildAck(inbound, { code: "AA" }); // inbound has no MSH-10
- * ack.warnings.some((w) => w.code === WARNING_CODES.ACK_NO_CORRELATION_ID); // true
+ * ack.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ACK_NO_CORRELATION_ID); // true
  * ```
  */
 export function ackNoCorrelationId(position: Hl7Position): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.ACK_NO_CORRELATION_ID,
+    code: HL7_WARNING_CODES.HL7_ACK_NO_CORRELATION_ID,
     message:
       "Inbound message has no MSH-10 control ID; ACK MSA-2 left empty and any " +
       "positive accept downgraded to an error code (no fabricated AA/CA).",
@@ -642,7 +558,7 @@ export function ackNoCorrelationId(position: Hl7Position): Hl7ParseWarning {
 }
 
 /**
- * Build a `NON_REPEATING_FIELD_REPEATED` warning. Emitted by `msg.patient` (a read-side view: it
+ * Build a `HL7_NON_REPEATING_FIELD_REPEATED` warning. Emitted by `msg.patient` (a read-side view: it
  * attaches to `Patient.warnings`, never to `Hl7Message.warnings`) when PID-35 Species Code, PID-36
  * Breed Code or PID-37 Strain, none of which the standard lets repeat, holds more than one
  * repetition. The view reads the first and says so, rather than drop the rest unseen.
@@ -662,7 +578,7 @@ export function nonRepeatingFieldRepeated(
   repetitions: number,
 ): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.NON_REPEATING_FIELD_REPEATED,
+    code: HL7_WARNING_CODES.HL7_NON_REPEATING_FIELD_REPEATED,
     message:
       `Field ${safeDerivedToken(segmentName, "segmentId")}-${String(fieldIndex)} may not repeat ` +
       `but holds ${String(repetitions)} repetitions; only the first is read.`,
@@ -671,7 +587,7 @@ export function nonRepeatingFieldRepeated(
 }
 
 /**
- * Build a `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning. Emitted
+ * Build a `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning. Emitted
  * by `identityEvents()` (a read-side helper: it attaches to the returned
  * `IdentityEvent.warnings`, never to `Hl7Message.warnings`) when a merge/move
  * trigger event (A18/A34/A35/A36/A39/A40/A41/A42/A43/A44) is missing one side
@@ -705,7 +621,7 @@ export function mergeMissingPriorOrSurvivor(
       ? "no MRG segment carries a usable prior (non-surviving) identifier"
       : "no PID segment carries a usable surviving identifier";
   return {
-    code: WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+    code: HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     message:
       `Identity event "${safeDerivedToken(eventType, "messageType")}" is missing its ${missing} role: ${detail}. ` +
       "Surfacing what is present; the MRG->PID merge direction is not guessed.",
@@ -714,7 +630,7 @@ export function mergeMissingPriorOrSurvivor(
 }
 
 /**
- * Build a `BATCH_COUNT_MISMATCH` warning. Emitted by
+ * Build a `HL7_BATCH_COUNT_MISMATCH` warning. Emitted by
  * `splitBatch()`: attached to the returned `BatchSplitResult.warnings`, never
  * to `Hl7Message.warnings`: when a declared envelope count does not equal the
  * count actually split out: a **BTS-1** batch message count that differs from
@@ -743,7 +659,7 @@ export function batchCountMismatch(
   actual: number,
 ): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.BATCH_COUNT_MISMATCH,
+    code: HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH,
     message:
       `Batch envelope declares ${String(declared)} ${unit}(s) but ${String(actual)} ` +
       `were found; the count mismatch is surfaced and nothing was dropped.`,
@@ -752,7 +668,7 @@ export function batchCountMismatch(
 }
 
 /**
- * Build a `BATCH_MISSING_TRAILER` warning. Emitted by
+ * Build a `HL7_BATCH_MISSING_TRAILER` warning. Emitted by
  * `splitBatch()` (attached to `BatchSplitResult.warnings`) when an envelope
  * header opens a scope that is never closed: a **BHS** batch header with no
  * matching **BTS** trailer, or an **FHS** file header with no matching **FTS**
@@ -777,7 +693,7 @@ export function batchMissingTrailer(
   expectedTrailer: "FTS" | "BTS",
 ): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.BATCH_MISSING_TRAILER,
+    code: HL7_WARNING_CODES.HL7_BATCH_MISSING_TRAILER,
     message:
       `Batch envelope header "${header}" has no matching "${expectedTrailer}" trailer; ` +
       "splitBatch surfaces this but does not reject: a profile that mandates the full envelope may.",
@@ -786,7 +702,7 @@ export function batchMissingTrailer(
 }
 
 /**
- * Build an `UNTERMINATED_STREAM_MESSAGE` warning. Emitted by
+ * Build an `HL7_UNTERMINATED_STREAM_MESSAGE` warning. Emitted by
  * `parseStream()`: attached to a {@link StreamMessageEntry}'s `streamWarnings`,
  * NOT to `Hl7Message.warnings`: when the **final** message in a stream ends
  * without a segment terminator (its last segment ran to end-of-stream with no
@@ -807,7 +723,7 @@ export function batchMissingTrailer(
  */
 export function unterminatedStreamMessage(position: Hl7Position): Hl7ParseWarning {
   return {
-    code: WARNING_CODES.UNTERMINATED_STREAM_MESSAGE,
+    code: HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE,
     message:
       "The final message in the stream ended without a segment terminator; it is still yielded " +
       "in full. If the source terminates every segment, this may indicate a truncated feed.",

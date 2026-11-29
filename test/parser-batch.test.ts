@@ -5,7 +5,7 @@
  *
  *   - single-batch          FHS/BHS/2 msgs/BTS(2)/FTS(1): counts agree
  *   - multi-batch-file      two BHS/BTS batches under one FHS/FTS
- *   - count-mismatch        BTS declares 3, two present  → BATCH_COUNT_MISMATCH
+ *   - count-mismatch        BTS declares 3, two present  → HL7_BATCH_COUNT_MISMATCH
  *   - malformed-mid-batch   a too-short MSH is isolated  → siblings still yield
  *   - bare-message          no envelope                  → passthrough
  *
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, parseHL7, splitBatch } from "../src/index.js";
+import { HL7_WARNING_CODES, parseHL7, splitBatch } from "../src/index.js";
 import type { BatchMessageEntry, Hl7Message } from "../src/index.js";
 
 const BATCH_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "batch");
@@ -109,8 +109,10 @@ describe("splitBatch: count-mismatch fixture", () => {
     expect(result.messages.every((e) => e.ok)).toBe(true);
   });
 
-  it("emits exactly one BATCH_COUNT_MISMATCH carrying declared-vs-actual numbers", () => {
-    const mismatch = result.warnings.filter((w) => w.code === WARNING_CODES.BATCH_COUNT_MISMATCH);
+  it("emits exactly one HL7_BATCH_COUNT_MISMATCH carrying declared-vs-actual numbers", () => {
+    const mismatch = result.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH,
+    );
     expect(mismatch).toHaveLength(1);
     expect(mismatch[0]?.message).toContain("3");
     expect(mismatch[0]?.message).toContain("2");
@@ -145,7 +147,7 @@ describe("splitBatch: malformed-mid-batch fixture", () => {
     const failed = result.messages[1];
     expect(failed?.ok).toBe(false);
     if (failed !== undefined && !failed.ok) {
-      expect(failed.error.code).toBe("MSH_TOO_SHORT");
+      expect(failed.error.code).toBe("HL7_MSH_TOO_SHORT");
       expect(failed.raw).toBe("MSH|^~");
     }
   });
@@ -198,7 +200,9 @@ describe("splitBatch: edge cases", () => {
     expect(result.messages).toHaveLength(1);
     expect(result.batches[0]?.declaredMessageCount).toBeUndefined();
     // No BTS-1 count -> no mismatch warning; the (present) BTS still closes it.
-    expect(result.warnings.some((w) => w.code === WARNING_CODES.BATCH_COUNT_MISMATCH)).toBe(false);
+    expect(result.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH)).toBe(
+      false,
+    );
   });
 
   it("a non-numeric BTS-1 tolerantly disables reconciliation", () => {
@@ -209,18 +213,22 @@ describe("splitBatch: edge cases", () => {
     expect(result.warnings).toHaveLength(0);
   });
 
-  it("a BHS with no BTS warns BATCH_MISSING_TRAILER (but does not throw)", () => {
+  it("a BHS with no BTS warns HL7_BATCH_MISSING_TRAILER (but does not throw)", () => {
     const result = splitBatch("BHS|^~\\&|A\rMSH|^~\\&|A|F|B|G|20260101||ADT^A01|1|P|2.5\r");
     expect(result.messages).toHaveLength(1);
-    const missing = result.warnings.filter((w) => w.code === WARNING_CODES.BATCH_MISSING_TRAILER);
+    const missing = result.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_BATCH_MISSING_TRAILER,
+    );
     expect(missing).toHaveLength(1);
     expect(missing[0]?.message).toContain("BHS");
     expect(missing[0]?.message).toContain("BTS");
   });
 
-  it("an FHS with no FTS warns BATCH_MISSING_TRAILER", () => {
+  it("an FHS with no FTS warns HL7_BATCH_MISSING_TRAILER", () => {
     const result = splitBatch("FHS|^~\\&|A\rMSH|^~\\&|A|F|B|G|20260101||ADT^A01|1|P|2.5\r");
-    const missing = result.warnings.filter((w) => w.code === WARNING_CODES.BATCH_MISSING_TRAILER);
+    const missing = result.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_BATCH_MISSING_TRAILER,
+    );
     expect(missing.some((w) => w.message.includes("FHS") && w.message.includes("FTS"))).toBe(true);
   });
 
@@ -239,7 +247,7 @@ describe("splitBatch: edge cases", () => {
     const stray = result.messages[0];
     expect(stray?.ok).toBe(false);
     if (stray !== undefined && !stray.ok) {
-      expect(stray.error.code).toBe("NO_MSH_SEGMENT");
+      expect(stray.error.code).toBe("HL7_NO_MSH_SEGMENT");
       expect(stray.raw).toBe("GARBAGE|x");
     }
     expect(result.messages[1]?.ok).toBe(true);
@@ -273,7 +281,9 @@ describe("splitBatch: edge cases", () => {
     const result = splitBatch(stream);
     expect(result.actualBatchCount).toBe(1);
     expect(result.declaredBatchCount).toBe(2);
-    const mismatch = result.warnings.filter((w) => w.code === WARNING_CODES.BATCH_COUNT_MISMATCH);
+    const mismatch = result.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH,
+    );
     expect(mismatch).toHaveLength(1);
     expect(mismatch[0]?.message).toContain("batch");
     expect(mismatch[0]?.message).toContain("2");
@@ -325,7 +335,7 @@ describe("splitBatch: edge cases", () => {
     expect(result.messages).toHaveLength(2);
     expect(result.batches).toHaveLength(2);
     expect(
-      result.warnings.filter((w) => w.code === WARNING_CODES.BATCH_COUNT_MISMATCH),
+      result.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH),
     ).toHaveLength(0);
   });
 
@@ -343,7 +353,7 @@ describe("splitBatch: edge cases", () => {
     expect(result.actualBatchCount).toBe(1);
     expect(result.declaredBatchCount).toBe(1);
     expect(
-      result.warnings.filter((w) => w.code === WARNING_CODES.BATCH_COUNT_MISMATCH),
+      result.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH),
     ).toHaveLength(0);
   });
 
@@ -357,7 +367,7 @@ describe("splitBatch: edge cases", () => {
     // an MSH-less failure entry: present in `messages`, not discarded.
     const failures = result.messages.filter((e) => !e.ok);
     expect(failures).toHaveLength(1);
-    expect(failures.every((e) => !e.ok && e.error.code === "NO_MSH_SEGMENT")).toBe(true);
+    expect(failures.every((e) => !e.ok && e.error.code === "HL7_NO_MSH_SEGMENT")).toBe(true);
     expect(result.messages.some((e) => e.ok)).toBe(true);
   });
 

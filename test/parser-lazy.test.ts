@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { Hl7ParseError, WARNING_CODES, parseHL7 } from "../src/index.js";
+import { Hl7ParseError, HL7_WARNING_CODES, parseHL7 } from "../src/index.js";
 import type { Hl7Message, Hl7ParseWarning } from "../src/index.js";
 import { PendingSegment } from "../src/parser/segment-source.js";
 import { fieldArrivedAltered } from "../src/parser/wire-fidelity.js";
@@ -174,12 +174,9 @@ describe("a lazy parse (the default)", () => {
     const msg = parseHL7(TEXT);
     const pid = msg.part("PID");
     expect(pid?.field(5).value).toBe("Roe");
-    const raw = pid?.raw as unknown as {
-      fields: { repetitions: { components: { subcomponents: string[] }[] }[] }[];
-    };
-    const sub = raw.fields[5]?.repetitions[0]?.components[0]?.subcomponents;
-    if (sub !== undefined) sub[0] = "Poe";
-    expect(msg.toString()).toContain("PID|1||FAKE1^^^HOSP^MR||Poe^Sam\r");
+    const edited = msg.withField("PID.5.1", "Poe");
+    expect(edited.toString()).toContain("PID|1||FAKE1^^^HOSP^MR||Poe^Sam\r");
+    expect(msg.toString()).toContain("PID|1||FAKE1^^^HOSP^MR||Roe^Sam\r");
   });
 
   it("builds the segment an edit changes, and no other", () => {
@@ -215,9 +212,9 @@ describe("a lazy parse (the default)", () => {
     const msg = parseHL7(text, { onWarning: (w) => seen.push(w) });
     const atParse = seen.map((w) => w.code);
     expect(atParse).toEqual([
-      WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
-      WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.UNKNOWN_SEGMENT,
+      HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+      HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     ]);
     expect(msg.warnings.map((w) => w.code)).toEqual(atParse);
     void msg.rawSegments;
@@ -235,7 +232,7 @@ describe("a lazy parse (the default)", () => {
       thrown = e;
     }
     expect(thrown).toBeInstanceOf(Hl7ParseError);
-    expect((thrown as Hl7ParseError).code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect((thrown as Hl7ParseError).code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
     expect((thrown as Hl7ParseError).position.segmentIndex).toBe(7);
   });
 

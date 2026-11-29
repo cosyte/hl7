@@ -10,7 +10,7 @@
 
 import type { RawSegment } from "../parser/types.js";
 
-import { Hl7XmlError, XML_ERROR_CODES } from "./errors.js";
+import { Hl7XmlError, HL7_XML_ERROR_CODES } from "./errors.js";
 
 /**
  * One item of a message structure or of a group in it: a segment id (`"PID"`), or a group. A
@@ -63,7 +63,7 @@ export interface XmlMessageStructure {
 /**
  * The message structures whose groups the v2 XML writer knows, by HL7 version (MSH-12) and then
  * by structure id. It is empty: we ship no group table, so `toHl7Xml` refuses every structure with
- * `GROUPS_UNKNOWN` unless it is given one in `groups`. The ORU_R01 table it once held for v2.5 was
+ * `HL7_XML_GROUPS_UNKNOWN` unless it is given one in `groups`. The ORU_R01 table it once held for v2.5 was
  * taken from an HL7 schema whose license is unsettled, and was removed until that is settled.
  *
  * @example
@@ -99,7 +99,7 @@ export interface PlacedGroup {
 
 /** Refuse a malformed structure. */
 function invalid(message: string): never {
-  throw new Hl7XmlError(XML_ERROR_CODES.INVALID_OPTIONS, message);
+  throw new Hl7XmlError(HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS, message);
 }
 
 /** Split a name ending in an optional cardinality. */
@@ -201,7 +201,7 @@ function take(
 }
 
 /**
- * Place a message's segments in a structure's groups, in order, refusing with `STRUCTURE_MISMATCH`
+ * Place a message's segments in a structure's groups, in order, refusing with `HL7_XML_STRUCTURE_MISMATCH`
  * when they do not fit it: a required segment or group is missing, or a segment stands where the
  * structure has no place for it.
  *
@@ -214,13 +214,13 @@ export function placeSegments(
   const taken = take(items, segments, 0);
   if (taken === undefined) {
     throw new Hl7XmlError(
-      XML_ERROR_CODES.STRUCTURE_MISMATCH,
+      HL7_XML_ERROR_CODES.HL7_XML_STRUCTURE_MISMATCH,
       "The message lacks a segment or group the message structure requires.",
     );
   }
   if (taken.end < segments.length) {
     throw new Hl7XmlError(
-      XML_ERROR_CODES.STRUCTURE_MISMATCH,
+      HL7_XML_ERROR_CODES.HL7_XML_STRUCTURE_MISMATCH,
       `Segment ${String(taken.end + 1)} of the message has no place in the message structure.`,
     );
   }

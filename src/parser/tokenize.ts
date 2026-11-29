@@ -19,7 +19,7 @@
  * inverse of `reescape()` in `src/serialize/emit-field.ts`, which is how the
  * serializer produces spec-clean output and how structural round-trip
  * equivalence holds: `parseHL7(msg.toString()).rawSegments` deeply equals
- * `msg.rawSegments`. `UNKNOWN_ESCAPE_SEQUENCE` warnings from `unescape`
+ * `msg.rawSegments`. `HL7_UNKNOWN_ESCAPE_SEQUENCE` warnings from `unescape`
  * propagate through the `emit` callback.
  *
  * Escape-fidelity overlay: `reescape` is a faithful inverse only for
@@ -93,7 +93,7 @@ function singleValueField(value: string): RawField {
  *
  * When `trimFields` is true and a field value had non-trivial leading or
  * trailing whitespace (i.e. whitespace around non-whitespace content), a
- * `FIELD_WHITESPACE_TRIMMED` warning is emitted via `emit`. All-whitespace
+ * `HL7_FIELD_WHITESPACE_TRIMMED` warning is emitted via `emit`. All-whitespace
  * fields and fields without surrounding whitespace do not emit. An unknown or
  * unterminated escape sequence is reported through `emit` as well.
  *

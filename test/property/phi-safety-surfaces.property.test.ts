@@ -41,14 +41,13 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
-import { FATAL_CODES, Hl7ParseError, parseHL7 } from "../../src/index.js";
+import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "../../src/index.js";
 
 // The pull-request depth this file ran at before the shared runner, kept; the nightly run's
 // COSYTE_PROPERTY_RUNS wins over it (property-depth: kept, not lowered).
 const RUN_CONFIG = { numRuns: 300 } as const;
 
 /** Same bound as `phi-safety.property.test.ts`: 40 raw chars + 1 ellipsis. */
-const SNIPPET_BOUND = 41;
 
 /** Fixed synthetic PHI-shaped tokens: same shapes as phi-safety.property.test.ts. */
 const PHI_MARKERS = [
@@ -83,26 +82,26 @@ function assertMessageNeverEchoesMarker(err: Hl7ParseError, marker: string): voi
  * Markers that cannot open an MSH segment. A first segment that begins with `MSH` is an MSH
  * segment, and the parser is right to read it as one: `MSHAAAAAA` (seed 143205660, path
  * 100:12:7:7:7:7:7) has field separator `A` and an empty MSH-2, so it fails as
- * `INVALID_ENCODING_CHARACTERS`, never `NO_MSH_SEGMENT`. The fixed case below keeps that input
+ * `HL7_INVALID_ENCODING_CHARACTERS`, never `HL7_NO_MSH_SEGMENT`. The fixed case below keeps that input
  * covered on the path it really takes.
  */
 const nonMshMarkerArb = markerArb.filter((s) => !s.startsWith("MSH"));
 
-describe("PHI-exec: NO_MSH_SEGMENT fatal message never echoes field values", () => {
+describe("PHI-exec: HL7_NO_MSH_SEGMENT fatal message never echoes field values", () => {
   it("property: PHI-shaped content instead of MSH still yields a structural-only message", () => {
     checkProperty(
       fc.property(nonMshMarkerArb, (marker) => {
-        // First segment does NOT start with "MSH": NO_MSH_SEGMENT fires.
+        // First segment does NOT start with "MSH": HL7_NO_MSH_SEGMENT fires.
         // The marker sits where a naive implementation might echo "the
         // offending content" into the message.
         const raw = `${marker}|foo|bar\rPID|||${marker}\r`;
         try {
           parseHL7(raw);
-          throw new Error("expected NO_MSH_SEGMENT to fire");
+          throw new Error("expected HL7_NO_MSH_SEGMENT to fire");
         } catch (err) {
           expect(err).toBeInstanceOf(Hl7ParseError);
           if (err instanceof Hl7ParseError) {
-            expect(err.code).toBe(FATAL_CODES.NO_MSH_SEGMENT);
+            expect(err.code).toBe(HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT);
             assertMessageNeverEchoesMarker(err, marker);
           }
         }
@@ -118,22 +117,22 @@ describe("PHI-exec: NO_MSH_SEGMENT fatal message never echoes field values", () 
     const raw = `${marker}|foo|bar\rPID|||${marker}\r`;
     try {
       parseHL7(raw);
-      throw new Error("expected INVALID_ENCODING_CHARACTERS to fire");
+      throw new Error("expected HL7_INVALID_ENCODING_CHARACTERS to fire");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe(FATAL_CODES.INVALID_ENCODING_CHARACTERS);
+        expect(err.code).toBe(HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS);
         expect(err.message).toBe(
           "MSH-2 encoding characters must be 4 (v2.1 to v2.6) or 5 (v2.7+ adds truncation) characters (got 0).",
         );
         assertMessageNeverEchoesMarker(err, marker);
-        expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+        expect(err.snippet).toBe("");
       }
     }
   });
 });
 
-describe("PHI-exec: MSH_TOO_SHORT fatal message never echoes field values", () => {
+describe("PHI-exec: HL7_MSH_TOO_SHORT fatal message never echoes field values", () => {
   it("property: a truncated MSH containing PHI-shaped content still yields a structural-only message", () => {
     checkProperty(
       fc.property(markerArb, (marker) => {
@@ -141,11 +140,11 @@ describe("PHI-exec: MSH_TOO_SHORT fatal message never echoes field values", () =
         const raw = "MSH" + marker.slice(0, 3);
         try {
           parseHL7(raw);
-          throw new Error("expected MSH_TOO_SHORT to fire");
+          throw new Error("expected HL7_MSH_TOO_SHORT to fire");
         } catch (err) {
           expect(err).toBeInstanceOf(Hl7ParseError);
           if (err instanceof Hl7ParseError) {
-            expect(err.code).toBe(FATAL_CODES.MSH_TOO_SHORT);
+            expect(err.code).toBe(HL7_FATAL_CODES.HL7_MSH_TOO_SHORT);
             assertMessageNeverEchoesMarker(err, marker);
           }
         }
@@ -155,7 +154,7 @@ describe("PHI-exec: MSH_TOO_SHORT fatal message never echoes field values", () =
   });
 });
 
-describe("PHI-exec: INVALID_ENCODING_CHARACTERS fatal message never echoes field values", () => {
+describe("PHI-exec: HL7_INVALID_ENCODING_CHARACTERS fatal message never echoes field values", () => {
   it("property: PHI-shaped content used as (invalid) encoding characters yields a count-only message, not the values", () => {
     checkProperty(
       fc.property(markerArb, (marker) => {
@@ -172,7 +171,7 @@ describe("PHI-exec: INVALID_ENCODING_CHARACTERS fatal message never echoes field
         } catch (err) {
           expect(err).toBeInstanceOf(Hl7ParseError);
           if (err instanceof Hl7ParseError) {
-            expect(err.code).toBe(FATAL_CODES.INVALID_ENCODING_CHARACTERS);
+            expect(err.code).toBe(HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS);
             assertMessageNeverEchoesMarker(err, marker);
             // The message legitimately reports a structural fact about the
             // encoding characters (a count / "distinct" / "whitespace" /
@@ -191,7 +190,7 @@ describe("PHI-exec: INVALID_ENCODING_CHARACTERS fatal message never echoes field
 
   it("fixed case: duplicate MSH-2 encoding chars yield a structural message with the marker absent", () => {
     // MSH-2 "^^\&" repeats "^": a fixed, reliable trigger for
-    // INVALID_ENCODING_CHARACTERS ("...must be 4 distinct characters.").
+    // HL7_INVALID_ENCODING_CHARACTERS ("...must be 4 distinct characters.").
     // PID carries PHI-shaped markers past the fatal point, proving they
     // can't leak into this specific structural message even though
     // they're present in the raw input the parser is holding when it
@@ -200,11 +199,11 @@ describe("PHI-exec: INVALID_ENCODING_CHARACTERS fatal message never echoes field
       const raw = `MSH|^^\\&|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||${marker}\r`;
       try {
         parseHL7(raw);
-        throw new Error("expected INVALID_ENCODING_CHARACTERS to fire");
+        throw new Error("expected HL7_INVALID_ENCODING_CHARACTERS to fire");
       } catch (err) {
         expect(err).toBeInstanceOf(Hl7ParseError);
         if (err instanceof Hl7ParseError) {
-          expect(err.code).toBe(FATAL_CODES.INVALID_ENCODING_CHARACTERS);
+          expect(err.code).toBe(HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS);
           assertMessageNeverEchoesMarker(err, marker);
           expect(err.message).toContain("distinct characters");
         }
@@ -213,15 +212,15 @@ describe("PHI-exec: INVALID_ENCODING_CHARACTERS fatal message never echoes field
   });
 });
 
-describe("PHI-exec: EMPTY_INPUT fatal carries a static message and empty snippet (trivially PHI-free)", () => {
+describe("PHI-exec: HL7_EMPTY_INPUT fatal carries a static message and empty snippet (trivially PHI-free)", () => {
   it("message is the fixed literal, snippet is exactly empty", () => {
     try {
       parseHL7("");
-      throw new Error("expected EMPTY_INPUT to fire");
+      throw new Error("expected HL7_EMPTY_INPUT to fire");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe(FATAL_CODES.EMPTY_INPUT);
+        expect(err.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
         expect(err.message).toBe("Input is empty.");
         expect(err.snippet).toBe("");
       }
@@ -229,8 +228,8 @@ describe("PHI-exec: EMPTY_INPUT fatal carries a static message and empty snippet
   });
 });
 
-describe("PHI-exec: documented snippet contract: bounded, not value-free (errors.ts:66-72)", () => {
-  it("property: fatal snippets on PHI-shaped adversarial input stay within the documented 41-char bound", () => {
+describe("PHI-exec: a fatal carries an empty snippet", () => {
+  it("property: fatal snippets on PHI-shaped adversarial input are empty", () => {
     // This is the ACTUAL contract: snippet may carry PHI, bounded in length.
     // We assert the bound (what's promised), not absence (what's NOT promised).
     checkProperty(
@@ -240,7 +239,7 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
           parseHL7(raw);
         } catch (err) {
           if (err instanceof Hl7ParseError) {
-            expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+            expect(err.snippet).toBe("");
           }
         }
       }),
@@ -272,9 +271,9 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
           // Pin the code. Without this the property passes if ANY earlier
           // warning escalates first, proving nothing about the forged segment
           // it was written to cover. Non-vacuous today (no whitespace trim in
-          // this fixture, and MISSING_EXPECTED_GROUP runs later), but that is
+          // this fixture, and HL7_MISSING_EXPECTED_GROUP runs later), but that is
           // an ordering accident and a future warning could silently take over.
-          expect(err.code).toBe("UNKNOWN_SEGMENT");
+          expect(err.code).toBe("HL7_UNKNOWN_SEGMENT");
           assertMessageNeverEchoesMarker(err, marker);
           expect(
             (err.stack ?? "").includes(marker),
@@ -286,7 +285,7 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
     );
   });
 
-  it("strict-mode escalation snippet (index.ts::buildSnippet, a SEPARATE call site) is also bounded to 41 chars", () => {
+  it("strict-mode escalation snippet is empty too", () => {
     // Strict mode escalates the FIRST Tier-2 warning into an Hl7ParseError
     // via `buildSnippet`, a distinct code path from the direct-fatal
     // `readDelimiters` snippet call already covered above. PHI-shaped
@@ -300,10 +299,10 @@ describe("PHI-exec: documented snippet contract: bounded, not value-free (errors
           `ZZZ|${marker}|${marker}|${marker}\r`;
         try {
           parseHL7(raw, { strict: true });
-          throw new Error("expected strict mode to escalate UNKNOWN_SEGMENT to a throw");
+          throw new Error("expected strict mode to escalate HL7_UNKNOWN_SEGMENT to a throw");
         } catch (err) {
           if (err instanceof Hl7ParseError) {
-            expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
+            expect(err.snippet).toBe("");
           } else {
             throw err;
           }

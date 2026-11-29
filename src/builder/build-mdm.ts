@@ -10,7 +10,7 @@
  * events (`T01`, `T03`, `T05`, `T07`, `T09`, `T11`) carry the document header
  * alone; the content events (`T02`, `T04`, `T06`, `T08`, `T10`) additionally
  * require the transcribed body. Asking for a content event with no `body` is a
- * typed `TypeError`, not a message that arrives without its content.
+ * `Hl7UsageError`, not a message that arrives without its content.
  *
  * **Completion status and availability status are never conflated.** TXA-17
  * (completion) and TXA-19 (availability) are separate typed members and are
@@ -25,6 +25,7 @@
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -122,8 +123,8 @@ export interface MdmDocument {
  *
  * @example
  * ```ts
- * import type { BuildMdmInit } from "@cosyte/hl7";
- * const init: BuildMdmInit = {
+ * import type { BuildMdmInput } from "@cosyte/hl7";
+ * const init: BuildMdmInput = {
  *   sendingApp: "TRANSCRIPTION",
  *   receivingApp: "EHR",
  *   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -131,7 +132,7 @@ export interface MdmDocument {
  * };
  * ```
  */
-export interface BuildMdmInit extends MessageEnvelope {
+export interface BuildMdmInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: MdmPatient;
   /** TXA content. **Required**: a document notification with no document is a typed error. */
@@ -141,6 +142,13 @@ export interface BuildMdmInit extends MessageEnvelope {
   /** EVN content (EVN-1 is the trigger event; EVN-2/6 optional). */
   readonly event?: AdtEvent;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildMdmInput}. This alias is removed in the next minor release.
+ */
+export type BuildMdmInit = BuildMdmInput;
 
 /** One TXA segment from typed document content. @internal */
 function txaSegment(doc: MdmDocument): RawSegment {
@@ -181,7 +189,7 @@ function txaSegment(doc: MdmDocument): RawSegment {
  * @param event - the MDM trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed PID/PV1/TXA content. `patient` and
  *   `document` are required; `document.body` is required for the content events.
- * @throws {TypeError} When `event` is empty, when `init` is not an object, when
+ * @throws {Hl7UsageError} When `event` is empty, when `init` is not an object, when
  *   `patient` or `document` is absent, or when a content event is asked for
  *   with no body.
  *
@@ -206,17 +214,19 @@ function txaSegment(doc: MdmDocument): RawSegment {
  * round.documents()[0]?.observations[0]?.value; // "Discharge summary text."
  * ```
  */
-export function buildMdm(event: string, init: BuildMdmInit): Hl7Message {
+export function buildMdm(event: string, init: BuildMdmInput): Hl7Message {
   assertTriggerEvent("buildMdm", "T02", event);
   assertTypedInit("buildMdm", init);
   if (init.patient === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildMdm: MDM^${event} requires \`patient\` (PID). A document notification is never ` +
         "emitted with a fabricated subject.",
     );
   }
   if (init.document === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildMdm: MDM^${event} requires \`document\` (TXA). A document notification with no ` +
         "document header is a typed error, never a fabricated document.",
     );

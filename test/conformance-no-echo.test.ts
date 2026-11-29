@@ -14,8 +14,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FINDING_CODES,
-  ProfileDefinitionError,
+  HL7_FINDING_CODES,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -43,8 +43,8 @@ const thrownBy = (profile: unknown): string => {
   try {
     defineConformanceProfile(profile);
   } catch (err) {
-    expect(err).toBeInstanceOf(ProfileDefinitionError);
-    return (err as ProfileDefinitionError).message;
+    expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+    return (err as Hl7ProfileDefinitionError).message;
   }
   return expect.unreachable("should have thrown");
 };
@@ -54,7 +54,7 @@ const expectNoEcho = (profile: unknown, value: string): void => {
   const findings = run(profile);
   expect(findings.length).toBeGreaterThan(0);
   for (const f of findings) {
-    expect(f.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(f.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(f.message).not.toContain(value);
     expect(f.locus.segment).not.toContain(value);
   }
@@ -165,7 +165,7 @@ describe("a malformed resolution argument is not echoed", () => {
     const findings = run(conditional, [{ segment: SECRET, outcome: true }]);
     expect(findings).toHaveLength(1);
     const [f] = findings;
-    expect(f?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(f?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(f?.message).toContain(
       "resolutions[0].segment must be a valid segment name ([A-Z][A-Z0-9]{2}).",
     );
@@ -300,7 +300,7 @@ describe("a number from the profile is shown only when it passed its check and i
       name: "p",
       segments: [{ segment: "PID", fields: [{ field: 9, length: 10000 }] }],
     }).findings;
-    expect(long.map((f) => f.code)).toEqual([FINDING_CODES.PROFILE_LENGTH]);
+    expect(long.map((f) => f.code)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_LENGTH]);
     expectNoNumber(long, 10000);
   });
 

@@ -1,7 +1,7 @@
 ---
 id: spec-notes-version-matrix
 title: "Spec notes: version-sensitivity matrix"
-description: "How the parser reads HL7 v2.1 through v2.9 structurally without transforming between versions, and when a VERSION_MISMATCH warning is raised."
+description: "How the parser reads HL7 v2.1 through v2.9 structurally without transforming between versions, and when a HL7_VERSION_MISMATCH warning is raised."
 sidebar_label: Version-sensitivity (v2.1 to v2.9)
 ---
 
@@ -9,9 +9,8 @@ sidebar_label: Version-sensitivity (v2.1 to v2.9)
 
 `@cosyte/hl7` parses HL7 v2 messages **structurally across v2.1 to v2.9**. It does
 **not** transform a message between versions, and it is not a version validator.
-It reads what the sender sent, tolerantly (Postel's Law). The published
-`VERSION_MISMATCH` code, for an MSH-12 that disagrees with an explicitly expected
-version, has no emit site yet: a parse does not raise it.
+It reads what the sender sent, tolerantly (Postel's Law). No warning code reports an
+MSH-12 that differs from a version the caller expected: a parse does not compare the two.
 
 The HL7 v2 wire format is deliberately backward-friendly: segments and
 composites grow **append-only** (new trailing fields / components), delimiters
@@ -31,13 +30,13 @@ content it does not yet name.
 | **CWE second-alternate triplet + OIDs** | CWE.10 to CWE.22 added at v2.7 (second-alternate code triplet, coding-system / value-set OIDs)                                                                                                                | Read by name (`secondAlternateIdentifier` through `secondAlternateValueSetVersionId`) and also kept verbatim on `extraComponents`, as before they had names. See [Data types by name](./data-types.md).             |
 | **TS → DTM**                            | TS (with a now-deprecated degree-of-precision component) superseded by DTM at v2.5                                                                                                                            | One parse path covers both: only the timestamp component is read; the deprecated degree-of-precision component is ignored. Precision is recoverable from `.raw` (its string length encodes the precision).          |
 | **MSH-21**                              | Renamed **Conformance Statement ID → Message Profile Identifier** at v2.5 (datatype became EI)                                                                                                                | No semantic change to parsing. `msg.meta.messageProfileIdentifiers` reads each MSH-21 repetition as an `EI`. The rename is naming only; this note records it so the field is not mistaken for two different things. |
-| **New segments**                        | Each version adds segments: ARV and UAC at v2.6, PRT at v2.7, RXV at v2.8, OH1 to OH4 at v2.9                                                                                                                 | Recognized: `KNOWN_SEGMENTS` holds every standard segment name of v2.1 to v2.9, so none of them raises `UNKNOWN_SEGMENT` (see _Which segments are known_).                                                          |
+| **New segments**                        | Each version adds segments: ARV and UAC at v2.6, PRT at v2.7, RXV at v2.8, OH1 to OH4 at v2.9                                                                                                                 | Recognized: `KNOWN_SEGMENTS` holds every standard segment name of v2.1 to v2.9, so none of them raises `HL7_UNKNOWN_SEGMENT` (see _Which segments are known_).                                                      |
 | **v2.9 composite growth**               | CX gains CX.11 Security Check and CX.12 Security Check Scheme (10 → 12 components); XPN gains XPN.15 Called By (14 → 15); XPN.6 Degree is listed as ST (see the [standard reference](./spec-notes-primer.md)) | Read, never thrown on: `asCx()` and `asXpn()` return the components they model (10 and 14), and the added ones are read by position like any component (`msg.get("PID.3.11")`, `msg.get("PID.5.15")`).              |
 
 ## Which segments are known
 
 A segment whose name is neither a standard HL7 v2 segment nor declared by the
-active profile raises `UNKNOWN_SEGMENT`. The standard names are every segment
+active profile raises `HL7_UNKNOWN_SEGMENT`. The standard names are every segment
 any version from v2.1 to v2.9 defines, each with the version that introduced
 it, taken from two published lists the repository vendors under
 `vendor/segment-names/`: the per-version segment tables of hl7apy for v2.1 to
@@ -99,9 +98,9 @@ information.
 
 - **Structural parse, not transformation.** The library reads v2.1 to v2.9
   messages; it does not up-/down-convert between versions.
-- **Not a conformance validator.** `VERSION_MISMATCH` is the only
-  version-related warning code, and no parse raises it yet; the parser does not
-  assert that a message conforms to its declared version's segment/field rules.
+- **Not a conformance validator.** No warning code is about the version, and the
+  parser does not assert that a message conforms to its declared version's
+  segment/field rules.
 
 ## Put it to use
 

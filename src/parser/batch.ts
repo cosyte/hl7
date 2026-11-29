@@ -32,12 +32,14 @@
 
 import { Buffer } from "node:buffer";
 
+import { asBuffer } from "./bytes.js";
+
 import { parseHL7 } from "./index.js";
 import { isBlankLine } from "./blank-line.js";
 import { Hl7ParseError } from "./errors.js";
 import { normalize } from "./normalize.js";
 import { splitSegments } from "./segments.js";
-import type { Hl7Position, ParseOptions, Profile } from "./types.js";
+import type { Hl7Position, Hl7ParseOptions, Profile } from "./types.js";
 import { batchCountMismatch, batchMissingTrailer } from "./warnings.js";
 import type { Hl7ParseWarning } from "./warnings.js";
 
@@ -170,7 +172,7 @@ export interface Batch<M extends Hl7Message = Hl7Message> {
  * const result = splitBatch(rawBatchFile);
  * result.messages.length; // every message, batched or not
  * result.batches.length; // === result.actualBatchCount
- * result.warnings; // BATCH_COUNT_MISMATCH / BATCH_MISSING_TRAILER (counts only)
+ * result.warnings; // HL7_BATCH_COUNT_MISMATCH / HL7_BATCH_MISSING_TRAILER (counts only)
  * ```
  */
 export interface BatchSplitResult<M extends Hl7Message = Hl7Message> {
@@ -278,8 +280,8 @@ function parseDeclaredCount(token: string | undefined): number | undefined {
 
 /**
  * Parse one demarcated message and classify it. A successful {@link parseHL7}
- * yields an `ok` entry; one of the four Tier-3 fatals (`EMPTY_INPUT`,
- * `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`): or, under
+ * yields an `ok` entry; one of the four Tier-3 fatals (`HL7_EMPTY_INPUT`,
+ * `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`): or, under
  * `strict`, a promoted Tier-2 warning: is caught and returned as a typed
  * failure entry so it never suppresses the sibling messages. Any non-parser
  * throw is genuinely unexpected and re-raised.
@@ -294,18 +296,18 @@ function parseEntry(
   rawMessage: string,
   position: Hl7Position,
   wasBuffer: boolean,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
 ): BatchMessageEntry {
   const input: string | Buffer = wasBuffer ? Buffer.from(rawMessage, "latin1") : rawMessage;
   try {
-    // parseHL7 re-discriminates Profile vs ParseOptions from the argument's
+    // parseHL7 re-discriminates Profile vs Hl7ParseOptions from the argument's
     // runtime shape (its overloads share one implementation), so forwarding the
     // caller's second argument unchanged preserves identical per-message
     // semantics. The cast only selects an overload signature.
     const message =
       optionsOrProfile === undefined
         ? parseHL7(input)
-        : parseHL7(input, optionsOrProfile as ParseOptions);
+        : parseHL7(input, optionsOrProfile as Hl7ParseOptions);
     return { ok: true, message, raw: rawMessage, position };
   } catch (error) {
     if (error instanceof Hl7ParseError) {
@@ -355,8 +357,8 @@ function parseEntry(
  *
  * @example
  * ```ts
- * import { defineProfile, splitBatch } from "@cosyte/hl7";
- * const vendor = defineProfile({
+ * import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+ * const vendor = defineHl7Profile({
  *   name: "vendor",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -366,20 +368,20 @@ function parseEntry(
  * }
  * ```
  */
-export function splitBatch(raw: string | Buffer): BatchSplitResult;
+export function splitBatch(raw: string | Uint8Array): BatchSplitResult;
 export function splitBatch<P extends Profile>(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   profile: P,
 ): BatchSplitResult<ProfiledMessage<P>>;
 export function splitBatch<P extends Profile>(
-  raw: string | Buffer,
-  options: ParseOptions & { readonly profile: P },
+  raw: string | Uint8Array,
+  options: Hl7ParseOptions & { readonly profile: P },
 ): BatchSplitResult<ProfiledMessage<P>>;
-export function splitBatch(raw: string | Buffer, options: ParseOptions): BatchSplitResult;
+export function splitBatch(raw: string | Uint8Array, options: Hl7ParseOptions): BatchSplitResult;
 // The implementation signature; the overloads above carry the public JSDoc.
 export function splitBatch(
-  raw: string | Buffer,
-  optionsOrProfile?: ParseOptions | Profile,
+  raw: string | Uint8Array,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): BatchSplitResult {
   const wasBuffer = typeof raw !== "string";
   // latin1 is a lossless byte↔codepoint decode: envelope segments + the \r
@@ -390,7 +392,7 @@ export function splitBatch(
   // HL7 batch framing uses (its \r terminator must be a single 0x0D byte), but
   // not a byte-exact substitute for a multi-byte charset (e.g. UTF-16) whose
   // payload embeds 0x0A/0x0D bytes. Such batch files effectively do not exist.
-  let text = wasBuffer ? raw.toString("latin1") : raw;
+  let text = typeof raw === "string" ? raw : asBuffer(raw).toString("latin1");
 
   // Strip a leading BOM (UTF-8 as a string codepoint, or its raw bytes read
   // through latin1) so the first FHS/MSH is still detected. Per-message BOMs are
@@ -546,7 +548,7 @@ export function splitBatch(
 
     // Message body: or stray content before the first MSH / a body segment
     // severed by a reserved-name boundary, which is kept (never dropped) and
-    // surfaces as a NO_MSH_SEGMENT failure entry on flush.
+    // surfaces as a HL7_NO_MSH_SEGMENT failure entry on flush.
     if (messageLines.length === 0) messageIndex = index;
     messageLines.push(segment);
   }

@@ -32,7 +32,7 @@ All fixtures use:
 | orm-o01.hl7                  | ORM^O01      | `msg.orders().length > 0`                                                                                                              |
 | siu-s12.hl7                  | SIU^S12      | parse + round-trip only (no helper for scheduling)                                                                                     |
 | mdm-t02.hl7                  | MDM^T02      | parse + round-trip only (no helper for documents)                                                                                      |
-| z-segments.hl7               | ADT^A01 + Z  | `allSegments()` includes ZXX + ZYY; each emits `UNKNOWN_SEGMENT`                                                                       |
+| z-segments.hl7               | ADT^A01 + Z  | `allSegments()` includes ZXX + ZYY; each emits `HL7_UNKNOWN_SEGMENT`                                                                   |
 | nested-subcomponents.hl7     | ADT^A01      | PID-5 component 8 subcomponent 2 resolves to `'Jones'` via `field(5).repetitions[0].components[7].subcomponents[1]`                    |
 
 All canonical fixtures are exercised by `test/canonical-messages.test.ts`

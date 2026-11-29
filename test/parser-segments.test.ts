@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { snippet, splitSegments } from "../src/parser/segments.js";
+import { splitSegments } from "../src/parser/segments.js";
 
 describe("parser/segments: splitSegments", () => {
   it("splits on \\r and preserves order across MSH/PID/Z segments", () => {
@@ -21,17 +21,5 @@ describe("parser/segments: splitSegments", () => {
 
   it("returns an empty array for an empty string input", () => {
     expect(splitSegments("")).toEqual([]);
-  });
-});
-
-describe("parser/segments: snippet", () => {
-  it("returns the input unchanged when <= 40 chars", () => {
-    expect(snippet("MSH|^~\\&|APP|FAC")).toBe("MSH|^~\\&|APP|FAC");
-  });
-
-  it("truncates long segment strings with an ellipsis", () => {
-    const s = snippet("M".repeat(50));
-    expect(s.length).toBeLessThanOrEqual(41);
-    expect(s.endsWith("\u2026")).toBe(true);
   });
 });

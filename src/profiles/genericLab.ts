@@ -9,23 +9,23 @@
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.genericLab);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.genericLab);
  * const znt = msg.allSegments().find((s) => s.type === "ZNT");
  * const note = znt?.get("noteText")?.value; // free text: read it, never log it
  * ```
  */
 
-import { defineProfile } from "./define.js";
+import { defineHl7Profile } from "./define.js";
 
 /**
  * Built-in generic reference-laboratory profile. See file
- * header for rationale; use via `parseHL7(raw, profiles.genericLab)`.
+ * header for rationale; use via `parseHL7(raw, hl7Profiles.genericLab)`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.genericLab);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.genericLab);
  * ```
  */
 const options = {
@@ -38,5 +38,5 @@ const options = {
   },
 };
 
-/** Build the profile above; `profiles.genericLab` calls it on its first read. @internal */
-export const genericLab = () => defineProfile(options);
+/** Build the profile above; `hl7Profiles.genericLab` calls it on its first read. @internal */
+export const genericLab = () => defineHl7Profile(options);

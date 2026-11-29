@@ -91,7 +91,7 @@ const SEGMENT_NAME_RE = /^[A-Z][A-Z0-9]{2}$/u;
  * one: a profile is author-supplied configuration and can arrive through `any`,
  * so it can be arbitrarily deep or even self-referential, and the engine's
  * never-throws invariant does not survive a stack overflow. Anything deeper is
- * a shape the language does not define, reported as `PROFILE_MALFORMED`.
+ * a shape the language does not define, reported as `HL7_PROFILE_MALFORMED`.
  *
  * @internal
  */
@@ -180,7 +180,7 @@ type DiscriminantKey = (typeof DISCRIMINANT_KEYS)[number];
  *
  * Key presence is the reading that fails safe. A statement carrying two
  * discriminant keys is ambiguous however either one is valued, so it is
- * refused as `PROFILE_MALFORMED` and the author is told to omit the key rather
+ * refused as `HL7_PROFILE_MALFORMED` and the author is told to omit the key rather
  * than to set it to nothing. Guessing which question was meant is the one thing
  * this engine will not do: a conditional decided from the wrong question turns a
  * required element into a permitted absence, silently.

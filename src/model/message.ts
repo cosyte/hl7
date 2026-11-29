@@ -8,7 +8,9 @@
  * `segments(type)` method.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { parsePath, resolvePath } from "./dot-path.js";
+import { copyField, deepFreezeView, freezeSegments } from "./freeze.js";
 import { Segment } from "./segment.js";
 import { matchesOverlayKey } from "./typed-overlays.js";
 import type { OverlayKey, TypedMessage } from "./typed-overlays.js";
@@ -62,7 +64,6 @@ import type { MessageStructure } from "../parser/message-structure.js";
 import { buildVisit } from "../helpers/visit.js";
 import { emitPrettyPrint } from "../serialize/pretty-print.js";
 import { emitJson, type SerializedMessage } from "../serialize/to-json.js";
-import type { Buffer } from "node:buffer";
 
 import { emitBytes, readAsBytes, type ToBytesOptions } from "../serialize/to-bytes.js";
 import { emitMessage } from "../serialize/to-string.js";
@@ -104,7 +105,7 @@ function toMutableArray<T>(arr: readonly T[]): T[] {
  * none.
  *
  * Canonical spelling first, then the wire spelling, and both matter. A profile
- * built by `defineProfile` is keyed canonically, so a sender's `pid` finds its
+ * built by `defineHl7Profile` is keyed canonically, so a sender's `pid` finds its
  * declared names only once the name is folded; a hand-rolled `Profile` literal
  * gets no such validation and may be keyed in the sender's own lowercase. The
  * order is exactly the one the parser's profile-claim check uses, so a segment
@@ -187,7 +188,7 @@ export interface Hl7MessageInit {
  * otherwise. Segment/Field wrappers are cached per-message and
  * invalidated wholesale by the mutation methods.
  *
- * A message parsed lazily (the default; see `ParseOptions.lazy`) builds a
+ * A message parsed lazily (the default; see `Hl7ParseOptions.lazy`) builds a
  * segment's tree the first time something reads that segment, and keeps it.
  * Every warning was already reported by the parse. `get(path)` builds the
  * one segment its path reaches; `segments()`, `part()` and `allSegments()`
@@ -234,7 +235,7 @@ export class Hl7Message {
    * holds any other to ASCII. `undefined` for every other message.
    * @internal
    */
-  readonly #asRead: readonly RawSegment[] | undefined;
+  #asRead: readonly RawSegment[] | undefined;
 
   public readonly encodingCharacters: EncodingCharacters;
   /**
@@ -298,7 +299,7 @@ export class Hl7Message {
   /**
    * Lazily built `Meta` view (memoized). Dropped wholesale
    * by `invalidateCaches`. `Meta` is always defined (MSH absence
-   * throws `NO_MSH_SEGMENT` at parse time) so no null-sentinel is needed.
+   * throws `HL7_NO_MSH_SEGMENT` at parse time) so no null-sentinel is needed.
    * @internal
    */
   private _meta: Meta | undefined;
@@ -339,7 +340,9 @@ export class Hl7Message {
       this.#lazy = init.segments;
       this.replaceSegments(init.segments);
     } else {
-      this.rawSegments = init.segments;
+      // The list is frozen; the nodes under a segment are not, for the measured cost recorded in
+      // `./freeze.ts`. An edit builds new nodes along the path it changes.
+      this.rawSegments = freezeSegments(init.segments);
     }
     this.encodingCharacters = init.encodingCharacters;
     // Bounded for the same reason as `Segment.type`: this is the version the
@@ -350,7 +353,7 @@ export class Hl7Message {
     // Freeze the warnings array at the model boundary so downstream phases
     // cannot mutate parser output after handoff. `slice()` first to avoid
     // sharing a reference the parser may still hold internally.
-    this.warnings = Object.freeze(init.warnings.slice());
+    this.warnings = Object.freeze(init.warnings.map(freezeWarning));
     this.#asRead = readAsBytes(init.warnings) ? init.segments : undefined;
     // exactOptionalPropertyTypes: `init.profile` is `{...} | undefined`
     // (the optional key was omitted or the caller passed the real value).
@@ -363,7 +366,7 @@ export class Hl7Message {
     if (init.customSegments !== undefined) this._customSegments = init.customSegments;
     // The standard-segment half of the same map. Stored separately, never
     // folded into `_customSegments`: that map also answers "did the profile
-    // claim this segment?" for UNKNOWN_SEGMENT suppression, and a standard
+    // claim this segment?" for HL7_UNKNOWN_SEGMENT suppression, and a standard
     // name inside it would change that answer.
     if (init.segmentOverrides !== undefined) this._segmentOverrides = init.segmentOverrides;
     // Merged dateFormats list (options ++ profile). Empty array when
@@ -389,7 +392,11 @@ export class Hl7Message {
     const lazy = message.#lazy;
     if (lazy === undefined) return;
     message.#lazy = undefined;
-    Object.defineProperty(message, "rawSegments", ownValue(lazy.map(resolveSegment)));
+    Object.defineProperty(
+      message,
+      "rawSegments",
+      ownValue(freezeSegments(lazy.map(resolveSegment))),
+    );
   }
 
   static {
@@ -421,10 +428,10 @@ export class Hl7Message {
   }
 
   /**
-   * Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+   * Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
    * decoded leaf string (unescaped once at parse: never re-unescaped on
    * read). Returns `undefined` when the path doesn't
-   * resolve: never throws on missing path. Throws `TypeError`
+   * resolve: never throws on missing path. Throws `Hl7UsageError`
    * on malformed path syntax (e.g. `"pid.5"`, empty string).
    *
    * @example
@@ -464,7 +471,7 @@ export class Hl7Message {
    * **Segment names are matched ignoring ASCII case, on both sides.** A sender
    * that ships `obx` is returned by `segments("OBX")`, and `segments("obx")`
    * returns the same array (one cache entry, so the instance-identity guarantee
-   * does not split across spellings). A `SEGMENT_CASE` warning records the
+   * does not split across spellings). A `HL7_SEGMENT_CASE` warning records the
    * sender's deviation; `Segment.raw.name` is the spelling that arrived.
    *
    * @example
@@ -505,6 +512,7 @@ export class Hl7Message {
       const s = all[i] as Segment;
       if (s.type === canonical) filtered[k++] = s;
     }
+    Object.freeze(filtered);
     this._segmentsByType.set(canonical, filtered);
     return filtered;
   }
@@ -540,7 +548,7 @@ export class Hl7Message {
       // override incapable of re-pointing an existing read: every segment that
       // resolved a field map before resolves the same one, and a name reaches
       // the override map only on a segment type the custom map never claimed.
-      // For a profile built by `defineProfile` the two key sets cannot even
+      // For a profile built by `defineHl7Profile` the two key sets cannot even
       // intersect (Z-only vs standard-only); the order is what holds the
       // property for a hand-rolled `Profile` literal, which gets no validation.
       const customFields =
@@ -556,8 +564,8 @@ export class Hl7Message {
       built[count++] = new Segment(raw, this.encodingCharacters, i, customFields, this.dateFormats);
     }
     built.length = count;
-    this._allSegments = built;
-    return built;
+    this._allSegments = Object.freeze(built);
+    return this._allSegments;
   }
 
   /**
@@ -645,7 +653,7 @@ export class Hl7Message {
    * MSH-derived message metadata (type, controlId, timestamp, version, etc.).
    * Plain object. Memoized: `msg.meta === msg.meta` across
    * reads until mutation invalidates. Always defined (MSH absence
-   * throws `NO_MSH_SEGMENT` at parse time).
+   * throws `HL7_NO_MSH_SEGMENT` at parse time).
    *
    * @example
    * ```ts
@@ -655,7 +663,7 @@ export class Hl7Message {
    * ```
    */
   public get meta(): Meta {
-    return (this._meta ??= buildMeta(this));
+    return (this._meta ??= deepFreezeView(buildMeta(this)));
   }
 
   /**
@@ -664,7 +672,7 @@ export class Hl7Message {
    * Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
    * Required segment groups are present and which are entirely absent
    * (`missingGroups`: the same set the parser flags as
-   * `MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
+   * `HL7_MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
    * is `false` and `missingGroups` is empty. Memoized.
    *
    * @example
@@ -674,7 +682,7 @@ export class Hl7Message {
    * ```
    */
   public get structure(): MessageStructure {
-    return (this._structure ??= buildStructure(this));
+    return (this._structure ??= deepFreezeView(buildStructure(this)));
   }
 
   /**
@@ -691,7 +699,7 @@ export class Hl7Message {
    */
   public get patient(): Patient | undefined {
     if (this._patient === undefined) {
-      this._patient = buildPatient(this) ?? null;
+      this._patient = deepFreezeView(buildPatient(this)) ?? null;
     }
     return this._patient === null ? undefined : this._patient;
   }
@@ -709,7 +717,7 @@ export class Hl7Message {
    */
   public get visit(): Visit | undefined {
     if (this._visit === undefined) {
-      this._visit = buildVisit(this) ?? null;
+      this._visit = deepFreezeView(buildVisit(this)) ?? null;
     }
     return this._visit === null ? undefined : this._visit;
   }
@@ -727,7 +735,7 @@ export class Hl7Message {
    * ```
    */
   public observations(): readonly Observation[] {
-    return walkObservations(this);
+    return deepFreezeView(walkObservations(this));
   }
 
   /**
@@ -746,7 +754,7 @@ export class Hl7Message {
    * ```
    */
   public orders(): readonly Order[] {
-    return walkOrders(this);
+    return deepFreezeView(walkOrders(this));
   }
 
   /**
@@ -764,7 +772,7 @@ export class Hl7Message {
    * ```
    */
   public notes(): readonly string[] {
-    return walkNotes(this);
+    return deepFreezeView(walkNotes(this));
   }
 
   /**
@@ -776,7 +784,7 @@ export class Hl7Message {
    * recognized set is floored by the published message structures: every ADT
    * trigger event whose structure requires MRG is recognized. Not
    * memoized. Never throws; incomplete merge pairs surface a
-   * `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
+   * `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
    *
    * @example
    * ```ts
@@ -788,7 +796,7 @@ export class Hl7Message {
    * ```
    */
   public identityEvents(): readonly IdentityEvent[] {
-    return walkIdentityEvents(this);
+    return deepFreezeView(walkIdentityEvents(this));
   }
 
   /**
@@ -819,7 +827,7 @@ export class Hl7Message {
    * ```
    */
   public medications(): readonly Medication[] {
-    return walkMedications(this);
+    return deepFreezeView(walkMedications(this));
   }
 
   /**
@@ -841,7 +849,7 @@ export class Hl7Message {
    * ```
    */
   public immunizations(): readonly Immunization[] {
-    return walkImmunizations(this);
+    return deepFreezeView(walkImmunizations(this));
   }
 
   /**
@@ -857,7 +865,7 @@ export class Hl7Message {
    * ```
    */
   public nextOfKin(): readonly NextOfKin[] {
-    return walkNextOfKin(this);
+    return deepFreezeView(walkNextOfKin(this));
   }
 
   /**
@@ -881,7 +889,7 @@ export class Hl7Message {
    * ```
    */
   public allergies(): readonly Allergy[] {
-    return walkAllergies(this);
+    return deepFreezeView(walkAllergies(this));
   }
 
   /**
@@ -894,7 +902,7 @@ export class Hl7Message {
    * ```
    */
   public diagnoses(): readonly Diagnosis[] {
-    return walkDiagnoses(this);
+    return deepFreezeView(walkDiagnoses(this));
   }
 
   /**
@@ -907,7 +915,7 @@ export class Hl7Message {
    * ```
    */
   public insurance(): readonly Insurance[] {
-    return walkInsurance(this);
+    return deepFreezeView(walkInsurance(this));
   }
 
   /**
@@ -929,7 +937,7 @@ export class Hl7Message {
    * ```
    */
   public appointments(): readonly Appointment[] {
-    return walkAppointments(this);
+    return deepFreezeView(walkAppointments(this));
   }
 
   /**
@@ -950,7 +958,7 @@ export class Hl7Message {
    * ```
    */
   public documents(): readonly ClinicalDocument[] {
-    return walkDocuments(this);
+    return deepFreezeView(walkDocuments(this));
   }
 
   /**
@@ -971,7 +979,7 @@ export class Hl7Message {
    * ```
    */
   public charges(): readonly Charge[] {
-    return walkCharges(this);
+    return deepFreezeView(walkCharges(this));
   }
 
   /**
@@ -1007,7 +1015,7 @@ export class Hl7Message {
    *
    * A set the parser does not decode (`8859/9`, `8859/11`, the East Asian sets, an unrecognized
    * label) has no table here either. When the parser kept a message's bytes as a latin1 reading
-   * (it raised `UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`), a segment not edited since the read is
+   * (it raised `HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`), a segment not edited since the read is
    * written back as the bytes it was read from, as long as MSH-18 still names the set it named then
    * (or `options.charset` names that same set). Every other segment, and a message from a string or
    * a builder that declares such a set, must be ASCII. `UNICODE UTF-16` and `UNICODE UTF-32` are
@@ -1027,16 +1035,18 @@ export class Hl7Message {
    * never the character. No MLLP framing is added.
    *
    * @param options - `charset` overrides MSH-18, as the same option of `parseHL7` does.
-   * @returns the message bytes.
+   * @returns the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+   *   Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+   *   with `Buffer.from` rather than rely on that.
    *
    * @example
    * ```ts
    * import { parseHL7 } from "@cosyte/hl7";
    * const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-   * msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+   * Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
    * ```
    */
-  public toBytes(options?: ToBytesOptions): Buffer {
+  public toBytes(options?: ToBytesOptions): Uint8Array {
     return emitBytes(this, options, this.#asRead);
   }
 
@@ -1099,7 +1109,7 @@ export class Hl7Message {
    * returns `this` for chaining. Auto-creates missing repetitions,
    * components, and subcomponents WITHIN an existing field, but does NOT
    * auto-create segments: callers must `addSegment` first (throws
-   * `TypeError` with an actionable message otherwise).
+   * `Hl7UsageError` with an actionable message otherwise).
    *
    * The value is accepted verbatim: unescaped delimiter characters are NOT
    * rejected on input. Re-escaping is the serializer's concern.
@@ -1114,11 +1124,48 @@ export class Hl7Message {
    * ```ts
    * msg.setField("PID.8", "F");           // patient sex → F
    * msg.setField("PID.5.1", "Jones");     // family name
-   * msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+   * msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
    * ```
+   *
+   * @deprecated Use {@link withField}, which returns a new message and leaves this one as it is.
+   * This method changes the message in place and is removed in the next minor release.
    */
   public setField(path: string, value: string): this {
-    // parsePath throws TypeError on malformed path.
+    this.replaceSegments(this.#fieldEdit(path, value));
+    this.invalidateCaches();
+    return this;
+  }
+
+  /**
+   * A copy of this message with the string value at a dot-path set: the same edit as
+   * {@link setField}, returned as a new message, so this one is never changed. Repetitions,
+   * components and subcomponents missing WITHIN an existing field are created; a missing segment
+   * is not, and throws {@link Hl7UsageError} with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+   * {@link withSegment}).
+   *
+   * The new message shares every segment the edit does not touch with this one; both are frozen.
+   *
+   * @throws {Hl7UsageError} When `path` is malformed or names a segment the message lacks.
+   *
+   * @example
+   * ```ts
+   * import { parseHL7 } from "@cosyte/hl7";
+   * const msg = parseHL7(raw);
+   * const next = msg.withField("PID.8", "F");
+   * next.get("PID.8"); // "F"
+   * msg.get("PID.8");  // unchanged
+   * ```
+   */
+  public withField(path: string, value: string): this {
+    return this.#derive(this.#fieldEdit(path, value));
+  }
+
+  /**
+   * The segment list after setting `value` at `path`, leaving this message as it is.
+   * @internal
+   */
+  #fieldEdit(path: string, value: string): readonly RawSegment[] {
+    // parsePath throws Hl7UsageError on malformed path.
     const parsed = parsePath(path);
 
     // Find the target segment by type + 0-indexed occurrence. The WIRE name is
@@ -1148,7 +1195,8 @@ export class Hl7Message {
       }
     }
     if (seg === undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_SEGMENT_NOT_FOUND,
         `setField: segment "${parsed.segmentType}" (occurrence ${String(parsed.segmentIndex)}) not found. ` +
           `Add it first with addSegment("${parsed.segmentType}", [...]).`,
       );
@@ -1171,7 +1219,7 @@ export class Hl7Message {
     const field = mutFields[rawFieldIndex] ?? { repetitions: [], isNull: false };
 
     const mutReps = toMutableArray(field.repetitions);
-    const repIdx = parsed.repetitionIndex ?? 0;
+    const repIdx = (parsed.repetitionIndex ?? 1) - 1;
     while (mutReps.length <= repIdx) {
       mutReps.push({ components: [] });
     }
@@ -1200,12 +1248,7 @@ export class Hl7Message {
     const newSeg: RawSegment = { name: seg.name, fields: mutFields };
     mutSegments[segIdx] = newSeg;
 
-    // One bypass: replace the segment list. The docs warn consumers that
-    // the tree is mutable through the mutation API.
-    this.replaceSegments(mutSegments);
-
-    this.invalidateCaches();
-    return this;
+    return mutSegments;
   }
 
   /**
@@ -1220,10 +1263,10 @@ export class Hl7Message {
    *
    * The path must resolve to a **field** (`"PID.5"`) or a specific
    * **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-   * path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+   * path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
    * whole field, not a single component. Like {@link setField}, the target
    * segment must already exist (`addSegment` first); the repetition defaults to
-   * index 0 and other repetitions of the field are preserved.
+   * the first (`[1]`) and other repetitions of the field are preserved.
    *
    * Never fabricates: an omitted optional composite field encodes to an
    * empty/absent component, never a defaulted value; an all-empty composite
@@ -1238,17 +1281,60 @@ export class Hl7Message {
    * msg.setComposite("PID.7", "TS", "19880705");
    * msg.get("PID.5.1"); // "Smith"
    * ```
+   *
+   * @deprecated Use {@link withComposite}, which returns a new message and leaves this one as it is.
+   * This method changes the message in place and is removed in the next minor release.
    */
   public setComposite<K extends CompositeKind>(
     path: string,
     kind: K,
     value: CompositeValueByKind[K],
   ): this {
-    // parsePath throws TypeError on malformed path syntax.
+    this.replaceSegments(this.#compositeEdit(path, kind, value));
+    this.invalidateCaches();
+    return this;
+  }
+
+  /**
+   * A copy of this message with a typed composite set at a field or field-repetition path: the
+   * same edit as {@link setComposite}, returned as a new message, so this one is never changed.
+   * Delimiters in a component value are escaped, never injected.
+   *
+   * @throws {Hl7UsageError} When `path` is malformed, names a component, or names a segment the
+   * message lacks.
+   *
+   * @example
+   * ```ts
+   * import { buildMessage } from "@cosyte/hl7";
+   * const msg = buildMessage({ type: "ADT^A01" })
+   *   .withSegment("PID", [""])
+   *   .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+   * msg.get("PID.5.1"); // "Smith"
+   * ```
+   */
+  public withComposite<K extends CompositeKind>(
+    path: string,
+    kind: K,
+    value: CompositeValueByKind[K],
+  ): this {
+    return this.#derive(this.#compositeEdit(path, kind, value));
+  }
+
+  /**
+   * The segment list after setting a typed composite at `path`, leaving this message as it is.
+   * @internal
+   */
+  #compositeEdit<K extends CompositeKind>(
+    path: string,
+    kind: K,
+    value: CompositeValueByKind[K],
+  ): readonly RawSegment[] {
+    // parsePath throws Hl7UsageError on malformed path syntax.
     const parsed = parsePath(path);
 
     if (parsed.componentIndex !== undefined || parsed.subcomponentIndex !== undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH,
         `setComposite: path "${path}" targets a component/subcomponent, but a typed ` +
           `composite occupies a whole field. Use a field path (e.g. "PID.5") or a ` +
           `field-repetition path (e.g. "PID.11[1]").`,
@@ -1280,7 +1366,8 @@ export class Hl7Message {
       }
     }
     if (seg === undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_SEGMENT_NOT_FOUND,
         `setComposite: segment "${parsed.segmentType}" (occurrence ${String(parsed.segmentIndex)}) not found. ` +
           `Add it first with addSegment("${parsed.segmentType}", [...]).`,
       );
@@ -1303,7 +1390,7 @@ export class Hl7Message {
     const field = mutFields[rawFieldIndex] ?? { repetitions: [], isNull: false };
 
     const mutReps = toMutableArray(field.repetitions);
-    const repIdx = parsed.repetitionIndex ?? 0;
+    const repIdx = (parsed.repetitionIndex ?? 1) - 1;
     while (mutReps.length <= repIdx) {
       mutReps.push({ components: [] });
     }
@@ -1314,14 +1401,12 @@ export class Hl7Message {
     const newSeg: RawSegment = { name: seg.name, fields: mutFields };
     mutSegments[segIdx] = newSeg;
 
-    this.replaceSegments(mutSegments);
-    this.invalidateCaches();
-    return this;
+    return mutSegments;
   }
 
   /**
    * Append a new segment to the end of the message. `name` must match
-   * `/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+   * `/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
    *
    * `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
    * produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -1339,10 +1424,42 @@ export class Hl7Message {
    * msg.addSegment("NTE", ["", "note text"]);
    * msg.get("NTE.2"); // "note text"
    * ```
+   *
+   * @deprecated Use {@link withSegment}, which returns a new message and leaves this one as it is.
+   * This method changes the message in place and is removed in the next minor release.
    */
   public addSegment(name: string, fields: readonly (string | RawField)[]): this {
+    this.replaceSegments(this.#appendEdit(name, fields));
+    this.invalidateCaches();
+    return this;
+  }
+
+  /**
+   * A copy of this message with a segment appended: the same edit as {@link addSegment},
+   * returned as a new message, so this one is never changed. A `RawField` passed in is copied
+   * before the copy is frozen, so the caller's object is left as it was.
+   *
+   * @throws {Hl7UsageError} When `name` is not a segment name.
+   *
+   * @example
+   * ```ts
+   * import { parseHL7 } from "@cosyte/hl7";
+   * const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+   * next.get("NTE.2"); // "note text"
+   * ```
+   */
+  public withSegment(name: string, fields: readonly (string | RawField)[]): this {
+    return this.#derive(this.#appendEdit(name, fields));
+  }
+
+  /**
+   * The segment list with a new segment appended, leaving this message as it is.
+   * @internal
+   */
+  #appendEdit(name: string, fields: readonly (string | RawField)[]): readonly RawSegment[] {
     if (!SEGMENT_NAME_RE.test(name)) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SEGMENT_NAME,
         `addSegment: invalid segment name "${name}". ` +
           `Expected 3 chars matching [A-Z][A-Z0-9]{2} (e.g. "PID", "PV1", "OBX", "ZPI").`,
       );
@@ -1363,17 +1480,14 @@ export class Hl7Message {
           });
         }
       } else {
-        rawFields.push(f);
+        rawFields.push(copyField(f));
       }
     }
 
     const newSegment: RawSegment = { name, fields: rawFields };
     const mut = toMutableArray(this.entries());
     mut.push(newSegment);
-    this.replaceSegments(mut);
-
-    this.invalidateCaches();
-    return this;
+    return mut;
   }
 
   /**
@@ -1383,10 +1497,10 @@ export class Hl7Message {
    * - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
    * - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
    *
-   * `MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+   * `MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
    * HL7 message must retain its MSH segment). Unknown segment types are a
    * no-op (idempotent; no throw). Segment name must match the same shape
-   * regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+   * regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
    *
    * Invalidates caches on return; warnings untouched.
    *
@@ -1396,19 +1510,60 @@ export class Hl7Message {
    * msg.removeSegment("OBX", 1);             // remove second OBX
    * msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
    * ```
+   *
+   * @deprecated Use {@link withoutSegment}, which returns a new message and leaves this one as it is.
+   * This method changes the message in place and is removed in the next minor release.
    */
   public removeSegment(
     segmentType: string,
     occurrenceOrOptions?: number | { readonly all?: boolean },
   ): this {
+    this.replaceSegments(this.#removeEdit(segmentType, occurrenceOrOptions));
+    this.invalidateCaches();
+    return this;
+  }
+
+  /**
+   * A copy of this message with segments removed by type and occurrence, or by type and all: the
+   * same edit as {@link removeSegment}, returned as a new message, so this one is never changed.
+   * An absent segment type or occurrence removes nothing.
+   *
+   * @throws {Hl7UsageError} When `segmentType` is not a segment name, or is `MSH`.
+   *
+   * @example
+   * ```ts
+   * import { parseHL7 } from "@cosyte/hl7";
+   * const msg = parseHL7(raw);
+   * const fewer = msg.withoutSegment("OBX", { all: true });
+   * fewer.segments("OBX").length; // 0
+   * msg.segments("OBX").length;   // unchanged
+   * ```
+   */
+  public withoutSegment(
+    segmentType: string,
+    occurrenceOrOptions?: number | { readonly all?: boolean },
+  ): this {
+    return this.#derive(this.#removeEdit(segmentType, occurrenceOrOptions));
+  }
+
+  /**
+   * The segment list with the named segments removed, leaving this message as it is.
+   * @internal
+   */
+  #removeEdit(
+    segmentType: string,
+    occurrenceOrOptions: number | { readonly all?: boolean } | undefined,
+  ): readonly RawSegment[] {
     if (!SEGMENT_NAME_RE.test(segmentType)) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SEGMENT_NAME,
         `removeSegment: invalid segment name "${segmentType}". ` +
           `Expected 3 chars matching [A-Z][A-Z0-9]{2} (e.g. "PID", "PV1", "OBX", "ZPI").`,
       );
     }
     if (segmentType === "MSH") {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_MSH_NOT_REMOVABLE,
         `removeSegment: refusing to remove MSH (every HL7 message must have exactly one MSH segment).`,
       );
     }
@@ -1422,31 +1577,51 @@ export class Hl7Message {
       // /^[A-Z][A-Z0-9]{2}$/ above, so it is canonical by construction. This
       // is what lets `removeSegment("OBX")` remove a segment the sender spelled
       // `obx`, matching what `segments("OBX")` reports as present.
-      const filtered = mut.filter((s) => canonicalSegmentName(s.name) !== segmentType);
-      this.replaceSegments(filtered);
-    } else {
-      let seen = 0;
-      let removeAt = -1;
-      for (let i = 0; i < mut.length; i++) {
-        const s = mut[i];
-        if (s === undefined) continue;
-        if (canonicalSegmentName(s.name) === segmentType) {
-          if (seen === targetOccurrence) {
-            removeAt = i;
-            break;
-          }
-          seen++;
-        }
-      }
-      if (removeAt !== -1) {
-        mut.splice(removeAt, 1);
-        this.replaceSegments(mut);
-      }
-      // else: no-op: unknown segment type or occurrence out of range.
+      return mut.filter((s) => canonicalSegmentName(s.name) !== segmentType);
     }
+    let seen = 0;
+    let removeAt = -1;
+    for (let i = 0; i < mut.length; i++) {
+      const s = mut[i];
+      if (s === undefined) continue;
+      if (canonicalSegmentName(s.name) === segmentType) {
+        if (seen === targetOccurrence) {
+          removeAt = i;
+          break;
+        }
+        seen++;
+      }
+    }
+    // An unknown segment type or an occurrence out of range removes nothing.
+    if (removeAt === -1) return this.entries();
+    mut.splice(removeAt, 1);
+    return mut;
+  }
 
-    this.invalidateCaches();
-    return this;
+  /**
+   * A new message holding `next` and everything else this one holds: the encoding characters,
+   * version, warnings, profile and date formats. A segment read as bytes and not edited still
+   * writes back as those bytes.
+   * @internal
+   */
+  #derive(next: readonly RawSegment[]): this {
+    const lazy = next.some((s) => s instanceof PendingSegment && !s.built);
+    // The constructor, not the class name: a class that names itself inside its own body is
+    // emitted by the bundler under a renamed inner binding, which changes `Hl7Message.name`.
+    const Message = this.constructor as typeof Hl7Message;
+    const copy = new Message({
+      segments: next,
+      encodingCharacters: this.encodingCharacters,
+      version: this.version,
+      warnings: this.warnings,
+      ...(this.profile !== undefined ? { profile: this.profile } : {}),
+      dateFormats: this.dateFormats,
+      ...(lazy ? { lazy } : {}),
+      ...(this._customSegments !== undefined ? { customSegments: this._customSegments } : {}),
+      ...(this._segmentOverrides !== undefined ? { segmentOverrides: this._segmentOverrides } : {}),
+    });
+    copy.#asRead = this.#asRead;
+    return copy as this;
   }
 
   /**
@@ -1458,8 +1633,8 @@ export class Hl7Message {
    */
   private replaceSegments(next: readonly RawSegment[]): void {
     if (this.#lazy === undefined) {
-      // The one bypass of `readonly`: the tree is mutable through the mutation API.
-      (this as { rawSegments: readonly RawSegment[] }).rawSegments = next;
+      // The one bypass of `readonly`: the deprecated in-place edits replace the list.
+      (this as { rawSegments: readonly RawSegment[] }).rawSegments = freezeSegments(next);
       return;
     }
     let pending = false;
@@ -1481,7 +1656,7 @@ export class Hl7Message {
       Object.defineProperty(
         this,
         "rawSegments",
-        ownValue(pending ? next.map(resolveSegment) : next),
+        ownValue(freezeSegments(pending ? next.map(resolveSegment) : next)),
       );
     }
   }
@@ -1501,4 +1676,13 @@ export class Hl7Message {
     this._patient = undefined;
     this._visit = undefined;
   }
+}
+
+/**
+ * A warning frozen with its position, so a warning read off a message cannot be changed.
+ * @internal
+ */
+function freezeWarning(warning: Hl7ParseWarning): Hl7ParseWarning {
+  Object.freeze(warning.position);
+  return Object.freeze(warning);
 }

@@ -32,7 +32,7 @@
  *   NOT read as identity fields.
  *
  * Fail-safe: a merge/move event missing either side of the MRG→PID pair
- * surfaces what is present plus a `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on
+ * surfaces what is present plus a `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on
  * the event: the MRG is **never dropped** (an orphaned MRG yields its own
  * event) and the direction is **never guessed**. The helper never throws.
  *
@@ -145,7 +145,7 @@ export interface IdentityParty {
  * link/add message (surfaced as a `prior`-role party).
  *
  * `warnings` carries the event's own fail-safe warnings (currently
- * `MERGE_MISSING_PRIOR_OR_SURVIVOR`); they are scoped to the event and are
+ * `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR`); they are scoped to the event and are
  * NOT appended to `Hl7Message.warnings` (a read-side helper never mutates
  * the message).
  *

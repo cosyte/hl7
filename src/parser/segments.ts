@@ -34,19 +34,3 @@ export function splitSegments(normalized: string): readonly string[] {
   if (trimmed.length === 0) return [];
   return trimmed.split("\r");
 }
-
-/**
- * Build a short, fixed-length snippet of a segment string for attaching to
- * fatal-error context. Truncates to 40 chars with a trailing ellipsis so the
- * thrown `Hl7ParseError.snippet` stays bounded regardless of input size.
- *
- * @example
- * ```ts
- * snippet("MSH|^~\\&|APP|FAC"); // "MSH|^~\\&|APP|FAC"
- * ```
- *
- * @internal
- */
-export function snippet(segment: string): string {
-  return segment.length > 40 ? segment.slice(0, 40) + "\u2026" : segment;
-}

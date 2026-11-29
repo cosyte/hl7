@@ -14,6 +14,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -269,7 +270,7 @@ describe("required content is refused, never emitted incomplete", () => {
     } catch (error) {
       thrown = error;
     }
-    expect(thrown, "expected a throw, got a message").toBeInstanceOf(TypeError);
+    expect(thrown, "expected a throw, got a message").toBeInstanceOf(Hl7UsageError);
     const message = String((thrown as Error).message);
     expect(message).toContain(m.messageCode);
     if (m.triggerEvent !== "") expect(message).toContain(m.triggerEvent);
@@ -280,9 +281,9 @@ describe("required content is refused, never emitted incomplete", () => {
   it("refuses an acknowledgment with no disposition code", () => {
     const inbound = parseHL7(buildAdt("A01", adtInit("A01")).toString());
     // @ts-expect-error: `code` is required
-    expect(() => buildAck(inbound, {})).toThrow(TypeError);
+    expect(() => buildAck(inbound, {})).toThrow(Hl7UsageError);
     // @ts-expect-error: `code` must be a known Table 0008 code
-    expect(() => buildAck(inbound, { code: "ZZ" })).toThrow(TypeError);
+    expect(() => buildAck(inbound, { code: "ZZ" })).toThrow(Hl7UsageError);
   });
 
   it("a segment no init member supplies is emitted regardless", () => {
@@ -328,7 +329,7 @@ describe("an init that is not an object is refused before it is read", () => {
         thrown = error;
       }
       expect(thrown, `${name} accepted ${String(bad?.toString?.() ?? bad)}`).toBeInstanceOf(
-        TypeError,
+        Hl7UsageError,
       );
       expect(String((thrown as Error).message)).toContain(name);
     }
@@ -346,7 +347,7 @@ describe("an init that is not an object is refused before it is read", () => {
       } catch (error) {
         thrown = error;
       }
-      expect(thrown, `${name} accepted ${JSON.stringify(bad)}`).toBeInstanceOf(TypeError);
+      expect(thrown, `${name} accepted ${JSON.stringify(bad)}`).toBeInstanceOf(Hl7UsageError);
       expect(String((thrown as Error).message)).toContain(name);
     }
   });

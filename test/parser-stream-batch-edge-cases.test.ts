@@ -7,6 +7,7 @@
  * Every case asserts what a consumer reads back. All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -79,7 +80,7 @@ describe("a stray framing byte after the last segment", () => {
 
   it("alters no field, so OBX-11 still classifies", () => {
     const msg = parseHL7(`${OBX}\r\u000B`);
-    expect(msg.warnings.map((w) => w.code)).toContain("MLLP_FRAMING_STRIPPED");
+    expect(msg.warnings.map((w) => w.code)).toContain("HL7_MLLP_FRAMING_STRIPPED");
     expect(msg.observations()[0]?.resultStatus.classification).toBe("final");
   });
 
@@ -95,12 +96,14 @@ describe("splitBatch", () => {
 
   it("ignores a declared count too large to be an exact integer", () => {
     expect(splitBatch(batch("99999999999999999999")).warnings).toEqual([]);
-    expect(splitBatch(batch("5")).warnings.map((w) => w.code)).toEqual(["BATCH_COUNT_MISMATCH"]);
+    expect(splitBatch(batch("5")).warnings.map((w) => w.code)).toEqual([
+      "HL7_BATCH_COUNT_MISMATCH",
+    ]);
   });
 
   it("rethrows an error that is not a parse error instead of reporting a failed message", () => {
     // `dateFormats` must be an array; a JavaScript caller can pass anything.
-    expect(() => splitBatch(`${MSH_A}\rPID|1`, { dateFormats: 5 as never })).toThrow(TypeError);
+    expect(() => splitBatch(`${MSH_A}\rPID|1`, { dateFormats: 5 as never })).toThrow(Hl7UsageError);
   });
 });
 
@@ -111,7 +114,7 @@ describe("parseStream", () => {
   });
 
   it("refuses a source that is null or not iterable", async () => {
-    await expect(collect(null as never)).rejects.toThrow(TypeError);
+    await expect(collect(null as never)).rejects.toThrow(Hl7UsageError);
     const notIterable: object = {};
     await expect(collect(notIterable as never)).rejects.toThrow(
       /must be an async-iterable or iterable of chunks \(e\.g\. a Node Readable\)/u,
@@ -123,7 +126,7 @@ describe("parseStream", () => {
       // `dateFormats` must be an array; a JavaScript caller can pass anything.
       for await (const _ of parseStream([`${MSH_A}\rPID|1\r`], { dateFormats: 5 as never }));
     };
-    await expect(run()).rejects.toThrow(TypeError);
+    await expect(run()).rejects.toThrow(Hl7UsageError);
   });
 
   it("splits on an LF that comes before the next CR", async () => {
@@ -190,7 +193,9 @@ describe("parseStream", () => {
     const text = `${MSH_A}\rBTS|1\r${letters}\r${MSH_B}\r${letters}`;
     const entries = await collect([text]);
     expect(entries.map((entry) => entry.ok)).toEqual([true, false, true]);
-    expect(entries[2]?.streamWarnings.map((w) => w.code)).toEqual(["UNTERMINATED_STREAM_MESSAGE"]);
+    expect(entries[2]?.streamWarnings.map((w) => w.code)).toEqual([
+      "HL7_UNTERMINATED_STREAM_MESSAGE",
+    ]);
     expect(splitBatch(text).messages.map((entry) => entry.ok)).toEqual([true, false, true]);
   });
 
@@ -228,6 +233,8 @@ describe("parseStream", () => {
     const entries = await collect([`${MSH_A}\rPID|1\r${MSH_B}`]);
     expect(entries.map((e) => e.raw)).toEqual([`${MSH_A}\rPID|1`, MSH_B]);
     expect(entries[0]?.streamWarnings).toEqual([]);
-    expect(entries[1]?.streamWarnings.map((w) => w.code)).toEqual(["UNTERMINATED_STREAM_MESSAGE"]);
+    expect(entries[1]?.streamWarnings.map((w) => w.code)).toEqual([
+      "HL7_UNTERMINATED_STREAM_MESSAGE",
+    ]);
   });
 });

@@ -26,8 +26,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  FINDING_CODES,
-  ProfileDefinitionError,
+  HL7_FINDING_CODES,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -83,17 +83,17 @@ describe("a component's usage implies its cardinality (AC1 to AC4)", () => {
       { component: 2, usage: "R" },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     expect(findings[0]?.severity).toBe("error");
     // The locus names every level the criterion asks for.
     expect(findings[0]?.locus).toEqual({
       segment: "PID",
       field: 3,
       component: 2,
-      repetition: 0,
+      repetition: 1,
       occurrence: 0,
     });
-    expect(codes(findings)).not.toContain(FINDING_CODES.PROFILE_CARDINALITY);
+    expect(codes(findings)).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY);
   });
 
   it("R is satisfied by content in ANY subcomponent, not only the first", () => {
@@ -111,7 +111,7 @@ describe("a component's usage implies its cardinality (AC1 to AC4)", () => {
       { component: 2, usage: "X" },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_NOT_PERMITTED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 3, component: 2 });
   });
 
@@ -160,7 +160,7 @@ describe("a component's usage implies its cardinality (AC1 to AC4)", () => {
     // component, so it is the FIELD's rule that fired and not a component's.
     const required = validate(absent, [{ component: 1, usage: "R" }], { usage: "R" });
     expect(required).toHaveLength(1);
-    expect(required[0]?.code).toBe(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+    expect(required[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     expect(required[0]?.locus.component).toBeUndefined();
   });
 
@@ -190,9 +190,9 @@ describe("a component's usage implies its cardinality (AC1 to AC4)", () => {
 // ---------------------------------------------------------------------------
 
 describe("content at an undeclared component is a typed finding (AC5, AC6)", () => {
-  it("PROFILE_UNDECLARED_CONTENT is a member of the exported finding-code registry", () => {
-    expect(FINDING_CODES.PROFILE_UNDECLARED_CONTENT).toBe("PROFILE_UNDECLARED_CONTENT");
-    expect(Object.values(FINDING_CODES)).toContain("PROFILE_UNDECLARED_CONTENT");
+  it("HL7_PROFILE_UNDECLARED_CONTENT is a member of the exported finding-code registry", () => {
+    expect(HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT).toBe("HL7_PROFILE_UNDECLARED_CONTENT");
+    expect(Object.values(HL7_FINDING_CODES)).toContain("HL7_PROFILE_UNDECLARED_CONTENT");
   });
 
   it("the registry still narrows exhaustively with the new member in it", () => {
@@ -201,40 +201,40 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
     // exhaustive switch is the surface the new code breaks, so it is pinned.
     const describeCode = (code: FindingCode): string => {
       switch (code) {
-        case "PROFILE_REQUIRED_ABSENT":
+        case "HL7_PROFILE_REQUIRED_ABSENT":
           return "required";
-        case "PROFILE_NOT_PERMITTED":
+        case "HL7_PROFILE_NOT_PERMITTED":
           return "not permitted";
-        case "PROFILE_CARDINALITY":
+        case "HL7_PROFILE_CARDINALITY":
           return "cardinality";
-        case "PROFILE_LENGTH":
+        case "HL7_PROFILE_LENGTH":
           return "length";
-        case "PROFILE_VALUE_NOT_IN_SET":
+        case "HL7_PROFILE_VALUE_NOT_IN_SET":
           return "value set";
-        case "PROFILE_CONDITION_UNEVALUATABLE":
+        case "HL7_PROFILE_CONDITION_UNEVALUATABLE":
           return "undecided";
-        case "PROFILE_CODING_SYSTEM_MISMATCH":
+        case "HL7_PROFILE_CODING_SYSTEM_MISMATCH":
           return "coding system";
-        case "PROFILE_UNDECLARED_CONTENT":
+        case "HL7_PROFILE_UNDECLARED_CONTENT":
           return "undeclared";
-        case "PROFILE_MALFORMED":
+        case "HL7_PROFILE_MALFORMED":
           return "malformed";
       }
     };
-    expect(Object.values(FINDING_CODES).map(describeCode)).toContain("undeclared");
+    expect(Object.values(HL7_FINDING_CODES).map(describeCode)).toContain("undeclared");
   });
 
   it("the methodology's worked example: a fourth component where the profile declares three", () => {
     const raw = readFileSync(join(FIX, "adt-undeclared-component.hl7"), "utf8");
     const findings = validateAgainstProfile(parseHL7(raw), pid3Profile(FIRST_THREE)).findings;
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_UNDECLARED_CONTENT);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT);
     expect(findings[0]?.locus.component).toBe(4);
     expect(findings[0]?.locus).toEqual({
       segment: "PID",
       field: 3,
       component: 4,
-      repetition: 0,
+      repetition: 1,
       occurrence: 0,
     });
   });
@@ -243,8 +243,8 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
     // Components 4 and 5 both carry content against a rule declaring 1 to 3.
     const findings = validate(withPid3("MRN12345^^^HOSP^MR"), FIRST_THREE);
     expect(codes(findings)).toEqual([
-      FINDING_CODES.PROFILE_UNDECLARED_CONTENT,
-      FINDING_CODES.PROFILE_UNDECLARED_CONTENT,
+      HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
+      HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
     ]);
     expect(findings.map((f) => f.locus.component)).toEqual([4, 5]);
   });
@@ -252,7 +252,7 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
   it("one finding per undeclared index PER REPETITION", () => {
     const findings = validate(withPid3("MRN12345^^^HOSP~MRN12345^^^HOSP"), FIRST_THREE);
     expect(findings).toHaveLength(2);
-    expect(findings.map((f) => f.locus.repetition)).toEqual([0, 1]);
+    expect(findings.map((f) => f.locus.repetition)).toEqual([1, 2]);
     for (const f of findings) expect(f.locus.component).toBe(4);
   });
 
@@ -303,7 +303,7 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
     // "Declares no component rules" scopes the component walk and nothing else:
     // the field rule is evaluated exactly as it is without the member.
     const findings = validate(withPid3(""), [], { usage: "R" });
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT]);
     expect(findings[0]?.locus.component).toBeUndefined();
   });
 
@@ -320,14 +320,14 @@ describe("content at an undeclared component is a typed finding (AC5, AC6)", () 
       { component: 3 },
     ]);
     expect(codes(findings)).toEqual([
-      FINDING_CODES.PROFILE_REQUIRED_ABSENT,
-      FINDING_CODES.PROFILE_UNDECLARED_CONTENT,
+      HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
+      HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
     ]);
   });
 
   it("a field the profile marks not-permitted is not ALSO walked for components", () => {
     const findings = validate(withPid3("MRN12345^^^HOSP"), FIRST_THREE, { usage: "X" });
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
   });
 });
 
@@ -351,10 +351,10 @@ const expectRefused = (rule: Record<string, unknown>, label: string): void => {
     const { findings } = validateAgainstProfile(parseHL7(withPid3("MRN12345")), profile);
     expect(findings.length, `${label} via ${profile.name}`).toBeGreaterThan(0);
     expect(
-      findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED),
+      findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED),
       `${label} via ${profile.name}`,
     ).toBe(true);
-    expect(() => defineConformanceProfile(profile), label).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(profile), label).toThrow(Hl7ProfileDefinitionError);
   }
 };
 
@@ -363,7 +363,7 @@ const expectAccepted = (rule: Record<string, unknown>, label: string): void => {
   for (const profile of coherenceProfiles(rule)) {
     const { findings } = validateAgainstProfile(parseHL7(withPid3("MRN12345")), profile);
     expect(codes(findings), `${label} via ${profile.name}`).not.toContain(
-      FINDING_CODES.PROFILE_MALFORMED,
+      HL7_FINDING_CODES.HL7_PROFILE_MALFORMED,
     );
     expect(() => defineConformanceProfile(profile), label).not.toThrow();
   }
@@ -434,7 +434,7 @@ describe("usage paired with a cardinality the methodology disallows (AC8 to AC11
       ],
     } as unknown as ConformanceProfile;
     const { findings } = validateAgainstProfile(parseHL7(withPid3("MRN12345")), profile);
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
   });
 
   it("a defect detail names the rule's position and carries nothing from the message", () => {
@@ -453,17 +453,17 @@ describe("a component's cardinality may not be declared (AC12)", () => {
     const profile = pid3Profile([{ component: 1, usage: "R", cardinality: { min: 1, max: 1 } }]);
     const { findings } = validateAgainstProfile(parseHL7(withPid3("MRN12345")), profile);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.message).toContain("cardinality is implied by its usage");
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 3, component: 1 });
-    expect(() => defineConformanceProfile(profile)).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(profile)).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("a cardinality of `[0..0]`, which a component's X usage implies anyway, is still refused", () => {
     const findings = validate(withPid3("MRN12345"), [
       { component: 1, usage: "X", cardinality: { min: 0, max: 0 } },
     ]);
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
   });
 });
 
@@ -483,7 +483,7 @@ describe("a malformed component rule is reported, never thrown (AC13, AC14)", ()
     const { findings } = validateAgainstProfile(msg, profile);
     expect(findings.length, label).toBeGreaterThan(0);
     expect(
-      findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED),
+      findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED),
       label,
     ).toBe(true);
     return findings;
@@ -566,7 +566,7 @@ describe("a malformed component rule is reported, never thrown (AC13, AC14)", ()
 
   it("`defineConformanceProfile` throws while the engine returns, for the same profile", () => {
     const profile = pid3Profile([{ component: 0 }]);
-    expect(() => defineConformanceProfile(profile)).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(profile)).toThrow(Hl7ProfileDefinitionError);
     expect(() =>
       validateAgainstProfile(parseHL7(withPid3("MRN12345^^^HOSP")), profile),
     ).not.toThrow();
@@ -592,7 +592,7 @@ describe("no finding this change introduces ever carries the offending value (AC
       for (let n = 3; n <= SECRET.length; n++) expect(f.message).not.toContain(SECRET.slice(0, n));
     }
     // What it DOES carry: the structural locus and a count of declared components.
-    expect(findings[0]?.message).toContain("PID-3 rep 0 component 4");
+    expect(findings[0]?.message).toContain("PID-3 rep 1 component 4");
     expect(findings[0]?.message).toContain("3 component(s)");
   });
 
@@ -606,7 +606,7 @@ describe("no finding this change introduces ever carries the offending value (AC
     expect(findings[0]?.message).toContain("component 2");
   });
 
-  it("a PROFILE_MALFORMED detail carries no message content either", () => {
+  it("a HL7_PROFILE_MALFORMED detail carries no message content either", () => {
     const findings = validate(withPid3(`MRN12345^${SECRET}`), [{ component: -1 }]);
     expect(findings).toHaveLength(1);
     for (const f of findings) expect(f.message).not.toContain(SECRET);
@@ -651,7 +651,7 @@ describe("undeclared component content is a CONFORMANCE finding, never a parse o
     // once a profile closes the component set.
     expect(validateAgainstProfile(msg, pid3Profile(undefined)).findings).toEqual([]);
     expect(codes(validateAgainstProfile(msg, pid3Profile(FIRST_THREE)).findings)).toEqual([
-      FINDING_CODES.PROFILE_UNDECLARED_CONTENT,
+      HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
     ]);
   });
 });

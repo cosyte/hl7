@@ -17,7 +17,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   findMessageStructureDefinition,
   parseHL7,
   validateMessageStructure,
@@ -33,7 +33,7 @@ function message(type: string, segments: readonly string[]): string {
 /** The structural warnings a raw message produces. */
 function structural(raw: string): readonly string[] {
   return parseHL7(raw)
-    .warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP)
+    .warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP)
     .map((w) => w.message);
 }
 

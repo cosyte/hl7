@@ -4,7 +4,7 @@ import type {
   EncodingCharacters,
   Hl7Position,
   OnWarningCallback,
-  ParseOptions,
+  Hl7ParseOptions,
   Profile,
   RawComponent,
   RawField,
@@ -18,9 +18,9 @@ describe("parser/types: shared type surface", () => {
     expect(p.segmentIndex).toBe(0);
   });
 
-  it("ParseOptions accepts the empty shape and a fully populated shape", () => {
-    const empty: ParseOptions = {};
-    const full: ParseOptions = {
+  it("Hl7ParseOptions accepts the empty shape and a fully populated shape", () => {
+    const empty: Hl7ParseOptions = {};
+    const full: Hl7ParseOptions = {
       strict: true,
       onWarning: () => {},
       dateFormats: ["YYYY-MM-DD"],

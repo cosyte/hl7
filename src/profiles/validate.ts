@@ -1,12 +1,12 @@
 /**
- * Validation helpers for `defineProfile()`: the throw paths for bad
+ * Validation helpers for `defineHl7Profile()`: the throw paths for bad
  * Z-segment names, duplicate field names, unknown option keys and
  * malformed date formats.
  *
  * Every validator returns `void` on success and throws
- * `ProfileDefinitionError` on failure. The name validator (which fails
+ * `Hl7ProfileDefinitionError` on failure. The name validator (which fails
  * fast) is split from the full options validator so
- * `defineProfile()` can call it FIRST and pass `opts.name` to every
+ * `defineHl7Profile()` can call it FIRST and pass `opts.name` to every
  * subsequent throw site.
  *
  * Zero runtime deps: inlined Levenshtein (~15 LoC) + regex + token match.
@@ -20,12 +20,12 @@ import {
   isBareAlphanumericLiteral,
   tokenizeDateFormat,
 } from "../parser/date-tokens.js";
-import { ProfileDefinitionError } from "../parser/errors.js";
+import { HL7_PROFILE_DEFINITION_ERROR_CODES, Hl7ProfileDefinitionError } from "../parser/errors.js";
 import { KNOWN_SEGMENTS, canonicalSegmentName } from "../parser/known-segments.js";
 import type { DateFormatPart, DateFormatToken } from "../parser/date-tokens.js";
 import type { CustomSegmentDefinition } from "../parser/types.js";
 
-import type { DefineProfileOptions } from "./define.js";
+import type { DefineHl7ProfileOptions } from "./define.js";
 
 /**
  * Z-segment shape: `Z` + 2 uppercase alphanumerics. Mirrors the
@@ -37,8 +37,8 @@ import type { DefineProfileOptions } from "./define.js";
 const Z_SEGMENT_RE = /^Z[A-Z0-9]{2}$/u;
 
 /**
- * Known top-level option keys accepted by `defineProfile()`. Any
- * key outside this list triggers a `ProfileDefinitionError` with an
+ * Known top-level option keys accepted by `defineHl7Profile()`. Any
+ * key outside this list triggers a `Hl7ProfileDefinitionError` with an
  * optional Levenshtein-based "did you mean?" hint.
  *
  * @internal
@@ -89,21 +89,25 @@ function levenshtein(a: string, b: string): number {
  *
  * @internal
  */
-export function validateProfileName(opts: DefineProfileOptions): void {
+export function validateProfileName(opts: DefineHl7ProfileOptions): void {
   if (opts === null || opts === undefined) {
-    throw new ProfileDefinitionError(
-      "defineProfile: options is required and must be an object. " + `Received: ${String(opts)}.`,
+    throw new Hl7ProfileDefinitionError(
+      HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_OPTIONS,
+      "defineHl7Profile: options is required and must be an object. " +
+        `Received: ${String(opts)}.`,
     );
   }
   if (typeof opts.name !== "string") {
-    throw new ProfileDefinitionError(
-      "defineProfile: 'name' is required and must be a non-empty string. " +
+    throw new Hl7ProfileDefinitionError(
+      HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME,
+      "defineHl7Profile: 'name' is required and must be a non-empty string. " +
         `Received: ${JSON.stringify((opts as { name?: unknown }).name)}.`,
     );
   }
   if (opts.name.trim().length === 0) {
-    throw new ProfileDefinitionError(
-      "defineProfile: 'name' is required and must be a non-empty string. " +
+    throw new Hl7ProfileDefinitionError(
+      HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME,
+      "defineHl7Profile: 'name' is required and must be a non-empty string. " +
         `Received: ${JSON.stringify(opts.name)}.`,
       opts.name,
     );
@@ -117,7 +121,7 @@ export function validateProfileName(opts: DefineProfileOptions): void {
  *
  * @internal
  */
-export function validateOptionKeys(opts: DefineProfileOptions): void {
+export function validateOptionKeys(opts: DefineHl7ProfileOptions): void {
   for (const key of Object.keys(opts)) {
     if (KNOWN_OPTION_KEYS.includes(key)) continue;
     let hint: string | undefined;
@@ -127,7 +131,8 @@ export function validateOptionKeys(opts: DefineProfileOptions): void {
         break;
       }
     }
-    throw new ProfileDefinitionError(
+    throw new Hl7ProfileDefinitionError(
+      HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_OPTIONS,
       `Profile '${opts.name}' has unknown option key '${key}'. ` +
         (hint !== undefined ? `Did you mean '${hint}'? ` : "") +
         `Known keys: ${KNOWN_OPTION_KEYS.join(", ")}.`,
@@ -152,7 +157,8 @@ export function validateCustomSegments(
 ): void {
   for (const key of Object.keys(map)) {
     if (!Z_SEGMENT_RE.test(key)) {
-      throw new ProfileDefinitionError(
+      throw new Hl7ProfileDefinitionError(
+        HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_SEGMENT,
         `Profile '${profileName}' declares customSegments for '${key}': only Z-segments ` +
           `(Z[A-Z0-9]{2}) are allowed in v1. Typed overlays are a v2 feature.`,
         profileName,
@@ -179,7 +185,7 @@ export function validateCustomSegments(
  * lowercase key would otherwise define a name that silently never resolves.
  *
  * Runs pre-merge and post-merge, exactly like the custom-segment validator, so
- * a hand-crafted parent profile that never went through `defineProfile` cannot
+ * a hand-crafted parent profile that never went through `defineHl7Profile` cannot
  * smuggle an unvalidated key in through `extends`.
  *
  * @internal
@@ -190,7 +196,8 @@ export function validateSegmentOverrides(
 ): void {
   for (const key of Object.keys(map)) {
     if (Z_SEGMENT_RE.test(key)) {
-      throw new ProfileDefinitionError(
+      throw new Hl7ProfileDefinitionError(
+        HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_SEGMENT,
         `Profile '${profileName}' declares segmentOverrides for '${key}': that is a Z-segment. ` +
           `Declare Z-segment fields with the 'customSegments' option instead; ` +
           `'segmentOverrides' names fields on STANDARD HL7 v2 segments.`,
@@ -200,7 +207,8 @@ export function validateSegmentOverrides(
     if (!KNOWN_SEGMENTS.has(key)) {
       const canonical = canonicalSegmentName(key);
       const hint = KNOWN_SEGMENTS.has(canonical) ? ` Did you mean '${canonical}'?` : "";
-      throw new ProfileDefinitionError(
+      throw new Hl7ProfileDefinitionError(
+        HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_SEGMENT,
         `Profile '${profileName}' declares segmentOverrides for '${key}': not a standard HL7 v2 ` +
           `segment this library recognises.${hint} Keys must be a canonical segment name from ` +
           `KNOWN_SEGMENTS (for example 'PID', 'AL1', 'RXA').`,
@@ -232,7 +240,8 @@ function validateFieldMap(
     typeof entry.fields !== "object" ||
     entry.fields === null
   ) {
-    throw new ProfileDefinitionError(
+    throw new Hl7ProfileDefinitionError(
+      HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_FIELDS,
       `Profile '${profileName}' ${optionKey}['${segmentName}'] must be an object with a 'fields' map.`,
       profileName,
     );
@@ -240,7 +249,8 @@ function validateFieldMap(
   for (const fieldName of Object.keys(entry.fields)) {
     const pos = entry.fields[fieldName];
     if (typeof pos !== "number" || !Number.isInteger(pos) || pos < 1) {
-      throw new ProfileDefinitionError(
+      throw new Hl7ProfileDefinitionError(
+        HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_FIELDS,
         `Profile '${profileName}' ${optionKey}['${segmentName}'].fields['${fieldName}'] ` +
           `must be a positive integer (1-indexed). Received: ${JSON.stringify(pos)}.`,
         profileName,
@@ -389,7 +399,8 @@ export function validateDateFormats(formats: readonly string[], profileName: str
     const f = formats[i] ?? "";
     const problem = dateFormatProblem(f);
     if (problem !== undefined) {
-      throw new ProfileDefinitionError(
+      throw new Hl7ProfileDefinitionError(
+        HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_DATE_FORMAT,
         `Profile '${profileName}' dateFormats[${String(i)}] = ${JSON.stringify(f)} is ` +
           `malformed: ${problem}`,
         profileName,
@@ -422,7 +433,7 @@ export function validateDateFormats(formats: readonly string[], profileName: str
  * remain at two positions), this validator becomes reachable and
  * catches the bug before the profile ships. The test suite asserts
  * the validator's presence and contract; it intentionally does NOT
- * assert that `defineProfile` throws through the current merge path for
+ * assert that `defineHl7Profile` throws through the current merge path for
  * a duplicate-name-different-position case, because that case is
  * unreachable today.
  *
@@ -444,12 +455,13 @@ export function validateUniqueFieldNames(
     const positionsByName = new Map<string, number>();
     for (const fieldName of Object.keys(entry.fields)) {
       const pos = entry.fields[fieldName];
-      /* v8 ignore next -- defineProfile runs validateCustomSegments and validateSegmentOverrides on the same merged map first, and they refuse any position that is not a positive integer */
+      /* v8 ignore next -- defineHl7Profile runs validateCustomSegments and validateSegmentOverrides on the same merged map first, and they refuse any position that is not a positive integer */
       if (pos === undefined) continue;
       const prior = positionsByName.get(fieldName);
       /* v8 ignore next -- Object.keys yields each field name once per entry, so no name is seen twice; the check stays as the guard the doc comment above describes */
       if (prior !== undefined && prior !== pos) {
-        throw new ProfileDefinitionError(
+        throw new Hl7ProfileDefinitionError(
+          HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_FIELDS,
           `Profile '${profileName}' ${optionKey}['${segName}']: field name '${fieldName}' ` +
             `maps to BOTH position ${String(prior)} AND position ${String(pos)} after extends merge. ` +
             `Each field name within a segment must map to exactly one position.`,

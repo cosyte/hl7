@@ -28,7 +28,7 @@ console.log(msg.meta.type, zal !== undefined);
 
 ## What this profile does
 
-- Extends `profiles.genericLab`: inherits ASTM-era + ISO-date fallbacks.
+- Extends `hl7Profiles.genericLab`: inherits ASTM-era + ISO-date fallbacks.
 - Declares one custom Z-segment: `ZAL` (allergy detail) with named fields
   `allergyId`, `severity`, `verifiedAt`.
 - Adds `YYYY-MM-DD` as a date-format fallback.

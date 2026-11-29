@@ -13,7 +13,7 @@ name: Docs consistency
 #   A REVIEWER RE-READING 23 PAGES IS NOT A GATE. The rest of the script is the metadata and
 #   contract uniformity a reader of the site depends on: frontmatter keys, one link form, a
 #   sidebar that agrees with the files on disk, and a code reference that carries every key of
-#   WARNING_CODES and FATAL_CODES with prose beside it. A code added to the source and not to the
+#   HL7_WARNING_CODES and HL7_FATAL_CODES with prose beside it. A code added to the source and not to the
 #   page reds this job rather than shipping a promise the site does not keep.
 #
 # WHY A SEPARATE WORKFLOW, and not a job in ci.yml. Same reasoning as the em-dash and

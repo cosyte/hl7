@@ -29,6 +29,7 @@
  * @internal
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { reescape } from "../parser/escapes.js";
 import type {
   EncodingCharacters,
@@ -140,7 +141,8 @@ function emitComponent(comp: RawComponent | undefined, enc: EncodingCharacters):
  */
 export function emitSegment(seg: RawSegment, enc: EncodingCharacters): string {
   if (seg.name === "MSH") {
-    throw new Error(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INTERNAL_INVARIANT,
       "emitSegment: MSH must be routed through to-string.ts's MSH path " +
         "(special-case MSH-1/MSH-2 encoding-char emission). Running MSH through " +
         "emitSegment would re-escape the encoding chars and produce garbage output.",

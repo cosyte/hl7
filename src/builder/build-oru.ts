@@ -12,13 +12,14 @@
  *
  * **Never fabricate.** Only supplied values are emitted; omitted fields become
  * empty/absent. `patient` and at least one `observations` entry are
- * **required**: an ORU with no subject or no result is a typed `TypeError`,
+ * **required**: an ORU with no subject or no result is a `Hl7UsageError`,
  * not a guessed PID or a fabricated OBX.
  *
  * Spec traceability: HL7 v2 Ch. 7 (ORU: MSH/PID/OBR/OBX), Ch. 2 datatypes.
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -84,7 +85,7 @@ export interface OruObservation {
 }
 
 /** Input for {@link buildOru}: the MSH envelope plus the typed segment bodies. */
-export interface BuildOruInit extends MessageEnvelope {
+export interface BuildOruInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: OruPatient;
   /** OBR content. Optional; an (empty) OBR is emitted regardless so the result group is well-formed. */
@@ -92,6 +93,13 @@ export interface BuildOruInit extends MessageEnvelope {
   /** OBX content. **Required, non-empty**: an ORU with no result is a typed error. */
   readonly observations: readonly OruObservation[];
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildOruInput}. This alias is removed in the next minor release.
+ */
+export type BuildOruInit = BuildOruInput;
 
 /**
  * Build a spec-clean ORU^R01 observation-result message from typed inputs.
@@ -102,7 +110,7 @@ export interface BuildOruInit extends MessageEnvelope {
  *
  * @param init - the MSH envelope + typed PID/OBR/OBX content. `patient` and a
  *   non-empty `observations` list are required.
- * @throws {TypeError} When `patient` is absent or `observations` is empty.
+ * @throws {Hl7UsageError} When `patient` is absent or `observations` is empty.
  *
  * @example
  * ```ts
@@ -125,13 +133,14 @@ export interface BuildOruInit extends MessageEnvelope {
  * round.observations()[0]?.value;         // "7.2"
  * ```
  */
-export function buildOru(init: BuildOruInit): Hl7Message {
+export function buildOru(init: BuildOruInput): Hl7Message {
   if (
     init === null ||
-    (init as BuildOruInit | undefined) === undefined ||
+    (init as BuildOruInput | undefined) === undefined ||
     init.patient === undefined
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildOru: ORU^R01 requires `patient` (PID). An ORU is never emitted with a fabricated " +
         "subject.",
     );
@@ -143,7 +152,8 @@ export function buildOru(init: BuildOruInit): Hl7Message {
     (init.observations as readonly OruObservation[] | undefined) === undefined ||
     init.observations.length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildOru: ORU^R01 requires at least one `observations` entry (OBX). An ORU with no " +
         "result is a typed error, never a fabricated observation.",
     );

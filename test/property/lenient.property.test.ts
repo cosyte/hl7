@@ -3,13 +3,13 @@
  *
  * The contract (parser/index.ts + errors.ts): in lenient mode `parseHL7` may
  * throw ONLY an `Hl7ParseError` carrying one of the four Tier-3 fatal codes
- * (`EMPTY_INPUT`, `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
- * `INVALID_ENCODING_CHARACTERS`). Every other deviation: vendor quirks,
+ * (`HL7_EMPTY_INPUT`, `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+ * `HL7_INVALID_ENCODING_CHARACTERS`). Every other deviation: vendor quirks,
  * truncation, weird delimiters, unknown segments, extra fields, random bytes,
  * must be recovered into `msg.warnings`, never thrown.
  *
  * Additional invariants on the warnings themselves:
- *   - every `warning.code` is a member of the public `WARNING_CODES` set
+ *   - every `warning.code` is a member of the public `HL7_WARNING_CODES` set
  *     (no ad-hoc / unregistered codes leak out);
  *   - every warning carries positional context (`position.segmentIndex` is a
  *     finite number: positional context is always present).
@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
-import { FATAL_CODES, Hl7ParseError, WARNING_CODES, parseHL7 } from "../../src/index.js";
+import { HL7_FATAL_CODES, Hl7ParseError, HL7_WARNING_CODES, parseHL7 } from "../../src/index.js";
 
 import { hostileInput, randomBytes, quirkyMessageRaw } from "./_arbitraries.js";
 
@@ -31,10 +31,10 @@ import { hostileInput, randomBytes, quirkyMessageRaw } from "./_arbitraries.js";
 const RUN_CONFIG = { numRuns: 500 } as const;
 
 /** The set of legal Tier-3 fatal code strings: the ONLY throwable codes. */
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(HL7_FATAL_CODES));
 
 /** The set of legal Tier-2 warning code strings. */
-const WARNING_CODE_SET: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const WARNING_CODE_SET: ReadonlySet<string> = new Set(Object.values(HL7_WARNING_CODES));
 
 /**
  * Parse `raw` leniently and return the message, OR rethrow only if the thrown

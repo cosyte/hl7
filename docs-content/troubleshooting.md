@@ -24,10 +24,10 @@ const raw = "MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5\rZZZ|1";
 
 const msg = parseHL7(raw);
 
-msg.warnings.some((w) => w.code === "UNKNOWN_SEGMENT"); // => true
+msg.warnings.some((w) => w.code === "HL7_UNKNOWN_SEGMENT"); // => true
 ```
 
-The warning codes in `WARNING_CODES` are a **public, versioned contract**. They won't be renamed under you without a
+The warning codes in `HL7_WARNING_CODES` are a **public, versioned contract**. They won't be renamed under you without a
 breaking change. See [Warning and fatal codes](./warning-and-fatal-codes.md) for what each one
 means.
 
@@ -48,7 +48,7 @@ parseHL7(raw, { strict: true });
 ## "It threw even though I didn't ask for strict"
 
 Four **fatal** structural codes throw regardless of mode. They mean the input isn't recoverable as
-HL7 at all: `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`, and `EMPTY_INPUT`.
+HL7 at all: `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`, and `HL7_EMPTY_INPUT`.
 
 ```ts runnable throws
 import { parseHL7 } from "@cosyte/hl7";
@@ -59,12 +59,12 @@ parseHL7("");
 
 Catch `Hl7ParseError` and read its `code` to distinguish them. Everything _else_ is a warning. Under
 `{ strict: true }` the same class is thrown for an escalated warning, with that warning's code in
-`err.code`, so treat any code outside `FATAL_CODES` as one
+`err.code`, so treat any code outside `HL7_FATAL_CODES` as one
 ([When a warning becomes a throw](./tolerance-and-errors.md#when-a-warning-becomes-a-throw)).
 
 ## "Non-ASCII text comes out garbled"
 
-Character set is declared in **MSH-18** (HL7 Table 0211). Pass the message as a `Buffer` and the
+Character set is declared in **MSH-18** (HL7 Table 0211). Pass the message as bytes (a `Uint8Array` or `Buffer`) and the
 parser decodes it by that declaration; pass a `string` and it trusts the decoding you did.
 `resolveCharset` and `canonicalCharset` show how a given code is treated (decoded or preserved)
 before you rely on it. [Character sets](./spec-notes-charset.md) has the table.
@@ -99,13 +99,13 @@ Design around these. They're deliberate scope choices, not bugs:
   cite none, so check one against your sender's specification before you rely on it.
 - **A miscased segment name resolves, but is not rewritten.** A sender shipping `pid` or `obx`,
   which no segment identifier in the HL7 v2 standard does, is matched by `msg.segments("PID")`, `msg.patient`,
-  `observations()` and `msg.get("PID.5")`, and reports `SEGMENT_CASE`. The comparison folds
+  `observations()` and `msg.get("PID.5")`, and reports `HL7_SEGMENT_CASE`. The comparison folds
   **ASCII** case only, so a non-ASCII lookalike (a dotless Turkish `ı`) is deliberately _not_
-  folded into `PID` and surfaces as `UNKNOWN_SEGMENT` instead: guessing there would invent a
+  folded into `PID` and surfaces as `HL7_UNKNOWN_SEGMENT` instead: guessing there would invent a
   patient identity the sender never sent. Three consequences worth designing around: the spelling
   that arrived is preserved on `RawSegment.name` and is what `toString()` re-emits, so the
   round-trip stays byte-exact rather than being silently corrected; a lowercase **`msh`** is
-  still the `NO_MSH_SEGMENT` fatal, because MSH is what delimiter discovery reads before any
+  still the `HL7_NO_MSH_SEGMENT` fatal, because MSH is what delimiter discovery reads before any
   segment name exists to fold; and folding necessarily widens the set of malformed lines that
   can be read as a segment at all, so an unescaped line break whose next three characters happen
   to spell a segment name in **any** case (`dg1` as well as `DG1`) yields an empty entry in the
@@ -116,7 +116,7 @@ Design around these. They're deliberate scope choices, not bugs:
   code _claims_ (HL7 Table 0396). It does not validate a value against LOINC, SNOMED CT, RxNorm, or
   any external system, and nothing here makes a network call.
 - **No v2 XML group table ships.** `toHl7Xml` takes each message structure's groups from you in
-  `groups` and refuses a message without them with `GROUPS_UNKNOWN`. We removed the ORU_R01 table
+  `groups` and refuses a message without them with `HL7_XML_GROUPS_UNKNOWN`. We removed the ORU_R01 table
   we used to ship because the licence of the HL7 schema it was taken from is unsettled (see
   [Read and write the v2 XML encoding](./read-and-write-v2-xml.md)).
 - **One ACK acknowledges one message.** Batch-level ACK reconciliation is out of scope; for MLLP
@@ -125,10 +125,9 @@ Design around these. They're deliberate scope choices, not bugs:
 - **Datetimes are fidelity values, not eager `Date`s.** `TS` fields preserve the raw string and a
   `precision` so timezone and precision are never silently lost; convert to a `Date` explicitly when
   you need one.
-- **`Hl7ParseError.snippet` is the field to redact first.** It carries up to 40 characters of raw
-  input verbatim and the library never redacts it, so scrub it at your logging edge. Under
-  `{ strict: true }` the escalated error carries a `snippet` of the first 40 characters of the input,
-  so it remains the field to redact on that path too.
+- **`Hl7ParseError` carries no input.** It holds a code and a position. Its `snippet` field once
+  held up to 40 characters of the input; it is now always empty, and it is removed in the next minor
+  release.
 - **Warning and error _messages_ are bounded, but not absolutely content-free.** A token lifted from
   the input is echoed **only when it matches the form the spec defines for it**: a three-character
   segment identifier, an MSH-9 type, an MSH-12 version, or a charset label the closed Table 0211
@@ -138,7 +137,7 @@ Design around these. They're deliberate scope choices, not bugs:
   carry a field's value, but it can carry a residue of up to three characters when a malformed line
   happens to look like a segment identifier, so prefer logging `w.code` and `w.position` over
   `w.message` if your posture is strict.
-- **Below 1.0.** The warning codes in `WARNING_CODES` are a stable contract, and so are the exported functions and
+- **Below 1.0.** The warning codes in `HL7_WARNING_CODES` are a stable contract, and so are the exported functions and
   the message and helper surfaces. Below 1.0 a breaking change can ship in a patch release, and
   the changelog says how to migrate, so pin the exact version rather than a caret range. For the
   published version, ask the registry (`npm view @cosyte/hl7 version`) rather than a doc page.

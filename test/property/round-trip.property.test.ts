@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
-import { WARNING_CODES, parseHL7 } from "../../src/index.js";
+import { HL7_WARNING_CODES, parseHL7 } from "../../src/index.js";
 
 import { specCleanMessageRaw } from "./_arbitraries.js";
 
@@ -59,7 +59,7 @@ describe("property: round-trip (serialize → parse) structural equality", () =>
     // This guards the GENERATOR, not the parser: if a spec-clean message ever
     // warns a BYTE-changing warning, the round-trip invariant above could be
     // masking a lossy transform (whitespace trim, unknown escape) rather than
-    // proving fidelity. MISSING_EXPECTED_GROUP is excluded: the
+    // proving fidelity. HL7_MISSING_EXPECTED_GROUP is excluded: the
     // generator builds recognized message types with arbitrary segments and so
     // legitimately omits Required groups, but that warning is purely structural
     // advice: it changes no bytes and is orthogonal to round-trip fidelity.
@@ -68,7 +68,7 @@ describe("property: round-trip (serialize → parse) structural equality", () =>
         const msg = parseHL7(raw);
         const byteChanging = msg.warnings
           .map((w) => w.code)
-          .filter((c) => c !== WARNING_CODES.MISSING_EXPECTED_GROUP);
+          .filter((c) => c !== HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP);
         expect(byteChanging).toEqual([]);
       }),
       RUN_CONFIG,

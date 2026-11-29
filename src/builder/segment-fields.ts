@@ -20,7 +20,7 @@ import type { RawComponent, RawField, RawSegment } from "../parser/types.js";
 
 /**
  * The MSH envelope shared by every typed builder: the addressing + control
- * metadata that is independent of the message body. Mirrors `BuildMessageInit`
+ * metadata that is independent of the message body. Mirrors `BuildMessageInput`
  * minus `type` (each builder derives MSH-9 from its own trigger).
  */
 export interface MessageEnvelope {

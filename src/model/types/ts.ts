@@ -50,7 +50,7 @@ export type TS = DtmParts;
  * rather than a visible failure.
  *
  * `dateFormats` reaches this parser from `Hl7Message.dateFormats`, which is
- * `ParseOptions.dateFormats` followed by the applied profile's, deduplicated
+ * `Hl7ParseOptions.dateFormats` followed by the applied profile's, deduplicated
  * first-occurrence-wins. Omit it (or pass an empty list) and the parse is
  * exactly the strict HL7 one.
  *

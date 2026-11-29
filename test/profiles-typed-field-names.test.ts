@@ -19,11 +19,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  defineProfile,
+  defineHl7Profile,
   getDefaultProfile,
   parseHL7,
   parseStream,
-  profiles,
+  hl7Profiles,
   setDefaultProfile,
   splitBatch,
   type Field,
@@ -40,7 +40,7 @@ const RAW = `${MSH}PID|||MRN001\rZDP|||CARDIOLOGY|Cardiology Department\rZRS|FIN
  * The profile under test. `absentName` is declared at a position the fixture
  * does not carry, which is what keeps the reader's return type honest.
  */
-const vendor = defineProfile({
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: {
     ZDP: { fields: { departmentCode: 3, departmentName: 4, absentName: 9 } },
@@ -172,13 +172,13 @@ describe("the fallback is permissive wherever the declaration is not statically 
   });
 
   it("accepts any string for a segment declared with an empty field map", () => {
-    const empty = defineProfile({ name: "empty", customSegments: { ZDP: { fields: {} } } });
+    const empty = defineHl7Profile({ name: "empty", customSegments: { ZDP: { fields: {} } } });
     const msg = parseHL7(RAW, empty);
     expect(msg.part("ZDP")?.get("anythingAtAll")).toBeUndefined();
   });
 
   it("accepts any string for a profile that declares no custom segments at all", () => {
-    const bare = defineProfile({ name: "bare" });
+    const bare = defineHl7Profile({ name: "bare" });
     const msg = parseHL7(RAW, bare);
     expect(msg.part("ZDP")?.get("anythingAtAll")).toBeUndefined();
   });
@@ -248,8 +248,8 @@ describe("the runtime answer is the same one, whichever route the profile took",
 describe("a built-in profile narrows with nothing re-declared at the call site", () => {
   const EPIC_RAW = `${MSH}PID|||MRN001\rZDP|||CARDIOLOGY|Cardiology Department\rZRS|F|20250101\r`;
 
-  it("narrows profiles.epic straight from the namespace object", () => {
-    const msg = parseHL7(EPIC_RAW, profiles.epic);
+  it("narrows hl7Profiles.epic straight from the namespace object", () => {
+    const msg = parseHL7(EPIC_RAW, hl7Profiles.epic);
     expect(msg.part("ZDP")?.get("departmentCode")?.value).toBe("CARDIOLOGY");
     expect(msg.part("ZDP")?.get("departmentName")?.value).toBe("Cardiology Department");
     expect(msg.part("ZRS")?.get("resultStatus")?.value).toBe("F");
@@ -257,7 +257,7 @@ describe("a built-in profile narrows with nothing re-declared at the call site",
   });
 
   it("rejects a name the built-in does not declare for that type", () => {
-    const msg = parseHL7(EPIC_RAW, profiles.epic);
+    const msg = parseHL7(EPIC_RAW, hl7Profiles.epic);
     // @ts-expect-error "resultStatus" belongs to epic's ZRS, not its ZDP.
     expect(msg.part("ZDP")?.get("resultStatus")).toBeUndefined();
     // @ts-expect-error epic declares no such name for ZDP.
@@ -266,17 +266,17 @@ describe("a built-in profile narrows with nothing re-declared at the call site",
 });
 
 describe("a profile built by extension keeps every name the merge declares", () => {
-  const base = defineProfile({
+  const base = defineHl7Profile({
     name: "base",
     customSegments: { ZDP: { fields: { departmentCode: 3 } } },
   });
-  const sibling = defineProfile({
+  const sibling = defineHl7Profile({
     name: "sibling",
     customSegments: { ZRS: { fields: { resultStatus: 1 } } },
   });
 
   it("accepts a parent's name and the child's own, from a single parent", () => {
-    const child = defineProfile({
+    const child = defineHl7Profile({
       name: "child",
       extends: base,
       customSegments: { ZDP: { fields: { departmentName: 4 } } },
@@ -287,7 +287,7 @@ describe("a profile built by extension keeps every name the merge declares", () 
   });
 
   it("accepts every parent's names from an array of parents", () => {
-    const child = defineProfile({
+    const child = defineHl7Profile({
       name: "child",
       extends: [base, sibling],
       customSegments: { ZDP: { fields: { departmentName: 4 } } },
@@ -299,12 +299,12 @@ describe("a profile built by extension keeps every name the merge declares", () 
   });
 
   it("accepts an inherited name when the child adds no declaration of its own", () => {
-    const child = defineProfile({ name: "child", extends: base });
+    const child = defineHl7Profile({ name: "child", extends: base });
     expect(parseHL7(RAW, child).part("ZDP")?.get("departmentCode")?.value).toBe("CARDIOLOGY");
   });
 
   it("merges the runtime map exactly as the type says it does", () => {
-    const child = defineProfile({
+    const child = defineHl7Profile({
       name: "child",
       extends: base,
       customSegments: { ZDP: { fields: { departmentName: 4 } } },
@@ -325,7 +325,7 @@ describe("a factory-built profile is still the general interface", () => {
       setDefaultProfile(null);
     }
 
-    const extended = defineProfile({ name: "extended", extends: asGeneral });
+    const extended = defineHl7Profile({ name: "extended", extends: asGeneral });
     expect(extended.lineage).toEqual(["vendor", "extended"]);
 
     expect(parseHL7(RAW, { profile: asGeneral }).profile?.name).toBe("vendor");

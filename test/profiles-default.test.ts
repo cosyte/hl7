@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { parseHL7 } from "../src/index.js";
-import { defineProfile } from "../src/profiles/define.js";
+import { defineHl7Profile } from "../src/profiles/define.js";
 import { getDefaultProfile, setDefaultProfile } from "../src/profiles/default.js";
 
 const BASE_MSH = "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rPID|||MRN\r";
@@ -17,21 +17,21 @@ describe("setDefaultProfile + getDefaultProfile: basic wiring", () => {
   });
 
   it("setDefaultProfile(p) then getDefaultProfile returns p", () => {
-    const p = defineProfile({ name: "test" });
+    const p = defineHl7Profile({ name: "test" });
     setDefaultProfile(p);
     expect(getDefaultProfile()).toBe(p);
   });
 
   it("setDefaultProfile(null) clears: getDefaultProfile returns undefined", () => {
-    const p = defineProfile({ name: "test" });
+    const p = defineHl7Profile({ name: "test" });
     setDefaultProfile(p);
     setDefaultProfile(null);
     expect(getDefaultProfile()).toBeUndefined();
   });
 
   it("re-setting overwrites", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b" });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b" });
     setDefaultProfile(a);
     setDefaultProfile(b);
     expect(getDefaultProfile()).toBe(b);
@@ -45,22 +45,22 @@ describe("parseHL7 default-profile dispatch", () => {
   });
 
   it("parseHL7(raw) with registered default → msg.profile populated", () => {
-    const p = defineProfile({ name: "test-default" });
+    const p = defineHl7Profile({ name: "test-default" });
     setDefaultProfile(p);
     const msg = parseHL7(BASE_MSH);
     expect(msg.profile?.name).toBe("test-default");
   });
 
   it("parseHL7(raw, explicit) with a different default → explicit wins", () => {
-    const def = defineProfile({ name: "default" });
-    const explicit = defineProfile({ name: "explicit" });
+    const def = defineHl7Profile({ name: "default" });
+    const explicit = defineHl7Profile({ name: "explicit" });
     setDefaultProfile(def);
     const msg = parseHL7(BASE_MSH, explicit);
     expect(msg.profile?.name).toBe("explicit");
   });
 
   it("parseHL7(raw, { profile: null }) opts out → msg.profile undefined + default REMAINS set", () => {
-    const p = defineProfile({ name: "test" });
+    const p = defineHl7Profile({ name: "test" });
     setDefaultProfile(p);
     const msg = parseHL7(BASE_MSH, { profile: null });
     expect(msg.profile).toBeUndefined();
@@ -71,7 +71,7 @@ describe("parseHL7 default-profile dispatch", () => {
 
 describe("effects equivalence: default profile === explicit profile", () => {
   it("customSegments land equivalently via default vs explicit", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
     });
@@ -90,7 +90,7 @@ describe("effects equivalence: default profile === explicit profile", () => {
   });
 
   it("dateFormats land equivalently via default vs explicit", () => {
-    const p = defineProfile({ name: "test", dateFormats: ["MM/DD/YYYY"] });
+    const p = defineHl7Profile({ name: "test", dateFormats: ["MM/DD/YYYY"] });
     const raw = "MSH|^~\\&|APP|FAC|APP|FAC|01/15/2025||ADT^A01|MSG001|P|2.5\rPID\r";
 
     setDefaultProfile(p);
@@ -102,8 +102,8 @@ describe("effects equivalence: default profile === explicit profile", () => {
   });
 
   it("profile lineage lands equivalently", () => {
-    const parent = defineProfile({ name: "parent" });
-    const child = defineProfile({ name: "child", extends: parent });
+    const parent = defineHl7Profile({ name: "parent" });
+    const child = defineHl7Profile({ name: "child", extends: parent });
 
     setDefaultProfile(child);
     const viaDefault = parseHL7(BASE_MSH);
@@ -113,8 +113,8 @@ describe("effects equivalence: default profile === explicit profile", () => {
     expect(viaDefault.profile?.lineage).toEqual(["parent", "child"]);
   });
 
-  it("UNKNOWN_SEGMENT suppression lands equivalently", () => {
-    const p = defineProfile({
+  it("HL7_UNKNOWN_SEGMENT suppression lands equivalently", () => {
+    const p = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
@@ -127,7 +127,7 @@ describe("effects equivalence: default profile === explicit profile", () => {
     const defaultCodes = viaDefault.warnings.map((w) => w.code);
     const explicitCodes = viaExplicit.warnings.map((w) => w.code);
     expect(defaultCodes).toEqual(explicitCodes);
-    expect(defaultCodes).not.toContain("UNKNOWN_SEGMENT");
+    expect(defaultCodes).not.toContain("HL7_UNKNOWN_SEGMENT");
   });
 });
 

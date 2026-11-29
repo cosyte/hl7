@@ -9,6 +9,7 @@
  * - removeSegment occurrence / all / no-op / MSH-protected / name-shape rejection
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import { parseHL7 } from "../src/parser/index.js";
@@ -47,18 +48,18 @@ describe("model/message: setField", () => {
 
   it("creates missing repetitions within an existing field", () => {
     const msg = parseHL7(FIXTURE);
-    msg.setField("PID.4[2].1", "ALT3");
-    expect(msg.get("PID.4[2].1")).toBe("ALT3");
+    msg.setField("PID.4[3].1", "ALT3");
+    expect(msg.get("PID.4[3].1")).toBe("ALT3");
   });
 
-  it("throws TypeError on missing segment (no auto-create)", () => {
+  it("throws Hl7UsageError on missing segment (no auto-create)", () => {
     const msg = parseHL7(FIXTURE);
-    expect(() => msg.setField("NOT.5", "x")).toThrow(TypeError);
+    expect(() => msg.setField("NOT.5", "x")).toThrow(Hl7UsageError);
   });
 
-  it("bubbles parsePath TypeErrors on malformed paths", () => {
+  it("bubbles parsePath Hl7UsageErrors on malformed paths", () => {
     const msg = parseHL7(FIXTURE);
-    expect(() => msg.setField("pid.5", "x")).toThrow(TypeError);
+    expect(() => msg.setField("pid.5", "x")).toThrow(Hl7UsageError);
   });
 
   it("invalidates the segment-type cache", () => {
@@ -100,7 +101,7 @@ describe("model/message: addSegment", () => {
 
   it.each(["lowercase", "AB", "ABCD", "123", ""])("rejects invalid segment name %s", (bad) => {
     const msg = parseHL7(FIXTURE);
-    expect(() => msg.addSegment(bad, [])).toThrow(TypeError);
+    expect(() => msg.addSegment(bad, [])).toThrow(Hl7UsageError);
   });
 
   it("appends at the end (preserves document order)", () => {
@@ -141,7 +142,7 @@ describe("model/message: removeSegment", () => {
 
   it("refuses to remove MSH", () => {
     const msg = parseHL7(FIXTURE);
-    expect(() => msg.removeSegment("MSH")).toThrow(TypeError);
+    expect(() => msg.removeSegment("MSH")).toThrow(Hl7UsageError);
   });
 
   it("is a no-op for unknown segment types", () => {
@@ -153,7 +154,7 @@ describe("model/message: removeSegment", () => {
 
   it("rejects invalid segment name shape", () => {
     const msg = parseHL7(FIXTURE);
-    expect(() => msg.removeSegment("lowercase")).toThrow(TypeError);
+    expect(() => msg.removeSegment("lowercase")).toThrow(Hl7UsageError);
   });
 
   it("invalidates caches", () => {

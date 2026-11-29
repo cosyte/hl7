@@ -14,6 +14,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -23,8 +24,8 @@ import {
   buildAdt,
   buildOru,
   parseHL7,
-  type BuildAdtInit,
-  type BuildOruInit,
+  type BuildAdtInput,
+  type BuildOruInput,
 } from "../src/index.js";
 
 function golden(name: string): string {
@@ -36,7 +37,7 @@ function toGoldenForm(hl7: string): string {
   return hl7.replaceAll("\r", "\n") + "\n";
 }
 
-const ADT_INIT: BuildAdtInit = {
+const ADT_INIT: BuildAdtInput = {
   sendingApp: "CLINIC",
   sendingFacility: "MAIN",
   receivingApp: "LAB",
@@ -75,7 +76,7 @@ const ADT_INIT: BuildAdtInit = {
   },
 };
 
-const ORU_INIT: BuildOruInit = {
+const ORU_INIT: BuildOruInput = {
   sendingApp: "LAB",
   sendingFacility: "MAIN",
   receivingApp: "EHR",
@@ -208,12 +209,12 @@ describe("buildAdt", () => {
 
   it("throws a typed error when patient is absent", () => {
     // @ts-expect-error: patient is required
-    expect(() => buildAdt("A01", {})).toThrow(TypeError);
+    expect(() => buildAdt("A01", {})).toThrow(Hl7UsageError);
   });
 
   it("throws a typed error when the event is empty", () => {
-    expect(() => buildAdt("", ADT_INIT)).toThrow(TypeError);
-    expect(() => buildAdt("   ", ADT_INIT)).toThrow(TypeError);
+    expect(() => buildAdt("", ADT_INIT)).toThrow(Hl7UsageError);
+    expect(() => buildAdt("   ", ADT_INIT)).toThrow(Hl7UsageError);
   });
 });
 
@@ -266,17 +267,17 @@ describe("buildOru", () => {
   });
 
   it("throws a typed error when observations is empty", () => {
-    expect(() => buildOru({ ...ORU_INIT, observations: [] })).toThrow(TypeError);
+    expect(() => buildOru({ ...ORU_INIT, observations: [] })).toThrow(Hl7UsageError);
   });
 
   it("throws a typed error when observations is absent", () => {
     // @ts-expect-error: observations is required
-    expect(() => buildOru({ patient: ORU_INIT.patient })).toThrow(TypeError);
+    expect(() => buildOru({ patient: ORU_INIT.patient })).toThrow(Hl7UsageError);
   });
 
   it("throws a typed error when patient is absent", () => {
     // @ts-expect-error: patient is required
-    expect(() => buildOru({ observations: ORU_INIT.observations })).toThrow(TypeError);
+    expect(() => buildOru({ observations: ORU_INIT.observations })).toThrow(Hl7UsageError);
   });
 
   it("a hostile observation value cannot break framing", () => {
@@ -381,7 +382,7 @@ describe("every typed input field is emitted (full population)", () => {
     expect(round.structure.missingGroups).toEqual([]);
     expect(round.get("PID.6.1")).toBe("Roe");
     expect(round.get("OBR.2")).toBe("PL1");
-    expect(round.get("OBR.16[1].2")).toBe("Roe");
+    expect(round.get("OBR.16[2].2")).toBe("Roe");
     expect(round.get("OBX.14")).toBe("202607210800");
   });
 });

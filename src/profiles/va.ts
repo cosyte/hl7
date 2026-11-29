@@ -24,29 +24,29 @@
  * profile therefore declares **no** custom `dateFormats`, only the ZDS
  * segment.
  *
- * Authored from the public `defineProfile()` API: zero privileged internal
+ * Authored from the public `defineHl7Profile()` API: zero privileged internal
  * coupling. Consumers extend this profile via
- * `defineProfile({ name: '...', extends: profiles.va, ... })`.
+ * `defineHl7Profile({ name: '...', extends: hl7Profiles.va, ... })`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.va);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.va);
  * const zds = msg.allSegments().find((s) => s.type === "ZDS");
  * const study = zds?.get("studyInstanceUid")?.value; // "1.2.826.0.1.3680043.10.99999.20250326.9", synthetic
  * ```
  */
 
-import { defineProfile } from "./define.js";
+import { defineHl7Profile } from "./define.js";
 
 /**
  * Built-in VA VistA Radiology / Nuclear Medicine imaging profile.
- * See file header for rationale; use via `parseHL7(raw, profiles.va)`.
+ * See file header for rationale; use via `parseHL7(raw, hl7Profiles.va)`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.va);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.va);
  * ```
  */
 const options = {
@@ -61,5 +61,5 @@ const options = {
   },
 };
 
-/** Build the profile above; `profiles.va` calls it on its first read. @internal */
-export const va = () => defineProfile(options);
+/** Build the profile above; `hl7Profiles.va` calls it on its first read. @internal */
+export const va = () => defineHl7Profile(options);

@@ -67,7 +67,7 @@ function notValidated(reason: StructureNotValidatedReason): StructureValidationR
  * is the empty string. The publication names segments, not blank lines, so
  * there is nothing there for any of the three checks to be about, and a finding
  * whose locus named the empty string would be one no caller could act on. The
- * parse already reports it, as the `UNKNOWN_SEGMENT` warning it always did.
+ * parse already reports it, as the `HL7_UNKNOWN_SEGMENT` warning it always did.
  */
 function withOccurrences(segmentNames: readonly string[]): readonly ObservedSegment[] {
   const seen = new Map<string, number>();

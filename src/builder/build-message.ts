@@ -1,16 +1,16 @@
 /**
  * `buildMessage`: top-level outbound factory for the `@cosyte/hl7`
- * package. Synthesizes a complete MSH `RawSegment` from `BuildMessageInit`
+ * package. Synthesizes a complete MSH `RawSegment` from `BuildMessageInput`
  * and returns a real `Hl7Message` (not a builder subtype). Callers chain
  * `.addSegment(...)` (mutation method) to append PID,
  * OBX, etc. Symmetric with `parseHL7`.
  *
- * `BuildMessageInit` is exported from this module and re-exported from
+ * `BuildMessageInput` is exported from this module and re-exported from
  * `src/index.ts`, so consumers can reference the type directly.
  *
  * Decisions:
  * - Top-level named export from `src/index.ts`.
- * - `BuildMessageInit` shape below.
+ * - `BuildMessageInput` shape below.
  * - Internally synthesizes a complete MSH `RawSegment` and hands to
  *   `new Hl7Message({...})`.
  * - ControlId auto-gen: YYYYMMDDHHmmssSSS + 6 alnum = 23 chars.
@@ -19,7 +19,7 @@
  * - Encoding chars always `DEFAULT_ENCODING_CHARACTERS`.
  * - Subsequent `.addSegment(name, fields)` takes `readonly string[]`
  *   field input.
- * - Missing/empty `type` throws `TypeError`.
+ * - Missing/empty `type` throws `Hl7UsageError`.
  *
  * **Absent vs. explicit null at the wire level:** at the HL7 wire level,
  * an empty-string field and an omitted field produce IDENTICAL output
@@ -30,6 +30,7 @@
  * the emitter preserves as the literal two-char string `""`.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -69,7 +70,7 @@ import { formatHl7Timestamp } from "./format-timestamp.js";
  * //   msg.setField("PID.2", '""');   // distinct from empty/omitted
  * ```
  */
-export interface BuildMessageInit {
+export interface BuildMessageInput {
   /**
    * HL7 message type, e.g. `"ADT^A01"` (code + trigger) or
    * `"ORU^R01^ORU_R01"` (code + trigger + structure). Required.
@@ -105,6 +106,13 @@ export interface BuildMessageInit {
 }
 
 /**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildMessageInput}. This alias is removed in the next minor release.
+ */
+export type BuildMessageInit = BuildMessageInput;
+
+/**
  * Construct an outbound `Hl7Message` from semantic MSH fields.
  * Synthesizes a complete MSH `RawSegment` and hands it to
  * `new Hl7Message({...})`. Callers chain `.addSegment(name, fields)`
@@ -132,7 +140,7 @@ export interface BuildMessageInit {
  * // msg.toString() now emits MSH-3 as `""` (2 chars), not as absent.
  * ```
  *
- * `BuildMessageInit` carries the same note on the input shape.
+ * `BuildMessageInput` carries the same note on the input shape.
  *
  * @example
  * ```ts
@@ -150,7 +158,7 @@ export interface BuildMessageInit {
  * console.log(round.meta.type); // "ADT^A01"
  * ```
  */
-export function buildMessage(init: BuildMessageInit): Hl7Message {
+export function buildMessage(init: BuildMessageInput): Hl7Message {
   // Validation: type must be a non-empty, non-whitespace string.
   // `init` may be `null`/`undefined` at runtime if a JS caller bypasses the
   // type: guard defensively.
@@ -160,7 +168,8 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
     typeof init.type !== "string" ||
     init.type.trim().length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildMessage: `type` is required and must be a non-empty string " +
         '(e.g. "ADT^A01" or "ORU^R01^ORU_R01"). ' +
         `Received: ${JSON.stringify(init === null || init === undefined ? init : init.type)}.`,
@@ -175,7 +184,8 @@ export function buildMessage(init: BuildMessageInit): Hl7Message {
   // through.
   const typeParts = init.type.split("^");
   if (typeParts.every((p) => p.trim().length === 0)) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildMessage: `type` must contain at least one non-empty component " +
         '(e.g. "ADT^A01", not "^" or "^^"). ' +
         `Received: ${JSON.stringify(init.type)}.`,

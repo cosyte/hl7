@@ -1,42 +1,21 @@
 /**
- * The shared datetime CONVERSION surface for `@cosyte/hl7`: `toObject`,
- * `toISO` and `toDate`.
+ * The bridge from a parsed HL7 datetime to the `DateParts` shape that
+ * `@cosyte/dates` defines, and the older conversion helpers, kept one release.
  *
- * Every `@cosyte` parser exposes these same three names with the same
- * semantics, so a developer who learns the conversion story once knows it in
- * all of them. Because the names are identical everywhere, a file consuming
- * two parsers must alias its imports
- * (`import { toISO as hl7ToISO } from "@cosyte/hl7"`) or namespace-import.
+ * `toDateParts(value)` projects the components a value stated onto a frozen
+ * `DateParts`: a four-digit year from 1000 to 9999, spec-native `month` 1 to
+ * 12, sub-second digits as `fraction`, and `offsetMinutes` only where the value
+ * carried one. Nothing is zero-filled, and a value that shape cannot hold (an
+ * impossible day, a year outside the four-digit range, an offset on a value
+ * with no time of day) answers `undefined`. Conversions (ISO text, an instant,
+ * a Temporal value) live in `@cosyte/dates`, which takes this shape as it is.
  *
- * The surface is a READ LAYER over {@link DtmParts}. It converts, it never
- * re-parses, and it changes nothing about how a value was parsed:
+ * `toObject`, `toISO` and `toDate` are deprecated. `toObject` is now
+ * `toDateParts` under its old name; `toISO` and `toDate` convert as they always
+ * have, until they are removed in the next minor release.
  *
- *  - `toObject(value)` projects the stated calendar components onto a frozen
- *    plain object whose keys are exactly what the value stated. Nothing is
- *    zero-filled, so the value's precision is recoverable from
- *    `Object.keys()`. `month` is spec-native 1 to 12, matching what
- *    `Temporal.PlainDateTime.from` and luxon's `DateTime.fromObject` accept.
- *  - All three REFUSE a value whose stated components do not name a real
- *    point on the calendar: `20240230` states a day February does not have,
- *    so every one of them answers `undefined` rather than rolling the value
- *    over into 1 March. A wrong date that looks right is the one answer this
- *    surface never gives. The offset a value states is bounded on the same
- *    terms as its day: a whole number of minutes inside a day of UTC is a
- *    zone, and anything else is refused rather than reported, rendered or
- *    shifted by.
- *  - `toISO(value)` renders ISO-8601 truncated to the stated precision, with
- *    the fractional digits verbatim. A stated zero offset renders `Z`, so this
- *    is deliberately NOT a byte round trip: `formatDtm` remains the round-trip
- *    route and is unchanged.
- *  - `toDate(value, options)` delegates to {@link dtmToDate}, which is where
- *    the timezone honesty and the sub-100 year handling already live, after
- *    checking that the zone in play actually is one. An offset that is not a
- *    finite number names none, whether the caller assumed it or the value
- *    stated it, so the answer is `undefined` rather than an instant coerced
- *    out of it.
- *
- * None of the three ever throws, for any input, on either parameter, and none
- * of them reads the host machine's timezone.
+ * None of these ever throws, for any input, and none reads the host machine's
+ * timezone.
  *
  * Zero runtime deps: JS stdlib only, exactly like the module it sits beside.
  */
@@ -64,72 +43,61 @@ import type { DtmParts, DtmToDateOptions } from "./dates.js";
  * toDate(parseDtm("20250102"), assumeUtc)?.toISOString();
  * // "2025-01-02T00:00:00.000Z"
  * ```
+ *
+ * @deprecated Pass `toDateParts(value)` to `toInstant` from `@cosyte/dates`, with its
+ * `ZoneOptions`. This alias is removed in the next minor release.
  */
 export type ToDateOptions = DtmToDateOptions;
 
 /**
- * The calendar components a datetime actually STATED, as a frozen plain
- * object. A component the value did not state is ABSENT: the key is not
- * present at all rather than present with `undefined`, so `Object.keys()` is
- * exactly the set of stated components and the value's precision is
- * recoverable from it. There is no `raw`, `valid` or `precision` key here:
- * that fidelity metadata stays on {@link DtmParts}.
+ * The date-parts value every `@cosyte` parser hands back, field for field the
+ * `DateParts` that `@cosyte/dates` defines, so a value from
+ * {@link toDateParts} is accepted by `@cosyte/dates` as it is. It is declared
+ * here rather than imported so this package keeps no runtime or type
+ * dependency.
  *
- * `month` is SPEC-NATIVE 1 to 12, never the JS `Date` 0 to 11. Delete
- * `offsetMinutes` and what is left is accepted as-is by
- * `Temporal.PlainDateTime.from` and luxon's `DateTime.fromObject`, with no key
- * rename and no value adjustment. That compatibility is the reason for the
- * shape; neither library is a dependency here, and neither needs to be.
+ * Components are present from the most significant downward with no gaps,
+ * and the least significant present component is the value's precision.
+ * `month` is spec-native 1 to 12. An absent `offsetMinutes` means the offset is
+ * unknown, which is not UTC.
  *
  * @example
  * ```ts
- * import { parseDtm, toObject } from "@cosyte/hl7";
+ * import { parseDtm, toDateParts } from "@cosyte/hl7";
  *
- * toObject(parseDtm("19880705"));
+ * toDateParts(parseDtm("19880705"));
  * // { year: 1988, month: 7, day: 5 }: three keys, no zero-fill
- *
- * Object.keys(toObject(parseDtm("1970")) ?? {});
- * // ["year"]: a year-precision value states one component
  * ```
  */
 export interface DateParts {
-  /** Four-digit year, exactly as stated. A year below 100 stays below 100. */
+  /** Four digits, 1000 to 9999. Two-digit years are never interpreted. */
   readonly year?: number;
-  /** Month, 1 to 12 (spec-native, NOT the JS `Date` 0 to 11). */
+  /** 1 to 12, spec-native. January is 1. */
   readonly month?: number;
-  /** Day of month, 1 to 31. */
+  /** 1 to 31, and a day that exists in the given month of the given year. */
   readonly day?: number;
-  /** Hour, 0 to 23. */
+  /** 0 to 23. */
   readonly hour?: number;
-  /** Minute, 0 to 59. */
+  /** 0 to 59. */
   readonly minute?: number;
-  /** Second, 0 to 59. */
+  /** 0 to 59. Leap seconds are not representable. */
   readonly second?: number;
+  /** Sub-second precision as a fraction of one second: `0 <= fraction < 1`. */
+  readonly fraction?: number;
   /**
-   * Milliseconds, derived from the stated fractional second by taking its
-   * first three digits VERBATIM and right-padding with zeroes (`"5"` is 500,
-   * `"0500"` is 50, `"123456"` is 123). Never computed by multiplying a
-   * floating-point fraction by 1000, which loses the last digit on values such
-   * as 0.123. Absent when the value stated no fraction.
-   */
-  readonly millisecond?: number;
-  /**
-   * Signed minutes east of UTC, present IF AND ONLY IF the value carried an
-   * explicit offset. A stated zero offset (including HL7's `-0000`) is present
-   * as `0`. Never synthesized from the host machine's zone.
+   * Signed minutes from UTC, -1439 to 1439. Absent means the offset is unknown.
+   * It never means zero, and it is never filled in from the host zone.
    */
   readonly offsetMinutes?: number;
 }
 
 /**
- * Milliseconds from the stated fractional-second digits: first three digits
- * VERBATIM, right-padded with zeroes. `"5"` is 500 ms, `"0500"` is 50 ms.
+ * The most fractional-second digits a {@link DateParts} can carry: nine, one
+ * nanosecond, the finest resolution `@cosyte/dates` accepts.
  *
  * @internal
  */
-function millisecondsFrom(fractionalSeconds: string): number {
-  return parseInt(`${fractionalSeconds}000`.slice(0, 3), 10);
-}
+const MAX_FRACTION_DIGITS = 9;
 
 /**
  * Two-digit zero-padded rendering of a non-negative integer.
@@ -234,61 +202,78 @@ function statesARealCalendarDate(value: DtmParts): boolean {
 
 /**
  * Project a parsed HL7 datetime onto the shared {@link DateParts} shape: a
- * frozen plain object carrying ONLY the calendar components the value stated.
+ * frozen plain object carrying ONLY the calendar components the value stated,
+ * with the fractional-second digits as `fraction`.
  *
  * Returns `undefined` for a value the parser marked invalid, for a value
  * stating no components at all, for a value whose stated components do not
  * name a real calendar date (`20240230` names no day: February has no 30th)
- * or a real zone (an offset has to be a whole number of minutes within a day
- * of UTC), and for `undefined` / `null`. Never throws. Every value in the
- * object it returns is therefore a finite number, which is what makes
- * `offsetMinutes` safe to read as minutes east of UTC.
+ * or a real zone, and for a value the shape cannot hold: a year outside 1000
+ * to 9999, an offset on a value that states no time of day, or more than nine
+ * fractional digits. Never throws.
  *
- * The value's own stated precision is untouched by the call: this is a
- * projection, not a conversion of the parsed value.
+ * This is a projection, not a conversion: hand the result to `@cosyte/dates`
+ * (`toISO`, `toInstant`, `toTemporal`) to convert it.
  *
  * @example
  * ```ts
- * import { parseDtm, toObject } from "@cosyte/hl7";
+ * import { parseDtm, toDateParts } from "@cosyte/hl7";
  *
- * toObject(parseDtm("19880705"));
+ * toDateParts(parseDtm("19880705"));
  * // { year: 1988, month: 7, day: 5 }
  *
- * toObject(parseDtm("20250102153045.0500-0430"));
+ * toDateParts(parseDtm("20250102153045.0500-0430"));
  * // { year: 2025, month: 1, day: 2, hour: 15, minute: 30, second: 45,
- * //   millisecond: 50, offsetMinutes: -270 }
+ * //   fraction: 0.05, offsetMinutes: -270 }
  *
- * toObject(parseDtm("not-a-date")); // undefined
- * toObject(parseDtm("20240230"));   // undefined: February has no 30th
- * toObject(parseDtm("20240229"));   // { year: 2024, month: 2, day: 29 }: 2024 is a leap year
+ * toDateParts(parseDtm("not-a-date")); // undefined
+ * toDateParts(parseDtm("20240230"));   // undefined: February has no 30th
+ * toDateParts(parseDtm("0050"));       // undefined: not a four-digit year from 1000
  * ```
  */
-export function toObject(value: DtmParts | null | undefined): DateParts | undefined {
+export function toDateParts(value: DtmParts | null | undefined): DateParts | undefined {
   if (value === undefined || value === null) return undefined;
   if (!value.valid) return undefined;
   if (!statesARealCalendarDate(value)) return undefined;
+  if (value.year === undefined || value.year < 1000 || value.year > 9999) return undefined;
+  const offset = value.hasTimezone ? value.offsetMinutes : undefined;
+  if (offset !== undefined && value.hour === undefined) return undefined;
+  const digits = value.fractionalSeconds;
+  if (digits !== undefined && (digits.length > MAX_FRACTION_DIGITS || !/^\d+$/u.test(digits))) {
+    return undefined;
+  }
 
   const parts: DateParts = {
-    ...(value.year !== undefined ? { year: value.year } : {}),
+    year: value.year,
     ...(value.month !== undefined ? { month: value.month } : {}),
     ...(value.day !== undefined ? { day: value.day } : {}),
     ...(value.hour !== undefined ? { hour: value.hour } : {}),
     ...(value.minute !== undefined ? { minute: value.minute } : {}),
     ...(value.second !== undefined ? { second: value.second } : {}),
-    ...(value.fractionalSeconds !== undefined
-      ? { millisecond: millisecondsFrom(value.fractionalSeconds) }
-      : {}),
+    ...(digits !== undefined ? { fraction: Number(`0.${digits}`) } : {}),
     // `+ 0` normalizes the `-0` that HL7's `-0000` offset parses to, so a
     // stated zero offset is present as `0` here while `formatDtm` keeps the
     // sign for its byte-exact round trip.
-    ...(value.hasTimezone && value.offsetMinutes !== undefined
-      ? { offsetMinutes: value.offsetMinutes + 0 }
-      : {}),
+    ...(offset !== undefined ? { offsetMinutes: offset + 0 } : {}),
   };
-
-  if (Object.keys(parts).length === 0) return undefined;
   return Object.freeze(parts);
 }
+
+/**
+ * {@link toDateParts} under its name from before the shared `DateParts` shape.
+ * It returns the new shape: `fraction` in place of `millisecond`, and
+ * `undefined` for a year below 1000.
+ *
+ * @deprecated Use {@link toDateParts}. This alias is removed in the next minor
+ * release.
+ *
+ * @example
+ * ```ts
+ * import { parseDtm, toDateParts } from "@cosyte/hl7";
+ * toDateParts(parseDtm("1970")); // { year: 1970 }
+ * ```
+ */
+export const toObject: typeof toDateParts = toDateParts;
 
 /**
  * Render a parsed HL7 datetime as ISO-8601 TRUNCATED TO ITS STATED PRECISION,
@@ -323,6 +308,9 @@ export function toObject(value: DtmParts | null | undefined): DateParts | undefi
  * toISO(parseDtm("20230229"));                    // undefined: 2023 is not a leap year
  * toISO(parseDtm("20250102153045+2400"));         // undefined: no zone is 24 hours east
  * ```
+ *
+ * @deprecated Use `toISO(toDateParts(value))` from `@cosyte/dates`. This function is
+ * removed in the next minor release.
  */
 export function toISO(value: DtmParts | null | undefined): string | undefined {
   if (value === undefined || value === null) return undefined;
@@ -390,7 +378,7 @@ export function toISO(value: DtmParts | null | undefined): string | undefined {
  *
  * Components below the stated precision fill to their lowest legal value
  * (month to 1, day to 1, time to 0) FOR INSTANT CONSTRUCTION ONLY; the value's
- * stated precision is unchanged, and a later `toObject` or `toISO` on the same
+ * stated precision is unchanged, and a later `toDateParts` or `toISO` on the same
  * value returns exactly what it returned before. A four-digit year below 100
  * stays that year: `0050` is year 50, never 1950.
  *
@@ -413,6 +401,9 @@ export function toISO(value: DtmParts | null | undefined): string | undefined {
  * toDate(parseDtm("20240230"), { assumeOffsetMinutes: 0 });
  * // undefined: February has no 30th, and 1 March is not what was written
  * ```
+ *
+ * @deprecated Use `toInstant(toDateParts(value), { offsetMinutes })` from
+ * `@cosyte/dates`. This function is removed in the next minor release.
  */
 export function toDate(
   value: DtmParts | null | undefined,

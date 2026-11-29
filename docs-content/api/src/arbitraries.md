@@ -429,7 +429,7 @@ msg.addSegment("ZXX", [f]);
 
 ### hostileInput()
 
-> **hostileInput**(`options?`): `Arbitrary`\<`string` \| `Buffer`\<`ArrayBufferLike`\>\>
+> **hostileInput**(`options?`): `Arbitrary`\<`string` \| `Uint8Array`\<`ArrayBufferLike`\>\>
 
 Generate hostile input for a lenient parser: random strings, random bytes, messages with
 random cuts, deletions and insertions, text that opens like an MSH and then falls apart, and
@@ -446,7 +446,7 @@ The longest random run.
 
 #### Returns
 
-`Arbitrary`\<`string` \| `Buffer`\<`ArrayBufferLike`\>\>
+`Arbitrary`\<`string` \| `Uint8Array`\<`ArrayBufferLike`\>\>
 
 An arbitrary of a string or a `Buffer`.
 

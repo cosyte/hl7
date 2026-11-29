@@ -75,7 +75,7 @@ describe("the writer places segments in the message structure's groups", () => {
     expect(Object.isFrozen(XML_GROUP_TABLES)).toBe(true);
     const msg = oru("PID|1", "OBR|1", "OBX|1|NM|TST-1||4.2");
     expect(why(() => toHl7Xml(msg, { dataTypes: { "MSH.9": "MSG" } }))).toBe(
-      "GROUPS_UNKNOWN: No group table ships for ORU_R01; pass `groups`.",
+      "HL7_XML_GROUPS_UNKNOWN: No group table ships for ORU_R01; pass `groups`.",
     );
     expect(why(() => toHl7Xml(msg, { dataTypes: { "MSH.9": "MSG" }, groups: LAB_GROUPS }))).toBe(
       "no refusal",
@@ -151,33 +151,33 @@ describe("the writer places segments in the message structure's groups", () => {
         }),
       ),
     ).toBe(
-      "STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
+      "HL7_XML_STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
     );
   });
 
   it("refuses a structure it is not given the groups of, by name", () => {
     expect(why(() => toHl7Xml(adt("PID|1"), { dataTypes: { "MSH.9": "MSG" } }))).toBe(
-      "GROUPS_UNKNOWN: No group table ships for ADT_A01; pass `groups`.",
+      "HL7_XML_GROUPS_UNKNOWN: No group table ships for ADT_A01; pass `groups`.",
     );
     const v26 = parseHL7(`${ORU_MSH.replace("|2.5", "|2.6")}\rPID|1\rOBR|1\r`);
     expect(why(() => toHl7Xml(v26, { dataTypes: { "MSH.9": "MSG" } }))).toBe(
-      "GROUPS_UNKNOWN: No group table ships for ORU_R01; pass `groups`.",
+      "HL7_XML_GROUPS_UNKNOWN: No group table ships for ORU_R01; pass `groups`.",
     );
     for (const structure of ["Test_Root", "xADT_A01", "ADT_A01x", "constructor"]) {
       expect(why(() => toHl7Xml(adt(), { structure }))).toBe(
-        "GROUPS_UNKNOWN: No group table ships for this message structure; pass `groups`.",
+        "HL7_XML_GROUPS_UNKNOWN: No group table ships for this message structure; pass `groups`.",
       );
     }
     expect(why(() => toHl7Xml(oru(), { structure: "constructor" }))).toBe(
-      "GROUPS_UNKNOWN: No group table ships for this message structure; pass `groups`.",
+      "HL7_XML_GROUPS_UNKNOWN: No group table ships for this message structure; pass `groups`.",
     );
     expect(why(() => toHl7Xml(adt(), { structure: "M1M_T01" }))).toBe(
-      "GROUPS_UNKNOWN: No group table ships for M1M_T01; pass `groups`.",
+      "HL7_XML_GROUPS_UNKNOWN: No group table ships for M1M_T01; pass `groups`.",
     );
     for (const version of ["", "|not a version"]) {
       const msg = parseHL7(`MSH|^~\\&|||||||ADT^A01|1|P${version}\r`);
       expect(why(() => toHl7Xml(msg))).toBe(
-        "GROUPS_UNKNOWN: No group table ships for ADT_A01; pass `groups`.",
+        "HL7_XML_GROUPS_UNKNOWN: No group table ships for ADT_A01; pass `groups`.",
       );
     }
   });
@@ -248,7 +248,7 @@ describe("the writer places segments in the message structure's groups", () => {
       toHl7Xml(msg, { dataTypes: { "MSH.9": "MSG" }, groups: LAB_GROUPS });
     expect(write(oru("PID|1", "OBR|1", "OBR|2")).split("<ORU_R01.ORDER>").length).toBe(3);
     expect(why(() => write(oru("PID|1", "NTE|1")))).toBe(
-      "STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
+      "HL7_XML_STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
     );
   });
 
@@ -271,16 +271,16 @@ describe("the writer places segments in the message structure's groups", () => {
     const write = (msg: Hl7Message): string =>
       why(() => toHl7Xml(msg, { dataTypes: { "MSH.9": "MSG" }, groups: LAB_GROUPS }));
     expect(write(oru("PID|1"))).toBe(
-      "STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
+      "HL7_XML_STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
     );
     expect(write(oru("PID|1", "OBR|1", "ZZZ|1"))).toBe(
-      "STRUCTURE_MISMATCH: Segment 4 of the message has no place in the message structure.",
+      "HL7_XML_STRUCTURE_MISMATCH: Segment 4 of the message has no place in the message structure.",
     );
     expect(write(oru("OBR|1", "PID|1"))).toBe(
-      "STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
+      "HL7_XML_STRUCTURE_MISMATCH: The message lacks a segment or group the message structure requires.",
     );
     expect(write(oru("PID|1", "OBR|1", "PV1|1"))).toBe(
-      "STRUCTURE_MISMATCH: Segment 4 of the message has no place in the message structure.",
+      "HL7_XML_STRUCTURE_MISMATCH: Segment 4 of the message has no place in the message structure.",
     );
   });
 
@@ -295,38 +295,38 @@ describe("the writer places segments in the message structure's groups", () => {
       );
     const ok = { structure: "ADT_A01", items: ["MSH"] };
     expect(write(ok, "ADT_A02")).toBe(
-      "INVALID_OPTIONS: The structure option names another root than `groups`.",
+      "HL7_XML_INVALID_OPTIONS: The structure option names another root than `groups`.",
     );
     expect(write(ok, "ADT_A01")).toBe("no refusal");
     expect(write({ structure: "A B", items: ["MSH"] })).toBe(
-      "INVALID_OPTIONS: The structure in `groups` is not an XML name.",
+      "HL7_XML_INVALID_OPTIONS: The structure in `groups` is not an XML name.",
     );
     expect(write({ items: ["MSH"] })).toBe(
-      "INVALID_OPTIONS: The structure in `groups` is not an XML name.",
+      "HL7_XML_INVALID_OPTIONS: The structure in `groups` is not an XML name.",
     );
     for (const items of [[], "MSH", undefined]) {
       expect(write({ structure: "ADT_A01", items })).toBe(
-        "INVALID_OPTIONS: A structure or group in `groups` has no items.",
+        "HL7_XML_INVALID_OPTIONS: A structure or group in `groups` has no items.",
       );
     }
     for (const segment of ["pid", "1PID", "PIDX", "PI"]) {
       expect(write({ structure: "ADT_A01", items: ["MSH", segment] })).toBe(
-        "INVALID_OPTIONS: A segment in `groups` is not a segment id.",
+        "HL7_XML_INVALID_OPTIONS: A segment in `groups` is not a segment id.",
       );
     }
     for (const item of [3, null]) {
       expect(write({ structure: "ADT_A01", items: ["MSH", item] })).toBe(
-        "INVALID_OPTIONS: An item in `groups` is neither a segment id nor a group.",
+        "HL7_XML_INVALID_OPTIONS: An item in `groups` is neither a segment id nor a group.",
       );
     }
     for (const group of [undefined, 5]) {
       expect(write({ structure: "ADT_A01", items: ["MSH", { group, items: ["PID"] }] })).toBe(
-        "INVALID_OPTIONS: A group in `groups` has no name.",
+        "HL7_XML_INVALID_OPTIONS: A group in `groups` has no name.",
       );
     }
     for (const group of ["a.b", "a.B", "A.b", "_A"]) {
       expect(write({ structure: "ADT_A01", items: ["MSH", { group, items: ["PID"] }] })).toBe(
-        "INVALID_OPTIONS: A group name in `groups` is not uppercase letters, digits and underscores.",
+        "HL7_XML_INVALID_OPTIONS: A group name in `groups` is not uppercase letters, digits and underscores.",
       );
     }
     /** A structure of MSH and `levels` optional groups nested one in another. */
@@ -336,7 +336,9 @@ describe("the writer places segments in the message structure's groups", () => {
       return { structure: "ADT_A01", items: ["MSH", deep] };
     };
     expect(write(nested(32))).toBe("no refusal");
-    expect(write(nested(33))).toBe("INVALID_OPTIONS: The groups in `groups` nest too deep.");
+    expect(write(nested(33))).toBe(
+      "HL7_XML_INVALID_OPTIONS: The groups in `groups` nest too deep.",
+    );
   });
 });
 
@@ -353,12 +355,12 @@ describe("the root element is the message structure", () => {
     for (const header of ["ADT", "ZZZ^Z01", "ADT^A99", "^A01", "ORM^O01"]) {
       const msg = parseHL7(`MSH|^~\\&|||||||${header}|1|P|2.6\r`);
       expect(why(() => flat(msg))).toBe(
-        "STRUCTURE_UNKNOWN: No message structure can be taken from MSH-9; pass `structure`.",
+        "HL7_XML_STRUCTURE_UNKNOWN: No message structure can be taken from MSH-9; pass `structure`.",
       );
     }
     const odd = parseHL7("MSH|^~\\&|||||||ADT^A01^A B|1|P|2.6\r");
     expect(why(() => flat(odd))).toBe(
-      "STRUCTURE_UNKNOWN: MSH-9.3 is not an XML name; pass `structure`.",
+      "HL7_XML_STRUCTURE_UNKNOWN: MSH-9.3 is not an XML name; pass `structure`.",
     );
   });
 });
@@ -418,7 +420,7 @@ describe("formatting escapes are escape elements, in TX and FT values", () => {
     const primitives = ["DT", "DTM", "FT", "GTS", "ID", "IS", "NM", "SI", "SNM", "ST", "TM", "TX"];
     for (const type of primitives) {
       expect(why(() => flat(adt("NTE|||a^b"), { "NTE.3": type }))).toBe(
-        "DATA_TYPE_UNKNOWN: A field given a primitive data type holds components. (NTE.3)",
+        "HL7_XML_DATA_TYPE_UNKNOWN: A field given a primitive data type holds components. (NTE.3)",
       );
     }
     expect(flat(adt("NTE|||a^b"), { "NTE.3": "TS" })).toContain(
@@ -429,19 +431,19 @@ describe("formatting escapes are escape elements, in TX and FT values", () => {
   it("writes a primitive data type as text, not a component element", () => {
     expect(flat(adt("NTE|||plain"), { "NTE.3": "FT" })).toContain("<NTE.3>plain</NTE.3>");
     expect(why(() => flat(adt("NTE|||a^b"), { "NTE.3": "ST" }))).toBe(
-      "DATA_TYPE_UNKNOWN: A field given a primitive data type holds components. (NTE.3)",
+      "HL7_XML_DATA_TYPE_UNKNOWN: A field given a primitive data type holds components. (NTE.3)",
     );
     expect(why(() => flat(adt("NTE|||a&b"), { "NTE.3": "XTST", "XTST.1": "ST" }))).toBe(
-      "DATA_TYPE_UNKNOWN: A component given a primitive data type holds subcomponents. (XTST.1)",
+      "HL7_XML_DATA_TYPE_UNKNOWN: A component given a primitive data type holds subcomponents. (XTST.1)",
     );
   });
 
   it("refuses a formatting escape in a value that is not TX or FT", () => {
     expect(why(() => flat(adt("NTE|||a\\H\\b")))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A formatting escape stands in a value whose data type is not TX or FT. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A formatting escape stands in a value whose data type is not TX or FT. (NTE.3)",
     );
     expect(why(() => flat(adt("NTE|||a\\.sp\\b"), { "NTE.3": "ST" }))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A formatting escape stands in a value whose data type is not TX or FT. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A formatting escape stands in a value whose data type is not TX or FT. (NTE.3)",
     );
   });
 
@@ -454,7 +456,7 @@ describe("formatting escapes are escape elements, in TX and FT values", () => {
     for (const v of [".sp2", ".ti-12", ".in+4", ".sk999"]) expect(read(v)).toBe("no refusal");
     for (const v of ["xH", "Hx", "HN", ".in+1234", ".in+", ".in4x", "x.br", ".brx", ".sp--2"]) {
       expect(read(v)).toBe(
-        "ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
+        "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
       );
     }
   });
@@ -464,24 +466,24 @@ describe("formatting escapes are escape elements, in TX and FT values", () => {
       why(() => parseHL7Xml(adtDoc(`<NTE><NTE.3>${inner}</NTE.3></NTE>`)));
     for (const v of ["X41", "F", "E", "Zabc", ".xx", "", "H\\"]) {
       expect(read(`a<escape V="${v}"/>`)).toBe(
-        "ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
+        "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
       );
     }
     expect(read("a<escape/>")).toBe(
-      "ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
     );
     expect(read('<escape V="H">x</escape>')).toBe(
-      "ESCAPE_NOT_SUPPORTED: An escape element holds text.",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element holds text.",
     );
     expect(read('<escape V="H"> </escape>b')).toBe("no refusal");
     expect(read('<escape V="H"><b/></escape>')).toBe(
-      "ESCAPE_NOT_SUPPORTED: An escape element holds an element.",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element holds an element.",
     );
     expect(read('<escape V="H"/><FT.1>a</FT.1>')).toBe(
-      "MIXED_CONTENT: An element holds both text and elements. (NTE.3)",
+      "HL7_XML_MIXED_CONTENT: An element holds both text and elements. (NTE.3)",
     );
     expect(read('<FT.1>a</FT.1><escape V="H"/>')).toBe(
-      "MIXED_CONTENT: An element holds both text and elements. (NTE.3)",
+      "HL7_XML_MIXED_CONTENT: An element holds both text and elements. (NTE.3)",
     );
     expect(
       why(() =>
@@ -489,15 +491,15 @@ describe("formatting escapes are escape elements, in TX and FT values", () => {
           '<ACK><MSH><MSH.1>|</MSH.1><MSH.2>^~\\&amp;<escape V="H"/></MSH.2></MSH></ACK>',
         ),
       ),
-    ).toBe("INVALID_ENCODING_CHARACTERS: MSH.1 and MSH.2 hold text only. (MSH.2)");
+    ).toBe("HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.1 and MSH.2 hold text only. (MSH.2)");
   });
 
   it("still refuses the escape character in text, which no published rule covers", () => {
     expect(why(() => parseHL7Xml(adtDoc("<NTE><NTE.3>a\\b</NTE.3></NTE>")))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     );
     expect(why(() => flat(adt("NTE|||a\\E\\b"), { "NTE.3": "FT" }))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     );
   });
 });
@@ -525,27 +527,27 @@ describe("hex escapes are character references", () => {
 
   it("refuses bytes the character set cannot decode, and characters XML forbids", () => {
     const refusal =
-      "ESCAPE_NOT_SUPPORTED: A hex escape's bytes are not text in the message's character set. (NTE.3)";
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A hex escape's bytes are not text in the message's character set. (NTE.3)";
     expect(why(() => flat(withCharset("", "\\XC9\\")))).toBe(refusal);
     expect(why(() => flat(withCharset("UNICODE UTF-8", "\\XC9\\")))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A hex escape's bytes are not UTF-8. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A hex escape's bytes are not UTF-8. (NTE.3)",
     );
     expect(why(() => flat(withCharset("", "\\X80\\")))).toBe(refusal);
     expect(why(() => flat(withCharset("", "\\X41C9\\")))).toBe(refusal);
     expect(flat(withCharset("", "\\X7F\\"))).toContain("<NTE.3>&#x7f;</NTE.3>");
     expect(why(() => flat(withCharset("ISO IR87", "\\X41\\")))).toBe(refusal);
     expect(why(() => flat(withCharset("8859/1", "\\X00\\")))).toBe(
-      "FORBIDDEN_CHARACTER: A value holds a character XML 1.0 does not allow. (NTE.3)",
+      "HL7_XML_FORBIDDEN_CHARACTER: A value holds a character XML 1.0 does not allow. (NTE.3)",
     );
     // A backslash, the escape character, which the reader refuses in text.
     expect(why(() => flat(withCharset("8859/1", "\\X5C\\")))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     );
   });
 
   it("refuses the five bytes Windows-1252 leaves undefined, rather than write a C1 control", () => {
     const refusal =
-      "ESCAPE_NOT_SUPPORTED: A hex escape's bytes are not text in the message's character set. (NTE.3)";
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A hex escape's bytes are not text in the message's character set. (NTE.3)";
     for (const byte of ["81", "8D", "8F", "90", "9D"]) {
       expect(why(() => flat(withCharset("WINDOWS-1252", `\\X${byte}\\`)))).toBe(refusal);
       expect(why(() => flat(withCharset("WINDOWS-1252", `\\X41${byte}42\\`)))).toBe(refusal);
@@ -561,7 +563,7 @@ describe("hex escapes are character references", () => {
   it("refuses character set and vendor escapes, which v2 XML does not carry", () => {
     for (const seq of ["\\C2842\\", "\\M2442\\", "\\Zvendor\\", "\\X4\\", "\\ZX41\\", "\\X41Z\\"]) {
       expect(why(() => flat(adt(`NTE|||a${seq}b`), { "NTE.3": "FT" }))).toBe(
-        "ESCAPE_NOT_SUPPORTED: A value carries a character set, vendor or unknown escape sequence. (NTE.3)",
+        "HL7_XML_ESCAPE_NOT_SUPPORTED: A value carries a character set, vendor or unknown escape sequence. (NTE.3)",
       );
     }
   });
@@ -580,13 +582,13 @@ describe("hex escapes are character references", () => {
 
   it("refuses the escape character beside another escape", () => {
     expect(why(() => flat(adt("NTE|||a\\E\\b\\H\\"), { "NTE.3": "FT" }))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     );
   });
 
   it("refuses an escape the value leaves open", () => {
     expect(why(() => flat(adt("NTE|||a\\H\\b\\"), { "NTE.3": "FT" }))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     );
   });
 
@@ -609,22 +611,22 @@ describe("components are not named for a segment", () => {
   it("reads a component named for another segment as a refusal", () => {
     for (const name of ["OBX.1", "MSH.1", "ZPI.1", "ZP1.1"]) {
       expect(why(() => parseHL7Xml(adtDoc(`<PID><PID.5><${name}>a</${name}></PID.5></PID>`)))).toBe(
-        `UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (${name})`,
+        `HL7_XML_UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (${name})`,
       );
     }
     expect(
       why(() => parseHL7Xml(adtDoc("<PID><PID.5><XPN.1><NK1.1>a</NK1.1></XPN.1></PID.5></PID>"))),
     ).toBe(
-      "UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (NK1.1)",
+      "HL7_XML_UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (NK1.1)",
     );
   });
 
   it("refuses a component named for its own segment, a segment we do not know", () => {
     expect(why(() => parseHL7Xml(adtDoc("<QQQ><QQQ.1><QQQ.1>a</QQQ.1></QQQ.1></QQQ>")))).toBe(
-      "UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (QQQ.1)",
+      "HL7_XML_UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (QQQ.1)",
     );
     expect(why(() => flat(adt("QQQ|a^b"), { "QQQ.1": "QQQ" }))).toBe(
-      "INVALID_OPTIONS: A data type is named for a segment. (QQQ.1)",
+      "HL7_XML_INVALID_OPTIONS: A data type is named for a segment. (QQQ.1)",
     );
   });
 
@@ -640,10 +642,10 @@ describe("components are not named for a segment", () => {
 
   it("writes no data type named for another segment", () => {
     expect(why(() => flat(adt("PID|||a^b"), { "PID.3": "OBX" }))).toBe(
-      "INVALID_OPTIONS: A data type is named for a segment. (PID.3)",
+      "HL7_XML_INVALID_OPTIONS: A data type is named for a segment. (PID.3)",
     );
     expect(why(() => flat(adt("PID|||a&b^c"), { "PID.3": "CX", "CX.1": "ZPI" }))).toBe(
-      "INVALID_OPTIONS: A data type is named for a segment. (CX.1)",
+      "HL7_XML_INVALID_OPTIONS: A data type is named for a segment. (CX.1)",
     );
   });
 });
@@ -663,7 +665,7 @@ describe("namespace prefixes", () => {
 
   it("refuses a prefix bound to another namespace or to none", () => {
     const refused =
-      "NAMESPACE_NOT_SUPPORTED: An element's namespace prefix is not bound to the v2 XML namespace.";
+      "HL7_XML_NAMESPACE_NOT_SUPPORTED: An element's namespace prefix is not bound to the v2 XML namespace.";
     expect(why(() => parseHL7Xml('<x:ACK xmlns:x="urn:other"/>'))).toBe(refused);
     expect(why(() => parseHL7Xml("<x:ACK/>"))).toBe(refused);
     expect(why(() => parseHL7Xml('<x:y:ACK xmlns:x="urn:hl7-org:v2xml"/>'))).toBe(refused);
@@ -686,13 +688,13 @@ describe("namespace prefixes", () => {
       ).toString(),
     ).toBe("MSH|^~\\&|||||||ADT^A01\r");
     expect(why(() => parseHL7Xml(msh("<x:MSH.9/>", ' foobarx="urn:hl7-org:v2xml"')))).toBe(
-      "NAMESPACE_NOT_SUPPORTED: An element's namespace prefix is not bound to the v2 XML namespace.",
+      "HL7_XML_NAMESPACE_NOT_SUPPORTED: An element's namespace prefix is not bound to the v2 XML namespace.",
     );
   });
 
   it("refuses an end tag whose prefix differs from its start tag", () => {
     expect(why(() => parseHL7Xml('<v2:ACK xmlns:v2="urn:hl7-org:v2xml"></ACK>'))).toBe(
-      "NOT_WELL_FORMED: An end tag does not match its start tag.",
+      "HL7_XML_NOT_WELL_FORMED: An end tag does not match its start tag.",
     );
   });
 });

@@ -15,7 +15,7 @@ import type {
 } from "../parser/types.js";
 
 import { forbiddenCharacterAt } from "./chars.js";
-import { Hl7XmlError, XML_ERROR_CODES, safePath, type XmlErrorCode } from "./errors.js";
+import { Hl7XmlError, HL7_XML_ERROR_CODES, safePath, type XmlErrorCode } from "./errors.js";
 import {
   placeSegments,
   resolveStructure,
@@ -48,7 +48,7 @@ export interface ToHl7XmlOptions {
    * A field or component with a composite type is written with child elements, even when it
    * holds one value, as the encoding requires. One with a primitive type (`ST`, `TX`, `FT`, `NM`,
    * `ID`, `IS`, `SI`, `DT`, `DTM`, `TM`, `GTS`, `SNM`) or none is written as text when it holds
-   * one value, and refused with `DATA_TYPE_UNKNOWN` when it holds more, because its child
+   * one value, and refused with `HL7_XML_DATA_TYPE_UNKNOWN` when it holds more, because its child
    * elements cannot be named. Only a value typed `TX` or `FT` may carry formatting escapes.
    */
   readonly dataTypes?: Readonly<Record<string, string>> | ((key: string) => string | undefined);
@@ -67,7 +67,7 @@ export interface ToHl7XmlOptions {
    * The message structure whose groups the segments are placed in, as your partner's schema gives
    * it, or `"none"` to write every segment directly under the root, for a structure with no groups
    * or a receiver that asks for none. We ship no group table, so without it the writer refuses
-   * every message with `GROUPS_UNKNOWN`.
+   * every message with `HL7_XML_GROUPS_UNKNOWN`.
    */
   readonly groups?: XmlMessageStructure | "none";
 }
@@ -135,7 +135,11 @@ function decodeBytes(bytes: Uint8Array, charset: string, key: string): string | 
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    fail(XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED, "A hex escape's bytes are not UTF-8.", key);
+    fail(
+      HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
+      "A hex escape's bytes are not UTF-8.",
+      key,
+    );
   }
 }
 
@@ -173,10 +177,14 @@ class XmlWriter {
     const type = this.lookup(key);
     if (type !== undefined) {
       if (type.match(/^[A-Za-z][A-Za-z0-9_]*$/u) === null) {
-        fail(XML_ERROR_CODES.INVALID_OPTIONS, "A data type is not an XML name.", key);
+        fail(HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS, "A data type is not an XML name.", key);
       }
       if (type === this.segmentName || isSegmentId(type)) {
-        fail(XML_ERROR_CODES.INVALID_OPTIONS, "A data type is named for a segment.", key);
+        fail(
+          HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS,
+          "A data type is named for a segment.",
+          key,
+        );
       }
     }
     return type;
@@ -189,7 +197,10 @@ class XmlWriter {
    */
   public segment(seg: RawSegment): string {
     if (!/^[A-Z][A-Z0-9]{2}$/u.test(seg.name)) {
-      fail(XML_ERROR_CODES.UNEXPECTED_ELEMENT, "A segment name is not three letters or digits.");
+      fail(
+        HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
+        "A segment name is not three letters or digits.",
+      );
     }
     this.segmentName = seg.name;
     let body = "";
@@ -197,7 +208,10 @@ class XmlWriter {
     const msh = seg.name === "MSH";
     if (msh) {
       if (this.mshWritten) {
-        fail(XML_ERROR_CODES.UNEXPECTED_ELEMENT, "The message holds a second MSH segment.");
+        fail(
+          HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
+          "The message holds a second MSH segment.",
+        );
       }
       this.mshWritten = true;
       const enc = this.enc;
@@ -238,7 +252,7 @@ class XmlWriter {
       const count = extent(components, hasValue);
       if (count > 1) {
         fail(
-          XML_ERROR_CODES.DATA_TYPE_UNKNOWN,
+          HL7_XML_ERROR_CODES.HL7_XML_DATA_TYPE_UNKNOWN,
           type === undefined
             ? "A composite field has no data type to name its components."
             : "A field given a primitive data type holds components.",
@@ -266,7 +280,7 @@ class XmlWriter {
     if (type === undefined || isPrimitive(type)) {
       if (extent(subs, isFilled) > 1) {
         fail(
-          XML_ERROR_CODES.DATA_TYPE_UNKNOWN,
+          HL7_XML_ERROR_CODES.HL7_XML_DATA_TYPE_UNKNOWN,
           type === undefined
             ? "A composite has no data type to name its subcomponents."
             : "A component given a primitive data type holds subcomponents.",
@@ -307,7 +321,7 @@ class XmlWriter {
       const close = raw.indexOf(esc, open + 1);
       if (close === -1) {
         fail(
-          XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+          HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
           "A value holds the message's escape character.",
           key,
         );
@@ -339,7 +353,7 @@ class XmlWriter {
     if (delimiter !== undefined) return escapeText(delimiter);
     if (seq === "E") {
       fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "A value holds the message's escape character.",
         key,
       );
@@ -348,14 +362,14 @@ class XmlWriter {
       if (formatted) return `<escape V="${seq}"/>`;
       if (seq === ".br") return "&#10;";
       fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "A formatting escape stands in a value whose data type is not TX or FT.",
         key,
       );
     }
     if (/^X(?:[0-9A-Fa-f]{2})+$/u.test(seq)) return this.hex(seq.slice(1), key);
     fail(
-      XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+      HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
       "A value carries a character set, vendor or unknown escape sequence.",
       key,
     );
@@ -373,7 +387,7 @@ class XmlWriter {
     const text = decodeBytes(bytes, resolveCharset(this.charset).canonical, key);
     if (text === undefined) {
       fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "A hex escape's bytes are not text in the message's character set.",
         key,
       );
@@ -397,14 +411,14 @@ class XmlWriter {
   private check(text: string, key: string): void {
     if (text.includes(this.enc.escape)) {
       fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "A value holds the message's escape character.",
         key,
       );
     }
     if (forbiddenCharacterAt(text) !== -1) {
       fail(
-        XML_ERROR_CODES.FORBIDDEN_CHARACTER,
+        HL7_XML_ERROR_CODES.HL7_XML_FORBIDDEN_CHARACTER,
         "A value holds a character XML 1.0 does not allow.",
         key,
       );
@@ -426,11 +440,11 @@ function structureName(message: Hl7Message, options: ToHl7XmlOptions): string {
   const option = options.structure;
   if (option !== undefined) {
     if (!isXmlName(option)) {
-      fail(XML_ERROR_CODES.INVALID_OPTIONS, "The structure name is not an XML name.");
+      fail(HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS, "The structure name is not an XML name.");
     }
     if (groups !== undefined && groups.root !== option) {
       fail(
-        XML_ERROR_CODES.INVALID_OPTIONS,
+        HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS,
         "The structure option names another root than `groups`.",
       );
     }
@@ -440,7 +454,10 @@ function structureName(message: Hl7Message, options: ToHl7XmlOptions): string {
   const structure = message.get("MSH.9.3") ?? "";
   if (structure !== "") {
     if (!isXmlName(structure)) {
-      fail(XML_ERROR_CODES.STRUCTURE_UNKNOWN, "MSH-9.3 is not an XML name; pass `structure`.");
+      fail(
+        HL7_XML_ERROR_CODES.HL7_XML_STRUCTURE_UNKNOWN,
+        "MSH-9.3 is not an XML name; pass `structure`.",
+      );
     }
     return structure;
   }
@@ -450,7 +467,7 @@ function structureName(message: Hl7Message, options: ToHl7XmlOptions): string {
   const known = findMessageStructureDefinition(code, trigger)?.structureId ?? "";
   if (known === "") {
     fail(
-      XML_ERROR_CODES.STRUCTURE_UNKNOWN,
+      HL7_XML_ERROR_CODES.HL7_XML_STRUCTURE_UNKNOWN,
       "No message structure can be taken from MSH-9; pass `structure`.",
     );
   }
@@ -466,7 +483,10 @@ function placed(
   if (groups === "none") return message.rawSegments;
   if (groups === undefined) {
     const name = safeStructure(root) ?? "this message structure";
-    fail(XML_ERROR_CODES.GROUPS_UNKNOWN, `No group table ships for ${name}; pass \`groups\`.`);
+    fail(
+      HL7_XML_ERROR_CODES.HL7_XML_GROUPS_UNKNOWN,
+      `No group table ships for ${name}; pass \`groups\`.`,
+    );
   }
   return placeSegments(resolveStructure(groups).items, message.rawSegments);
 }
@@ -480,19 +500,19 @@ function placed(
  * `|` in a value is a `|` in the text, a line break is `&#10;`.
  *
  * Groups: the segments are placed in the groups of the message structure given in
- * `options.groups`, and refused with `STRUCTURE_MISMATCH` when they do not fit it. We ship no
- * group table, so a message written without `groups` is refused with `GROUPS_UNKNOWN`;
+ * `options.groups`, and refused with `HL7_XML_STRUCTURE_MISMATCH` when they do not fit it. We ship no
+ * group table, so a message written without `groups` is refused with `HL7_XML_GROUPS_UNKNOWN`;
  * `groups: "none"` writes the segments directly under the root.
  *
  * Data types come from `options.dataTypes`, because the model does not carry them; a composite
- * with no type there is refused with `DATA_TYPE_UNKNOWN`. In a value typed `TX` or `FT`, a
+ * with no type there is refused with `HL7_XML_DATA_TYPE_UNKNOWN`. In a value typed `TX` or `FT`, a
  * formatting escape (`\H\`, `\.br\`, `\.in+4\`) is written as an `escape` element
- * (`<escape V="H"/>`); in any other it is refused with `ESCAPE_NOT_SUPPORTED`, except a line break.
+ * (`<escape V="H"/>`); in any other it is refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`, except a line break.
  * A hex escape is written as character references, its bytes decoded in MSH-18's character set
  * (ASCII, UTF-8, 8859/1 or Windows-1252); bytes that are not text in it, the five bytes
- * Windows-1252 assigns no character included, are refused with `ESCAPE_NOT_SUPPORTED`. The escape
+ * Windows-1252 assigns no character included, are refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`. The escape
  * character itself in a value, and a character set or vendor escape, are refused with
- * `ESCAPE_NOT_SUPPORTED` too. An empty field is left out,
+ * `HL7_XML_ESCAPE_NOT_SUPPORTED` too. An empty field is left out,
  * except that a segment ending in empty fields gets one empty element at its last position
  * (`<PID.3/>`), so it reads back with the same field count. A message holding a second MSH is
  * refused, since one document is one message.

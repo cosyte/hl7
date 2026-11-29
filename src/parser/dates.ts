@@ -22,7 +22,7 @@
  *    → the formats the CALLER declared, and nothing after that.
  *  - `parseDtmCascade(raw, opts)` is the lenient wrapper (strict DTM → user
  *    formats → built-in fallbacks) used by non-composite callers such as
- *    `msg.meta.timestamp`; it can raise `TIMESTAMP_FALLBACK_FORMAT` on a
+ *    `msg.meta.timestamp`; it can raise `HL7_TIMESTAMP_FALLBACK_FORMAT` on a
  *    fallback, for a caller that hands it an emit hook, and REFUSES an
  *    order-ambiguous slash date rather than guessing the field order (see
  *    {@link DtmAmbiguity}).
@@ -130,19 +130,28 @@ export interface DtmParts {
  * field order cannot be established. Compare against it to tell "ambiguous,
  * refused" apart from "malformed" (no timestamp at all) and from "resolved via
  * a fallback" (`valid: true` with a `matchedFormat`). Distinct from the
- * `TIMESTAMP_FALLBACK_FORMAT` warning code, which reports the opposite
+ * `HL7_TIMESTAMP_FALLBACK_FORMAT` warning code, which reports the opposite
  * outcome: a value that DID resolve.
  *
  * @example
  * ```ts
- * import { parseHL7, AMBIGUOUS_DATE_ORDER } from "@cosyte/hl7";
+ * import { parseHL7, HL7_AMBIGUOUS_DATE_ORDER } from "@cosyte/hl7";
  * const ts = parseHL7(raw).meta.timestamp;
- * if (ts?.ambiguity?.code === AMBIGUOUS_DATE_ORDER) {
+ * if (ts?.ambiguity?.code === HL7_AMBIGUOUS_DATE_ORDER) {
  *   console.log(ts.ambiguity.message);
  * }
  * ```
  */
-export const AMBIGUOUS_DATE_ORDER = "AMBIGUOUS_DATE_ORDER";
+export const HL7_AMBIGUOUS_DATE_ORDER = "HL7_AMBIGUOUS_DATE_ORDER";
+
+/**
+ * The ambiguity code under its name from before the `HL7_` prefix. Its value is the prefixed code,
+ * so a comparison written against this constant keeps working.
+ *
+ * @deprecated Use {@link HL7_AMBIGUOUS_DATE_ORDER}. This constant is removed in the next minor
+ * release.
+ */
+export const AMBIGUOUS_DATE_ORDER = HL7_AMBIGUOUS_DATE_ORDER;
 
 /**
  * One of the two calendar dates an order-ambiguous slash value could denote:
@@ -194,8 +203,8 @@ export interface DtmAmbiguityCandidate {
  * ```
  */
 export interface DtmAmbiguity {
-  /** Always {@link AMBIGUOUS_DATE_ORDER}: the stable identifier to compare on. */
-  readonly code: typeof AMBIGUOUS_DATE_ORDER;
+  /** Always {@link HL7_AMBIGUOUS_DATE_ORDER}: the stable identifier to compare on. */
+  readonly code: typeof HL7_AMBIGUOUS_DATE_ORDER;
   /** The value exactly as it arrived, so the report names what was declined. */
   readonly raw: string;
   /**
@@ -417,6 +426,9 @@ export function formatDtm(parts: DtmParts): string {
  * // ...or as US Eastern standard time (UTC-05:00):
  * dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: -300 });
  * ```
+ *
+ * @deprecated Use the `ZoneOptions` of `@cosyte/dates`. This type is removed in the
+ * next minor release.
  */
 export interface DtmToDateOptions {
   /**
@@ -453,6 +465,9 @@ export interface DtmToDateOptions {
  * dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 })?.toISOString();
  * // "2025-01-02T00:00:00.000Z": caller explicitly assumed UTC
  * ```
+ *
+ * @deprecated Use `toInstant(toDateParts(parts), { offsetMinutes })` from
+ * `@cosyte/dates`. This function is removed in the next minor release.
  */
 export function dtmToDate(parts: DtmParts, options: DtmToDateOptions = {}): Date | undefined {
   if (!parts.valid || parts.year === undefined) return undefined;
@@ -478,7 +493,7 @@ export function dtmToDate(parts: DtmParts, options: DtmToDateOptions = {}): Date
 
 /**
  * Options passed to {@link parseDtmCascade}. `emit` and `position` are needed
- * only when the caller wants `TIMESTAMP_FALLBACK_FORMAT` warnings to surface.
+ * only when the caller wants `HL7_TIMESTAMP_FALLBACK_FORMAT` warnings to surface.
  *
  * @internal
  */
@@ -491,7 +506,7 @@ export interface ParseDtmCascadeOptions {
 /**
  * Datetime parse for the TS composite path: strict HL7 DTM via
  * {@link parseDtm} first, then the formats the caller DECLARED
- * (`ParseOptions.dateFormats` merged with the applied profile's), in order,
+ * (`Hl7ParseOptions.dateFormats` merged with the applied profile's), in order,
  * first match wins. **{@link BUILTIN_DATE_FALLBACKS} is deliberately not
  * consulted here**, and that omission is the safety property, not an oversight:
  * the built-in list carries `MM/DD/YYYY` and no day-first form, so a feed
@@ -529,7 +544,7 @@ export function parseDtmDeclared(raw: string, formats: readonly string[] | undef
  *
  * 1. Strict HL7 DTM via {@link parseDtm}: no warning (spec-preferred).
  * 2. User-supplied formats, in order: first match wins, emits
- *    `TIMESTAMP_FALLBACK_FORMAT`.
+ *    `HL7_TIMESTAMP_FALLBACK_FORMAT`.
  * 3. Built-in {@link BUILTIN_DATE_FALLBACKS}, in order: emits on match, EXCEPT
  *    where the value is order-ambiguous, in which case nothing resolves and the
  *    result carries a {@link DtmAmbiguity} report instead.
@@ -624,7 +639,7 @@ function orderAmbiguity(
   const dayFirstReading = ambiguityCandidate(probe, year, day, month);
 
   return Object.freeze({
-    code: AMBIGUOUS_DATE_ORDER,
+    code: HL7_AMBIGUOUS_DATE_ORDER,
     raw,
     candidates: Object.freeze<readonly [DtmAmbiguityCandidate, DtmAmbiguityCandidate]>([
       monthFirstReading,
@@ -661,7 +676,7 @@ function ambiguityCandidate(
 }
 
 /**
- * Emit a `TIMESTAMP_FALLBACK_FORMAT` warning when both an `emit` callback and a
+ * Emit a `HL7_TIMESTAMP_FALLBACK_FORMAT` warning when both an `emit` callback and a
  * `position` are supplied.
  *
  * @internal

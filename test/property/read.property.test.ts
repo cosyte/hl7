@@ -17,7 +17,12 @@ import { describe, expect, it } from "vitest";
 
 import { hostileInput, message, messageText } from "../../src/arbitraries/index.js";
 import { parseHL7, readMessages, splitBatch } from "../../src/index.js";
-import type { Hl7Message, Hl7ReadSource, ParseOptions, ReadMessageItem } from "../../src/index.js";
+import type {
+  Hl7Message,
+  Hl7ReadSource,
+  Hl7ParseOptions,
+  ReadMessageItem,
+} from "../../src/index.js";
 import { checkAsyncProperty } from "../_helpers/property.js";
 
 import {
@@ -38,7 +43,7 @@ const messageOfAnyKind: fc.Arbitrary<string> = fc
     message().map((m) => m.toString()),
     message({ escapes: true }).map((m) => m.toString()),
     messageText(),
-    hostileInput().map((h) => (typeof h === "string" ? h : h.toString("latin1"))),
+    hostileInput().map((h) => (typeof h === "string" ? h : Buffer.from(h).toString("latin1"))),
   )
   .map((text) => text.replace(/[\u000b\u001c]/gu, ""))
   .filter((text) => text.length <= MAX_MESSAGE);
@@ -73,7 +78,7 @@ function itemView(item: ReadMessageItem): unknown {
 }
 
 /** What parseHL7 gives for `input`, as an item's message or error would show it. */
-function parsedView(input: string | Buffer, options: ParseOptions): unknown {
+function parsedView(input: string | Buffer, options: Hl7ParseOptions): unknown {
   try {
     return [true, messageView(parseHL7(input, options))];
   } catch (error) {
@@ -82,7 +87,7 @@ function parsedView(input: string | Buffer, options: ParseOptions): unknown {
 }
 
 /** Check the batch read as text, and as its UTF-8 bytes, against the whole-buffer parse. */
-async function checkMessages(text: string, options: ParseOptions): Promise<void> {
+async function checkMessages(text: string, options: Hl7ParseOptions): Promise<void> {
   const items = await drain(readMessages(text, options));
 
   // The messages splitBatch finds, in order: none dropped, merged or reordered.

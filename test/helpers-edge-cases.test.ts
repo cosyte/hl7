@@ -74,7 +74,7 @@ describe("allergies from IAM", () => {
 
   it("an empty repetition before a D never reads as a delete", () => {
     const msg = iam("", "UID1");
-    msg.setField("IAM.6[1].1", "D");
+    msg.setField("IAM.6[2].1", "D");
     const [allergy] = msg.allergies();
     expect(allergy?.actionCode).toBe("~D");
     expect(allergy?.deleteRequested).toBeUndefined();

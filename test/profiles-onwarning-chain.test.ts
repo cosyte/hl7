@@ -18,21 +18,21 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseHL7, WARNING_CODES } from "../src/index.js";
+import { parseHL7, HL7_WARNING_CODES } from "../src/index.js";
 import { Hl7ParseError } from "../src/parser/errors.js";
 import type { Hl7ParseWarning } from "../src/parser/warnings.js";
-import { defineProfile } from "../src/profiles/define.js";
+import { defineHl7Profile } from "../src/profiles/define.js";
 
-// Message guaranteed to emit UNKNOWN_SEGMENT (at least one warning the chain
+// Message guaranteed to emit HL7_UNKNOWN_SEGMENT (at least one warning the chain
 // can observe). ZZZ is neither in KNOWN_SEGMENTS nor claimed by a test
-// profile (which declares nothing in customSegments) so UNKNOWN_SEGMENT
+// profile (which declares nothing in customSegments) so HL7_UNKNOWN_SEGMENT
 // fires once per parse.
 const WARN_MSH = "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rZZZ|foo\r";
 
 describe("profile.onWarning fires BEFORE options.onWarning", () => {
   it("both handlers fire in profile-first order on a single emitted warning", () => {
     const callLog: Array<{ who: string; code: string }> = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => callLog.push({ who: "profile", code: w.code }),
     });
@@ -40,21 +40,21 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
       profile,
       onWarning: (w) => callLog.push({ who: "options", code: w.code }),
     });
-    // For each UNKNOWN_SEGMENT emission, profile must appear before options.
-    const unknown = callLog.filter((e) => e.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    // For each HL7_UNKNOWN_SEGMENT emission, profile must appear before options.
+    const unknown = callLog.filter((e) => e.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(unknown.length).toBeGreaterThanOrEqual(2); // at least one per handler
     const profileIdx = callLog.findIndex(
-      (e) => e.who === "profile" && e.code === WARNING_CODES.UNKNOWN_SEGMENT,
+      (e) => e.who === "profile" && e.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     );
     const optionsIdx = callLog.findIndex(
-      (e) => e.who === "options" && e.code === WARNING_CODES.UNKNOWN_SEGMENT,
+      (e) => e.who === "options" && e.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     );
     expect(profileIdx).toBeLessThan(optionsIdx);
   });
 
   it("both handlers receive the SAME warning object (reference identity)", () => {
     const received: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => received.push(w),
     });
@@ -69,7 +69,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("a throw in profile.onWarning does NOT prevent options.onWarning from receiving the warning", () => {
     const optionsReceived: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: () => {
         throw new Error("profile handler boom");
@@ -82,12 +82,12 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
       });
     }).not.toThrow();
     expect(optionsReceived.length).toBeGreaterThan(0);
-    expect(optionsReceived[0]?.code).toBe(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(optionsReceived[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
   it("a throw in options.onWarning does NOT surface to the parseHL7 caller (symmetric silent swallow)", () => {
     const profileReceived: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => profileReceived.push(w),
     });
@@ -105,7 +105,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("profile.onWarning undefined + options.onWarning defined → only options fires", () => {
     const received: Hl7ParseWarning[] = [];
-    const profile = defineProfile({ name: "test" }); // no onWarning
+    const profile = defineHl7Profile({ name: "test" }); // no onWarning
     parseHL7(WARN_MSH, {
       profile,
       onWarning: (w) => received.push(w),
@@ -115,7 +115,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("options.onWarning undefined + profile.onWarning defined → only profile fires", () => {
     const received: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => received.push(w),
     });
@@ -126,7 +126,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
   it("strict mode: NEITHER handler fires; parseHL7 throws Hl7ParseError", () => {
     const profileLog: string[] = [];
     const optionsLog: string[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: () => profileLog.push("p"),
     });
@@ -142,10 +142,10 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
   });
 
   it("multiple warnings: per-warning ordering invariant holds", () => {
-    // Two ZZZ segments → two UNKNOWN_SEGMENT emissions.
+    // Two ZZZ segments → two HL7_UNKNOWN_SEGMENT emissions.
     const raw = "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rZZZ|a\rZZZ|b\r";
     const sequence: string[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => sequence.push(`p:${String(w.position.segmentIndex)}`),
     });
@@ -166,7 +166,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
   });
 
   it("Option A hoist coverage: MLLP-framing warning (early pipeline) reaches BOTH handlers", () => {
-    // MLLP-framed input triggers MLLP_FRAMING_STRIPPED in Step 8 (after the
+    // MLLP-framed input triggers HL7_MLLP_FRAMING_STRIPPED in Step 8 (after the
     // Task-2 Step-7 emitter construction but before Step 11.5). If the
     // profile.onWarning chain only covered post-Step-11.5 warnings (Option B
     // lazy getter), this test would fail: it passes under Option A's
@@ -178,7 +178,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
       VT + "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rPID|||MRN\r" + FS + CR;
     const profileCodes: string[] = [];
     const optionsCodes: string[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => profileCodes.push(w.code),
     });
@@ -186,7 +186,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
       profile,
       onWarning: (w) => optionsCodes.push(w.code),
     });
-    expect(profileCodes).toContain(WARNING_CODES.MLLP_FRAMING_STRIPPED);
-    expect(optionsCodes).toContain(WARNING_CODES.MLLP_FRAMING_STRIPPED);
+    expect(profileCodes).toContain(HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED);
+    expect(optionsCodes).toContain(HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED);
   });
 });

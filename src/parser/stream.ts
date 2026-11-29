@@ -50,8 +50,8 @@ import { Buffer } from "node:buffer";
 
 import { parseBytesRead, parseHL7 } from "./index.js";
 import { isBlankLine } from "./blank-line.js";
-import { Hl7ParseError } from "./errors.js";
-import type { Hl7Position, ParseOptions, Profile } from "./types.js";
+import { Hl7ParseError, HL7_USAGE_ERROR_CODES, Hl7UsageError } from "./errors.js";
+import type { Hl7Position, Hl7ParseOptions, Profile } from "./types.js";
 import { unterminatedStreamMessage } from "./warnings.js";
 import type { Hl7ParseWarning } from "./warnings.js";
 
@@ -80,8 +80,7 @@ import type { ProfiledMessage } from "../profiles/typed-fields.js";
  * }
  * ```
  */
-export type Hl7StreamSource =
-  AsyncIterable<string | Buffer | Uint8Array> | Iterable<string | Buffer | Uint8Array>;
+export type Hl7StreamSource = AsyncIterable<string | Uint8Array> | Iterable<string | Uint8Array>;
 
 /**
  * One message yielded by {@link parseStream}. Discriminated on `ok`, mirroring
@@ -110,10 +109,10 @@ export type Hl7StreamSource =
  *
  * @example
  * ```ts
- * import { parseStream, WARNING_CODES } from "@cosyte/hl7";
+ * import { parseStream, HL7_WARNING_CODES } from "@cosyte/hl7";
  * for await (const entry of parseStream(source)) {
  *   for (const w of entry.streamWarnings) {
- *     if (w.code === WARNING_CODES.UNTERMINATED_STREAM_MESSAGE) {
+ *     if (w.code === HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE) {
  *       // the feed may have been cut off mid-message
  *     }
  *   }
@@ -154,7 +153,8 @@ function decodeChunk(chunk: unknown): { text: string; wasBuffer: boolean } {
   if (chunk instanceof Uint8Array) {
     return { text: Buffer.from(chunk).toString("latin1"), wasBuffer: true };
   }
-  throw new TypeError(
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
     "parseStream: each chunk must be a string, Buffer, or Uint8Array; " +
       `received ${chunk === null ? "null" : typeof chunk}.`,
   );
@@ -170,7 +170,10 @@ function decodeChunk(chunk: unknown): { text: string; wasBuffer: boolean } {
  */
 async function* iterateChunks(source: Hl7StreamSource): AsyncGenerator<unknown> {
   if (source === null || source === undefined) {
-    throw new TypeError("parseStream: source must be an async-iterable or iterable of chunks.");
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+      "parseStream: source must be an async-iterable or iterable of chunks.",
+    );
   }
   const asAsync = (source as { [Symbol.asyncIterator]?: unknown })[Symbol.asyncIterator];
   if (typeof asAsync === "function") {
@@ -182,7 +185,8 @@ async function* iterateChunks(source: Hl7StreamSource): AsyncGenerator<unknown> 
     for (const chunk of source as Iterable<unknown>) yield chunk;
     return;
   }
-  throw new TypeError(
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
     "parseStream: source must be an async-iterable or iterable of chunks (e.g. a Node Readable).",
   );
 }
@@ -275,7 +279,7 @@ function parseStreamEntry(
   rawMessage: string,
   position: Hl7Position,
   wasBuffer: boolean,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
   streamWarnings: readonly Hl7ParseWarning[],
 ): StreamMessageEntry {
   try {
@@ -284,7 +288,7 @@ function parseStreamEntry(
     // message. From text, `parseHL7` keeps the string it is given.
     const message = wasBuffer
       ? parseBytesRead(Buffer.from(rawMessage, "latin1"), rawMessage, optionsOrProfile)
-      : parseHL7(rawMessage, optionsOrProfile as ParseOptions);
+      : parseHL7(rawMessage, optionsOrProfile as Hl7ParseOptions);
     return Object.freeze({ ok: true, message, raw: rawMessage, position, streamWarnings });
   } catch (error) {
     if (error instanceof Hl7ParseError) {
@@ -337,8 +341,8 @@ function parseStreamEntry(
  *
  * @example
  * ```ts
- * import { defineProfile, parseStream } from "@cosyte/hl7";
- * const vendor = defineProfile({
+ * import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+ * const vendor = defineHl7Profile({
  *   name: "vendor",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -357,16 +361,16 @@ export function parseStream<P extends Profile>(
 ): AsyncGenerator<StreamMessageEntry<ProfiledMessage<P>>, void, void>;
 export function parseStream<P extends Profile>(
   source: Hl7StreamSource,
-  options: ParseOptions & { readonly profile: P },
+  options: Hl7ParseOptions & { readonly profile: P },
 ): AsyncGenerator<StreamMessageEntry<ProfiledMessage<P>>, void, void>;
 export function parseStream(
   source: Hl7StreamSource,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
 ): AsyncGenerator<StreamMessageEntry, void, void>;
 // The implementation signature; the overloads above carry the public JSDoc.
 export async function* parseStream(
   source: Hl7StreamSource,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): AsyncGenerator<StreamMessageEntry, void, void> {
   // A bare string is Iterable<string> (of single characters) and a bare Buffer
   // is Iterable<number> (of bytes): both would be silently mis-consumed as a
@@ -374,7 +378,8 @@ export async function* parseStream(
   // single message is `parseHL7`'s job, and a whole buffer to stream is wrapped
   // in an array (`parseStream([buffer])`).
   if (typeof source === "string" || source instanceof Uint8Array) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
       "parseStream expects a stream of chunks (a Node Readable, an async-iterable, or an " +
         "iterable of string/Buffer chunks), not a single string or Buffer. For one message use " +
         "parseHL7; to stream a whole buffer, wrap it: parseStream([buffer]).",
@@ -452,7 +457,7 @@ export async function* parseStream(
       return flushed;
     }
     // Message body: or stray content before the first MSH, which is kept (never
-    // dropped) and surfaces as a NO_MSH_SEGMENT failure entry on flush.
+    // dropped) and surfaces as a HL7_NO_MSH_SEGMENT failure entry on flush.
     if (currentLines.length === 0) {
       // A blank line between messages is inter-message whitespace: skip it (its
       // index is still consumed above so positions stay stable).

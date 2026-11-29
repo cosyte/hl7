@@ -12,7 +12,7 @@
  *   3. truncations of those same canonical messages, at every possible cut
  *      point.
  *
- * This file also snapshots `FATAL_CODES`/`WARNING_CODES` membership (both
+ * This file also snapshots `HL7_FATAL_CODES`/`HL7_WARNING_CODES` membership (both
  * are declared `as const` (compile-time-locked, not runtime-frozen) so a
  * silent registry change is caught here, independent of any single parse
  * outcome) and asserts the "survivor round-trip" property: every message
@@ -32,13 +32,13 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
-import { FATAL_CODES, Hl7ParseError, WARNING_CODES, parseHL7 } from "../../src/index.js";
+import { HL7_FATAL_CODES, Hl7ParseError, HL7_WARNING_CODES, parseHL7 } from "../../src/index.js";
 
 // The pull-request depth this file ran at before the shared runner, kept; the nightly run's
 // COSYTE_PROPERTY_RUNS wins over it (property-depth: kept, not lowered).
 const RUN_CONFIG = { numRuns: 1000 } as const;
 
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(HL7_FATAL_CODES));
 
 const FIXTURE_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -139,40 +139,40 @@ describe("fuzz: canonical corpus is loaded", () => {
   });
 });
 
-describe("fuzz: FATAL_CODES / WARNING_CODES registries stay pinned", () => {
-  it("FATAL_CODES is exactly the documented 4-code set (locked at 4 per errors.ts JSDoc)", () => {
-    // `FATAL_CODES` is declared `as const` (compile-time-readonly, per the
+describe("fuzz: HL7_FATAL_CODES / HL7_WARNING_CODES registries stay pinned", () => {
+  it("HL7_FATAL_CODES is exactly the documented 4-code set (locked at 4 per errors.ts JSDoc)", () => {
+    // `HL7_FATAL_CODES` is declared `as const` (compile-time-readonly, per the
     // errors.ts JSDoc "locked at four codes"): not runtime-`Object.freeze`d,
     // so this snapshot asserts membership, the actual documented contract.
-    expect(Object.keys(FATAL_CODES).sort()).toEqual(
-      ["EMPTY_INPUT", "INVALID_ENCODING_CHARACTERS", "MSH_TOO_SHORT", "NO_MSH_SEGMENT"].sort(),
+    expect(Object.keys(HL7_FATAL_CODES).sort()).toEqual(
+      [
+        "HL7_EMPTY_INPUT",
+        "HL7_INVALID_ENCODING_CHARACTERS",
+        "HL7_MSH_TOO_SHORT",
+        "HL7_NO_MSH_SEGMENT",
+      ].sort(),
     );
   });
 
-  it("WARNING_CODES membership matches the exported registry snapshot", () => {
-    expect(Object.keys(WARNING_CODES).sort()).toEqual(
+  it("HL7_WARNING_CODES membership matches the exported registry snapshot", () => {
+    expect(Object.keys(HL7_WARNING_CODES).sort()).toEqual(
       [
-        "MLLP_FRAMING_STRIPPED",
-        "FIELD_WHITESPACE_TRIMMED",
-        "UNKNOWN_ESCAPE_SEQUENCE",
-        "TIMESTAMP_FALLBACK_FORMAT",
-        "SEGMENT_CASE",
-        "EXTRA_FIELDS",
-        "UNKNOWN_SEGMENT",
-        "DUPLICATE_REQUIRED_SEGMENT",
-        "ENCODING_MISMATCH",
-        "MISSING_REQUIRED_FIELD",
-        "MISSING_EXPECTED_GROUP",
-        "OUT_OF_ORDER_SEGMENT",
-        "VERSION_MISMATCH",
-        "UNKNOWN_CHARSET",
-        "UNSUPPORTED_CHARSET",
-        "ACK_NO_CORRELATION_ID",
-        "MERGE_MISSING_PRIOR_OR_SURVIVOR",
-        "BATCH_COUNT_MISMATCH",
-        "BATCH_MISSING_TRAILER",
-        "UNTERMINATED_STREAM_MESSAGE",
-        "NON_REPEATING_FIELD_REPEATED",
+        "HL7_MLLP_FRAMING_STRIPPED",
+        "HL7_FIELD_WHITESPACE_TRIMMED",
+        "HL7_UNKNOWN_ESCAPE_SEQUENCE",
+        "HL7_TIMESTAMP_FALLBACK_FORMAT",
+        "HL7_SEGMENT_CASE",
+        "HL7_UNKNOWN_SEGMENT",
+        "HL7_ENCODING_MISMATCH",
+        "HL7_MISSING_EXPECTED_GROUP",
+        "HL7_UNKNOWN_CHARSET",
+        "HL7_UNSUPPORTED_CHARSET",
+        "HL7_ACK_NO_CORRELATION_ID",
+        "HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR",
+        "HL7_BATCH_COUNT_MISMATCH",
+        "HL7_BATCH_MISSING_TRAILER",
+        "HL7_UNTERMINATED_STREAM_MESSAGE",
+        "HL7_NON_REPEATING_FIELD_REPEATED",
       ].sort(),
     );
   });

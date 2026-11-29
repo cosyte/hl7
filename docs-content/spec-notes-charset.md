@@ -7,7 +7,7 @@ description: "How the parser resolves the character set declared in MSH-18 and d
 
 # Spec notes: character-set / encoding decode
 
-`parseHL7` accepts a `Buffer` as well as a `string`. When you hand it bytes, it
+`parseHL7` accepts a `Uint8Array` (a Node.js `Buffer` is one) as well as a `string`. When you hand it bytes, it
 resolves the message's declared character set from **MSH-18** and decodes the
 byte stream to text **before** delimiter tokenization. So accented and
 non-Latin names survive intact instead of turning into mojibake or replacement
@@ -43,7 +43,7 @@ HL7 v2 Chapter 2:
 - **§2.7.4 (charset-switch escapes):** `\Cxxyy\` (single-byte) and
   `\Mxxyyzz\` (multi-byte; `zz` optional) name an alternate repertoire inline.
   These are **recognized** (the escape layer preserves them verbatim:
-  no `UNKNOWN_ESCAPE_SEQUENCE`); full stateful ISO-2022 rendering of the switched
+  no `HL7_UNKNOWN_ESCAPE_SEQUENCE`); full stateful ISO-2022 rendering of the switched
   bytes is a documented non-goal (see limitations).
 
 ## What is decoded vs preserved
@@ -77,7 +77,7 @@ windows-874): Node's ICU remaps their C1 range (`0x80` to `0x9F`) to typographic
 characters instead of the true ISO code page, and a strict decode does **not**
 throw on those bytes: it would silently emit a wrong, non-recoverable character.
 Since Node offers no faithful decoder for them, they are **preserved verbatim**
-(flagged `UNSUPPORTED_CHARSET`, byte-recoverable) rather than mis-decoded. The
+(flagged `HL7_UNSUPPORTED_CHARSET`, byte-recoverable) rather than mis-decoded. The
 other ISO-8859 sets (`8859/2` to `8859/8`, `10`, `13` to `16`) decode the C1 range
 faithfully (audited) and are decoded normally.
 
@@ -121,13 +121,13 @@ does, they become the C1 control of the same value, so no byte is lost and none 
 Every byte decodes, so a windows-1252 message never takes the verbatim fail-safe below.
 
 **What changes for a caller.** Before this release `WINDOWS-1252` was an unrecognized label: the
-bytes were read as `latin1` and `UNKNOWN_CHARSET` was raised. Now the message is decoded and no
+bytes were read as `latin1` and `HL7_UNKNOWN_CHARSET` was raised. Now the message is decoded and no
 charset warning is raised; `resolveCharset("WINDOWS-1252")` answers `treatment: "decode"`,
 `decoder: "windows-1252"` and `recognized: true`. If you re-decoded such fields yourself with
 `Buffer.from(value, "latin1")`, drop that step: the value is already text. To write the
 message back as windows-1252 bytes, use `toBytes()` (see [Write bytes back](#write-bytes-back)):
 a caller who re-encodes the text with `latin1` instead gets different bytes for the Windows
-characters from 0x80 to 0x9F, or a refusal from `toBytes({ charset: "8859/1" })`. An `ENCODING_MISMATCH`
+characters from 0x80 to 0x9F, or a refusal from `toBytes({ charset: "8859/1" })`. An `HL7_ENCODING_MISMATCH`
 between `options.charset` and MSH-18 is raised as before whenever one of them is `WINDOWS-1252`
 and the other is not, and its message now shows an MSH-18 of `WINDOWS-1252` instead of
 `<withheld>`.
@@ -148,24 +148,24 @@ become `U+FFFD` (irreversible loss); instead the raw bytes are read as a `latin1
 1:1 mapping and one warning is raised. The same fail-safe covers a charset the
 parser does not decode at all:
 
-- **`UNSUPPORTED_CHARSET`**: a _recognized_ Table-0211 code that was not decoded:
+- **`HL7_UNSUPPORTED_CHARSET`**: a _recognized_ Table-0211 code that was not decoded:
   either one this parser never decodes (the multibyte / ISO-2022 East-Asian sets,
   UTF-16/32) **or** a decodable set whose strict decode failed (a byte invalid for
   it, or an ICU build lacking the label).
-- **`UNKNOWN_CHARSET`**: a value that is _not_ an HL7 Table-0211 code at all.
+- **`HL7_UNKNOWN_CHARSET`**: a value that is _not_ an HL7 Table-0211 code at all.
 
 Both read the bytes as `latin1`; the distinction is diagnostic. Neither warning
 can carry a decoded field value: a label is echoed **only when the Table-0211
 registry recognizes it**, and anything else is replaced with `<withheld>`.
 
-That bound is membership rather than spelling for a reason. `UNKNOWN_CHARSET`
+That bound is membership rather than spelling for a reason. `HL7_UNKNOWN_CHARSET`
 fires precisely _when_ a label is absent from the closed table, so at that moment
 there is no spec-defined spelling left to test against, and a shape test cannot
 tell `UNICODE UTF-8` from a patient name. It matters because MSH-18 is read as
 the 18th `|`-token of the text before the first terminator, so on a message
 carrying no segment terminators that token is a data field.
 
-**The cost, stated plainly:** `UNKNOWN_CHARSET` now never reports the label it
+**The cost, stated plainly:** `HL7_UNKNOWN_CHARSET` now never reports the label it
 rejected, because by definition the registry does not recognize it. A sender
 declaring `CP850` (a code page outside Table 0211) yields
 `Unrecognized character set "<withheld>"`, and the observed label is on no field
@@ -192,7 +192,7 @@ character can hold either byte (U+010A is 0x0A 0x01 as UTF-16LE, U+0A0D is
 
 `parseHL7(buf, { charset })` forces the decode charset regardless of MSH-18. When
 both are present and **disagree** (after canonicalization, so `UNICODE UTF-8` and
-`UTF-8` are treated as equal), an **`ENCODING_MISMATCH`** warning is raised and
+`UTF-8` are treated as equal), an **`HL7_ENCODING_MISMATCH`** warning is raised and
 the override wins.
 
 ## Write bytes back
@@ -218,7 +218,7 @@ tolerate feeds that send UTF-8 under that label. A blank or absent MSH-18 has no
 is written as UTF-8.
 
 **A message kept as bytes.** When the reader keeps a message's bytes as a latin1 reading (it raised
-`UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`: a recognized set it does not decode, an unrecognized
+`HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`: a recognized set it does not decode, an unrecognized
 label, or a decodable set whose strict decode failed), its fields hold bytes, not text. `toBytes()`
 writes each segment that is still as it was read back as those bytes, one byte per character, so the
 message leaves as it arrived, except for line-ending bytes: the reader read a 0x0A byte as 0x0D and
@@ -241,17 +241,16 @@ const bytes = Buffer.from(
 bytes[bytes.length - 2] = 0x80;
 const msg = parseHL7(bytes);
 
-msg.toBytes().equals(bytes); // => true
-msg.setField("NTE.3", "Copay 12 €");
-msg.toBytes().at(-2); // => 0x80
+Buffer.from(msg.toBytes()).equals(bytes); // => true
+msg.withField("NTE.3", "Copay 12 €").toBytes().at(-2); // => 0x80
 ```
 
 **Refuse, never replace.** A character the set has no byte for (the euro sign in `8859/1`, `ñ` in
 `8859/2`, a lone surrogate in UTF-8, `é` in a declared `ASCII`, `Ý` in an `8859/9` message built
 from text, where byte 0xDD is a different letter) throws an `Hl7EncodeError` with
-`code: "UNENCODABLE_CHARACTER"`. Its `position` names the segment and field, and `charset` the set,
+`code: "HL7_ENCODE_UNENCODABLE_CHARACTER"`. Its `position` names the segment and field, and `charset` the set,
 by its registry label or `<withheld>` for a label outside the registry; the character and the field
-text are never in it. A set the writer has no encoder for throws with `code: "UNSUPPORTED_CHARSET"`
+text are never in it. A set the writer has no encoder for throws with `code: "HL7_ENCODE_UNSUPPORTED_CHARSET"`
 instead: `UNICODE UTF-16` or `UNICODE UTF-32` outside a byte reading, or an ISO 8859 set on a
 Node.js build with no decoder for it, for a message built from
 text.
@@ -260,8 +259,7 @@ text.
 import { parseHL7 } from "@cosyte/hl7";
 
 const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|ID1|P|2.5||||||8859/1\rNTE|1||Copay");
-msg.setField("NTE.3", "Copay 12 €");
-msg.toBytes(); // throws Hl7EncodeError: segment 1 field 3, character set "8859/1"
+msg.withField("NTE.3", "Copay 12 €").toBytes(); // throws Hl7EncodeError: segment 1 field 3, character set "8859/1"
 ```
 
 **`charset` option.** `msg.toBytes({ charset })` writes in that set instead of MSH-18's, as the
@@ -269,7 +267,7 @@ same option of `parseHL7` reads in it, and leaves MSH-18 as it is. If you read a
 `options.charset`, pass the same value to `toBytes` to get its bytes back. A message kept as bytes
 cannot be moved to another set, since the writer does not know what its bytes mean: under an option
 naming a set other than the one it was read in, a non-ASCII byte from the read throws
-`UNENCODABLE_CHARACTER`. The same holds when the set it was read in is not known, because MSH-18
+`HL7_ENCODE_UNENCODABLE_CHARACTER`. The same holds when the set it was read in is not known, because MSH-18
 was blank or a `charset` option that disagreed with MSH-18 governed the read. Call `toBytes()` with
 no option to write such a message back as the bytes it arrived as.
 
@@ -288,9 +286,9 @@ no option to write such a message back as the bytes it arrived as.
   structural byte (the segment terminator CR (`0x0D`) / LF (`0x0A`), or a
   `|^~\&` delimiter) is framed as structure. This applies to **every** verbatim
   set (UTF-16/32 code units routinely embed `0x0D`/`0x0A`; no East-Asian set
-  does, but an ISO-2022, BIG-5 or GB 18030 byte can equal a delimiter) and to the `UNKNOWN_CHARSET` path. Byte-recoverability therefore
+  does, but an ISO-2022, BIG-5 or GB 18030 byte can equal a delimiter) and to the `HL7_UNKNOWN_CHARSET` path. Byte-recoverability therefore
   holds for **single-byte** content only; multibyte framing is best-effort, which
-  is why decode is deferred. The `UNSUPPORTED_CHARSET` / `UNKNOWN_CHARSET` warning
+  is why decode is deferred. The `HL7_UNSUPPORTED_CHARSET` / `HL7_UNKNOWN_CHARSET` warning
   flags that the charset was not decoded.
 - **Charset switch escapes are recognized, not applied.** `\Cxxyy\` / `\Mxxyyzz\`
   pass through preserved; the switched bytes are not re-rendered into the target
@@ -302,11 +300,11 @@ no option to write such a message back as the bytes it arrived as.
 
 ## Warning codes
 
-| Code                  | Meaning                                                                                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `UNSUPPORTED_CHARSET` | recognized Table-0211 set not decoded (never-decoded, or a strict-decode failure), bytes read as `latin1` |
-| `UNKNOWN_CHARSET`     | value not in Table 0211 (and not `WINDOWS-1252`), bytes read as `latin1`                                  |
-| `ENCODING_MISMATCH`   | `options.charset` override disagrees with the declared MSH-18                                             |
+| Code                      | Meaning                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `HL7_UNSUPPORTED_CHARSET` | recognized Table-0211 set not decoded (never-decoded, or a strict-decode failure), bytes read as `latin1` |
+| `HL7_UNKNOWN_CHARSET`     | value not in Table 0211 (and not `WINDOWS-1252`), bytes read as `latin1`                                  |
+| `HL7_ENCODING_MISMATCH`   | `options.charset` override disagrees with the declared MSH-18                                             |
 
 ## Put it to use
 

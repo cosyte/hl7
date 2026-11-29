@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 
 import { canonicalCharset, resolveCharset } from "../src/parser/charset.js";
 import { normalize, normalizeBuffer } from "../src/parser/normalize.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 describe("parser/normalize: string path", () => {
   it("returns input unchanged when already normalized and no BOM", () => {
@@ -24,7 +24,7 @@ describe("parser/normalize: string path", () => {
     expect(out).toBe("MSH|A\rPID|B\rEVN|C\rZPI|D");
   });
 
-  it("returns the empty string unchanged (EMPTY_INPUT is raised by a later stage)", () => {
+  it("returns the empty string unchanged (HL7_EMPTY_INPUT is raised by a later stage)", () => {
     expect(normalize("")).toBe("");
   });
 
@@ -50,20 +50,20 @@ describe("parser/normalize: Buffer path", () => {
     expect(warnings).toHaveLength(0);
   });
 
-  it("emits UNKNOWN_CHARSET and preserves bytes verbatim on an unrecognized charset", () => {
+  it("emits HL7_UNKNOWN_CHARSET and preserves bytes verbatim on an unrecognized charset", () => {
     const warnings: Hl7ParseWarning[] = [];
     const out = normalizeBuffer(Buffer.from(validRaw, "utf-8"), "ISO IR 999", (w) =>
       warnings.push(w),
     );
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_CHARSET);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET);
     expect(warnings[0]?.position.segmentIndex).toBe(0);
     expect(warnings[0]?.position.fieldIndex).toBe(18);
     // ASCII content decodes byte-identically whether verbatim (latin1) or UTF-8.
     expect(out).toBe(validRaw);
   });
 
-  it("emits UNSUPPORTED_CHARSET and preserves bytes verbatim on a recognized multibyte set", () => {
+  it("emits HL7_UNSUPPORTED_CHARSET and preserves bytes verbatim on a recognized multibyte set", () => {
     const warnings: Hl7ParseWarning[] = [];
     // ISO IR87 (JIS X 0208) is a recognized Table-0211 code this parser does
     // not decode: bytes are preserved, never guessed at.
@@ -71,7 +71,7 @@ describe("parser/normalize: Buffer path", () => {
       warnings.push(w),
     );
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
     expect(out).toBe(validRaw);
   });
 
@@ -82,7 +82,7 @@ describe("parser/normalize: Buffer path", () => {
     // UTF-8 guess that would replace the lone byte with U+FFFD (data loss).
     const bytes = Buffer.from([0x4d, 0x53, 0x48, 0x7c, 0xe9]); // "MSH|<0xE9>"
     const out = normalizeBuffer(bytes, "COBOL-EBCDIC", (w) => warnings.push(w));
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_CHARSET);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET);
     expect(Buffer.from(out, "latin1")).toEqual(bytes);
   });
 
@@ -99,7 +99,7 @@ describe("parser/normalize: Buffer path", () => {
     );
   });
 
-  it("falls back to verbatim + UNSUPPORTED_CHARSET when the runtime TextDecoder lacks a decodable label", () => {
+  it("falls back to verbatim + HL7_UNSUPPORTED_CHARSET when the runtime TextDecoder lacks a decodable label", () => {
     // Simulate a minimal-ICU Node build where constructing the 8859/15 decoder
     // throws: the parser must preserve bytes rather than propagate the error.
     const RealTextDecoder = globalThis.TextDecoder;
@@ -117,7 +117,7 @@ describe("parser/normalize: Buffer path", () => {
       const out = normalizeBuffer(Buffer.from("MSH|X", "latin1"), "8859/15", (w) =>
         warnings.push(w),
       );
-      expect(warnings[0]?.code).toBe(WARNING_CODES.UNSUPPORTED_CHARSET);
+      expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
       expect(out).toBe("MSH|X");
     } finally {
       vi.unstubAllGlobals();
@@ -144,7 +144,7 @@ describe("parser/normalize: Buffer path", () => {
     // decoded: bytes are preserved as latin1 (byte-recoverable) + flagged.
     const bytes = Buffer.from([0x4d, 0x53, 0x48, 0x7c, 0x80]); // "MSH|" + 0x80
     const out = normalizeBuffer(bytes, "8859/9", (w) => warnings.push(w));
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.UNSUPPORTED_CHARSET]);
+    expect(warnings.map((w) => w.code)).toEqual([HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET]);
     expect(out.charCodeAt(4)).toBe(0x80);
     expect(out).not.toContain("€");
     expect(Buffer.from(out, "latin1")).toEqual(bytes);
@@ -160,13 +160,13 @@ describe("parser/normalize: Buffer path", () => {
     expect(out.charCodeAt(4)).toBe(0x80);
   });
 
-  it("strict-decodes ASCII/UTF-8 and falls back to latin1 + UNSUPPORTED_CHARSET on a non-UTF-8 byte (no silent U+FFFD)", () => {
+  it("strict-decodes ASCII/UTF-8 and falls back to latin1 + HL7_UNSUPPORTED_CHARSET on a non-UTF-8 byte (no silent U+FFFD)", () => {
     const warnings: Hl7ParseWarning[] = [];
     // MSH-18 declares ASCII; a lone 0xE9 is invalid UTF-8. The strict decode
     // fails and preserves the byte losslessly (é) rather than emitting U+FFFD.
     const bytes = Buffer.from([0x4d, 0x53, 0x48, 0x7c, 0x52, 0x65, 0x6e, 0xe9]); // "MSH|Ren<0xE9>"
     const out = normalizeBuffer(bytes, "US-ASCII", (w) => warnings.push(w));
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.UNSUPPORTED_CHARSET]);
+    expect(warnings.map((w) => w.code)).toEqual([HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET]);
     expect(out).toBe("MSH|René");
     expect(out).not.toContain("�");
   });
@@ -228,7 +228,7 @@ describe("parser/normalize: Buffer path given the bytes' latin1 text", () => {
     const warnings: Hl7ParseWarning[] = [];
     const out = normalizeBuffer(invalid, "UNICODE UTF-8", (w) => warnings.push(w), "Zÿ");
     expect(out).toBe("Zÿ");
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.UNSUPPORTED_CHARSET]);
+    expect(warnings.map((w) => w.code)).toEqual([HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET]);
   });
 
   it("gives the same text with or without the latin1 text when that text is the bytes' own", () => {
@@ -294,7 +294,7 @@ describe("parser/charset: Table-0211 resolution", () => {
     expect(r.recognized).toBe(false);
   });
 
-  it("collapses synonym pairs to one canonical code (no false ENCODING_MISMATCH)", () => {
+  it("collapses synonym pairs to one canonical code (no false HL7_ENCODING_MISMATCH)", () => {
     expect(canonicalCharset("unicode utf-8")).toBe(canonicalCharset("UTF-8"));
     expect(canonicalCharset("8859/1")).toBe(canonicalCharset("ISO-8859-1"));
     expect(canonicalCharset("ASCII")).not.toBe(canonicalCharset("UTF-8"));

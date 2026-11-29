@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { hostileInput, message, messageText } from "../../src/arbitraries/index.js";
 import { parseHL7, readSegments } from "../../src/index.js";
-import type { Hl7ReadSource, ParseOptions, ReadSegmentItem } from "../../src/index.js";
+import type { Hl7ReadSource, Hl7ParseOptions, ReadSegmentItem } from "../../src/index.js";
 import { fieldArrivedAltered } from "../../src/parser/wire-fidelity.js";
 import { checkAsyncProperty } from "../_helpers/property.js";
 
@@ -40,7 +40,7 @@ function segmentView(item: ReadSegmentItem): unknown {
 }
 
 /** What `readSegments` gives for `source`: its items, or the error it throws. */
-async function readView(source: Hl7ReadSource, options: ParseOptions): Promise<unknown> {
+async function readView(source: Hl7ReadSource, options: Hl7ParseOptions): Promise<unknown> {
   try {
     const items = await drain(readSegments(source, options));
     return [
@@ -57,7 +57,7 @@ async function readView(source: Hl7ReadSource, options: ParseOptions): Promise<u
 }
 
 /** What `parseHL7` gives for the whole message, shown as `readView` shows a reader's items. */
-function wholeView(input: string | Buffer, options: ParseOptions): unknown {
+function wholeView(input: string | Uint8Array, options: Hl7ParseOptions): unknown {
   try {
     const parsed = parseHL7(input, options);
     return [
@@ -78,9 +78,9 @@ function wholeView(input: string | Buffer, options: ParseOptions): unknown {
 }
 
 /** One message's text, MLLP framing bytes included. */
-const oneMessage: fc.Arbitrary<string | Buffer> = fc
+const oneMessage: fc.Arbitrary<string | Uint8Array> = fc
   .oneof(
-    message({ escapes: true }).map((m): string | Buffer => m.toString()),
+    message({ escapes: true }).map((m): string | Uint8Array => m.toString()),
     messageText(),
     hostileInput(),
     // An MLLP frame, ended as senders end it: FS CR, or with a line feed after or instead of the
@@ -103,11 +103,11 @@ describe("property: readSegments agrees with parseHL7", () => {
   it("on every generated message, as text and bytes, cut at every position", BUDGET, async () => {
     await checkAsyncProperty(
       fc.asyncProperty(oneMessage, async (input) => {
-        const text = typeof input === "string" ? input : input.toString("latin1");
+        const text = typeof input === "string" ? input : Buffer.from(input).toString("latin1");
         const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : input;
         const lenient = {};
         // A byte that is not valid in the charset the message declares is the one case a stream
-        // cannot read as parseHL7 does; it throws UNSUPPORTED_CHARSET instead, checked below.
+        // cannot read as parseHL7 does; it throws HL7_UNSUPPORTED_CHARSET instead, checked below.
         expect(await readView(text, lenient)).toEqual(wholeView(text, lenient));
         await everyCut(text, text.length, cutText, async (chunks) => readView(chunks, lenient));
         const streamed = await readView(bytes, lenient);
@@ -115,7 +115,7 @@ describe("property: readSegments agrees with parseHL7", () => {
         const fellBack =
           Array.isArray(streamed) &&
           streamed[0] === false &&
-          (streamed[1] as unknown[])[0] === "UNSUPPORTED_CHARSET";
+          (streamed[1] as unknown[])[0] === "HL7_UNSUPPORTED_CHARSET";
         if (!fellBack) expect(streamed).toEqual(whole);
         await everyCut(new Uint8Array(bytes), bytes.length, cutBytes, async (chunks) =>
           readView(chunks, lenient),

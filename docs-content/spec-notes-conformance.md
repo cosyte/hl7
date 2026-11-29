@@ -53,9 +53,9 @@ The design boundary is deliberate and load-bearing:
 1. **Never throws.** Any message × any profile × any resolution argument (even a
    malformed one, or a value forced through `any`) returns a
    `ConformanceResult`, never an exception. A malformed profile becomes
-   `PROFILE_MALFORMED` findings (never a silent pass). For fail-fast authoring,
+   `HL7_PROFILE_MALFORMED` findings (never a silent pass). For fail-fast authoring,
    `defineConformanceProfile(profile)` runs the same shape check and **throws**
-   `ProfileDefinitionError` on a defect.
+   `Hl7ProfileDefinitionError` on a defect.
 2. **Valid ⇒ zero findings.**
 3. **No PHI in findings.** Every finding names the structural **locus** (segment,
    field, component, repetition, occurrence) and the rule that fired, never the
@@ -71,12 +71,12 @@ Conformance Methodology: Message Profiles; IHE ITI TF Vol.2 Appendix C):
 
 | Code     | Meaning                   | Engine behavior                                                                                   |
 | -------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `R`      | Required                  | absent ⇒ `PROFILE_REQUIRED_ABSENT`                                                                |
+| `R`      | Required                  | absent ⇒ `HL7_PROFILE_REQUIRED_ABSENT`                                                            |
 | `RE`     | Required, may be Empty    | absence is **never** a violation                                                                  |
 | `C`      | Conditional               | with a `condition`: true ⇒ `R`, false ⇒ `X`. Without one: presence **not evaluated**              |
 | `CE`     | Conditional, may be Empty | with a `condition`: true ⇒ `RE`, false ⇒ `X`. Without one: presence **not evaluated**             |
 | `O`      | Optional                  | no presence constraint                                                                            |
-| `X`      | Not permitted             | present ⇒ `PROFILE_NOT_PERMITTED`                                                                 |
+| `X`      | Not permitted             | present ⇒ `HL7_PROFILE_NOT_PERMITTED`                                                             |
 | `B`      | Backward Compatible       | presence **not evaluated**; a `condition` is not allowed on it                                    |
 | `C(t/f)` | Declared conditional      | takes the outcome its own `condition` decides, or the one a **caller** resolves; `C` when neither |
 
@@ -110,8 +110,8 @@ including the conditional codes, whose per-message outcome supplies the rest:
 the methodology's own worked pairing is `C(R/X)` with `[0..5]`, meaning zero
 occurrences when the predicate is false and one to five when it is true.
 
-A pairing that contradicts itself is `PROFILE_MALFORMED` from
-`validateAgainstProfile` and a thrown `ProfileDefinitionError` from
+A pairing that contradicts itself is `HL7_PROFILE_MALFORMED` from
+`validateAgainstProfile` and a thrown `Hl7ProfileDefinitionError` from
 `defineConformanceProfile`, exactly like any other profile defect. **It is
 checked against what the rule DECLARES**, so a rule that declares no usage, or
 no cardinality, is never refused for a pairing it never wrote.
@@ -157,11 +157,11 @@ const check = (pid: string) => validateAgainstProfile(parseHL7([head, pid].join(
 
 // A date of birth, no sex: the predicate is true, so `R` applies and fires.
 check("PID|1||MRN12345^^^HOSP^MR||Doe^John||19800115|").findings[0]?.code;
-// => "PROFILE_REQUIRED_ABSENT"
+// => "HL7_PROFILE_REQUIRED_ABSENT"
 
 // No date of birth, a sex: the predicate is false, so `X` applies and fires.
 check("PID|1||MRN12345^^^HOSP^MR||Doe^John|||M").findings[0]?.code;
-// => "PROFILE_NOT_PERMITTED"
+// => "HL7_PROFILE_NOT_PERMITTED"
 
 // Both present: the predicate is true, `R` applies, and PID-8 satisfies it.
 check("PID|1||MRN12345^^^HOSP^MR||Doe^John||19800115|M").findings.length; // => 0
@@ -199,7 +199,7 @@ complementary:
 `PREDICATE_VERBS` and `PREDICATE_CONNECTORS` export both vocabularies as frozen,
 ordered listings. A regular-expression value is anchored over the **whole** value
 (`MR\d{5}` describes `MR83452`, not every string containing one) and is read in
-Unicode mode; a pattern the platform cannot compile is `PROFILE_MALFORMED`.
+Unicode mode; a pattern the platform cannot compile is `HL7_PROFILE_MALFORMED`.
 
 **Presence and comparison read a location slightly differently, and the split is
 deliberate.** "Valued" asks whether there is any content at or below the
@@ -268,7 +268,7 @@ is no content to compare. Deciding it false would fabricate an answer, and for a
 `C(R/X)` rule a fabricated false turns a required element into a permitted
 absence.
 
-So an undecidable predicate produces a `PROFILE_CONDITION_UNEVALUATABLE`
+So an undecidable predicate produces a `HL7_PROFILE_CONDITION_UNEVALUATABLE`
 finding, the rule's usage outcome is never selected, and the element's presence
 is **not** assessed. A connected predicate is undecidable exactly when its
 result depends on an undecidable operand: `AND` is false as soon as one side is
@@ -278,7 +278,7 @@ false, `OR` is true as soon as one side is true, and `XOR` always needs both.
 import {
   parseHL7,
   validateAgainstProfile,
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   type ConformanceProfile,
 } from "@cosyte/hl7";
 
@@ -309,7 +309,7 @@ const { findings } = validateAgainstProfile(parseHL7(raw), profile);
 // PID-8 is absent and the true outcome would have been `R`, but the engine
 // neither fires that nor reports the element clean.
 findings.length; // => 1
-findings[0]?.code === FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE; // => true
+findings[0]?.code === HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE; // => true
 findings[0]?.locus.field; // => 8
 
 // The finding names the location it could not decide at, and nothing else: no
@@ -322,7 +322,7 @@ filtered by `finding.code` rather than by matching a message string.
 
 ### What a predicate may not be
 
-These are `PROFILE_MALFORMED`: the engine reports the defect, validates no
+These are `HL7_PROFILE_MALFORMED`: the engine reports the defect, validates no
 message rule against a profile it cannot trust, and still returns a result
 rather than throwing.
 
@@ -348,7 +348,7 @@ rather than throwing.
   type check could not have stopped.
 
 The fail-fast authoring gate refuses every one of them too:
-`defineConformanceProfile(profile)` throws `ProfileDefinitionError` at the point
+`defineConformanceProfile(profile)` throws `Hl7ProfileDefinitionError` at the point
 the profile is written, rather than at the point it is run.
 
 ## Declared conditionals a CALLER resolves instead
@@ -375,7 +375,7 @@ const msg = parseHL7(raw);
 // YOU decide the condition holds for this message. PID-8 is absent, so the
 // true outcome (`R`) fires:
 const held = validateAgainstProfile(msg, profile, [{ segment: "PID", field: 8, outcome: true }]);
-held.findings[0]?.code; // => "PROFILE_REQUIRED_ABSENT"
+held.findings[0]?.code; // => "HL7_PROFILE_REQUIRED_ABSENT"
 
 // Resolve it false and the false outcome (`X`) applies instead; PID-8 is
 // absent, so nothing fires.
@@ -393,7 +393,7 @@ A resolution names a **locus**: the segment name, plus the 1-indexed field
 position when the target is a field rule. It applies to the RULE at that locus,
 so it covers every occurrence of the segment and every repetition of the field;
 there is no per-occurrence resolution. Five things are refused as
-`PROFILE_MALFORMED` rather than ignored:
+`HL7_PROFILE_MALFORMED` rather than ignored:
 
 - a locus matching no rule the profile declares;
 - a locus matching a rule whose usage is not a declared conditional;
@@ -408,7 +408,7 @@ question by accident of implementation order.
 
 Omitting the argument, or passing `undefined`, means "no resolutions". **Any
 other value that is not a list of well-formed resolutions is a
-`PROFILE_MALFORMED` finding**, never read as "none": a mis-typed argument must
+`HL7_PROFILE_MALFORMED` finding**, never read as "none": a mis-typed argument must
 not return a clean result for elements nothing checked. A resolution whose
 `segment` is not a segment name (`[A-Z][A-Z0-9]{2}`) is one of these: it is
 refused by its index in the list, and its text is not echoed.
@@ -442,15 +442,15 @@ determined, while for standard-level and constrainable-level profiles not all
 aspects can be. So "zero findings" from a constrainable profile is consistent
 with parts of the message never having been assessed at all.
 
-| Level           | The methodology's definition                                                      | What this engine does with it                                        |
-| --------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `standard`      | the base definitions and constraints as-is; considerable openness still exists    | echoes it; imposes no level-derived constraint on any element        |
-| `constrainable` | further constrains a parent, but not all element attributes are fully constrained | echoes it; imposes no level-derived constraint on any element        |
-| `implementable` | defines all elements such that all optionality and openness have been removed     | echoes it **only if the claim checks out**, else `PROFILE_MALFORMED` |
+| Level           | The methodology's definition                                                      | What this engine does with it                                            |
+| --------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `standard`      | the base definitions and constraints as-is; considerable openness still exists    | echoes it; imposes no level-derived constraint on any element            |
+| `constrainable` | further constrains a parent, but not all element attributes are fully constrained | echoes it; imposes no level-derived constraint on any element            |
+| `implementable` | defines all elements such that all optionality and openness have been removed     | echoes it **only if the claim checks out**, else `HL7_PROFILE_MALFORMED` |
 
 `PROFILE_LEVELS` exports them as a frozen listing, ordered from the least
 constrained to the most. Unlike `USAGE_CODES` this listing **is** the
-accept-set: a `level` outside it is `PROFILE_MALFORMED`, and the `ProfileLevel`
+accept-set: a `level` outside it is `HL7_PROFILE_MALFORMED`, and the `ProfileLevel`
 type refuses it at compile time.
 
 **Every result carries the level in force**, beside the profile name, and it is
@@ -482,7 +482,7 @@ two possibilities are allowed: either a specific element is supported (`R` or
 `RE`) or it is not (`X`); and for a conditional usage the true and false
 outcomes must also be defined only as `R`, `RE`, or `X`. A profile that claims
 the level is held to exactly that, when the profile is **defined**. Three things
-refuse the claim, each `PROFILE_MALFORMED` naming the offending rule's
+refuse the claim, each `HL7_PROFILE_MALFORMED` naming the offending rule's
 structural locus and the offending declaration:
 
 - **A usage the level does not admit**: `C`, `CE`, `O`, or `B`. Note that `C` and
@@ -529,7 +529,7 @@ Add `codingSystem` to the rule and the engine compares that claim too:
 import {
   parseHL7,
   validateAgainstProfile,
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   type ConformanceProfile,
 } from "@cosyte/hl7";
 
@@ -551,23 +551,23 @@ check("WBC^White Blood Cells^LN").length; // => 0
 
 // The same code labelled SNOMED CT. Membership still passes, and the binding
 // catches exactly what membership cannot see.
-check("WBC^White Blood Cells^SCT")[0]?.code; // => "PROFILE_CODING_SYSTEM_MISMATCH"
+check("WBC^White Blood Cells^SCT")[0]?.code; // => "HL7_PROFILE_CODING_SYSTEM_MISMATCH"
 
 // A code you do not accept, correctly labelled. A different answer, on purpose.
-check("XYZ^Mystery^LN")[0]?.code; // => "PROFILE_VALUE_NOT_IN_SET"
+check("XYZ^Mystery^LN")[0]?.code; // => "HL7_PROFILE_VALUE_NOT_IN_SET"
 
 // Wrong on both counts: exactly one finding of each, never one merged answer.
 const both = check("XYZ^Mystery^SCT");
 both.length; // => 2
 both.map((finding) => finding.code).join(" + ");
-// => "PROFILE_VALUE_NOT_IN_SET + PROFILE_CODING_SYSTEM_MISMATCH"
+// => "HL7_PROFILE_VALUE_NOT_IN_SET + HL7_PROFILE_CODING_SYSTEM_MISMATCH"
 
 // Case and the well-known aliases resolve to the same registered acronym, so a
 // feed sending "loinc" against a binding of "LN" is a match, not a false alarm.
 check("WBC^White Blood Cells^loinc").length; // => 0
 
 // No coding system at all is a finding, never a pass.
-check("WBC^White Blood Cells")[0]?.code === FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH;
+check("WBC^White Blood Cells")[0]?.code === HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH;
 // => true
 
 // The finding names the expected system and the component it read, and never
@@ -607,7 +607,7 @@ reported: it claims no code, so it has no provenance to be wrong about, and an
 absent or empty **field** is left to its usage code exactly as before.
 
 **An identifier this library does not recognize is refused when the profile is
-defined**, as `PROFILE_MALFORMED`, rather than compared against a system that
+defined**, as `HL7_PROFILE_MALFORMED`, rather than compared against a system that
 cannot be resolved. So is a binding that is not a string, is blank, declares a
 `codingSystemComponent` that is not a positive integer, declares that component
 without an identifier, or is declared on a rule with no `valueSet` at all: a
@@ -641,7 +641,7 @@ follows from the usage code instead. `R` implies `[1..1]`, `RE`, and `O` imply
 `[0..1]`, and `X` implies `[0..0]`. A component has no repetition construct in
 HL7 v2, so those reduce to presence: `[1..1]` is "valued here" and `[0..0]` is
 "not valued here". Declaring a `cardinality` on a component rule is
-`PROFILE_MALFORMED`, not an extra constraint the engine quietly honors.
+`HL7_PROFILE_MALFORMED`, not an extra constraint the engine quietly honors.
 
 **Declaring component rules CLOSES the field's component set**, and that is the
 point. Without it the engine grades only what you wrote down, so a vendor
@@ -649,14 +649,14 @@ stuffing a fourth component into a field you specified with three passes clean.
 The methodology counts that as a conformance violation rather than harmless
 extra content, and its own example is exactly that case: data present for a
 fourth component where the profile defines three. Content at a component index
-your rule does not declare is `PROFILE_UNDECLARED_CONTENT`, one finding per
+your rule does not declare is `HL7_PROFILE_UNDECLARED_CONTENT`, one finding per
 undeclared index per repetition.
 
 ```ts runnable
 import {
   parseHL7,
   validateAgainstProfile,
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   type ConformanceProfile,
 } from "@cosyte/hl7";
 
@@ -693,16 +693,16 @@ const check = (pid3: string) =>
 check("MRN12345^^^HOSP^MR").length; // => 0
 
 // No identifier type: component 5 is Required, so its implied [1..1] fires.
-check("MRN12345^^^HOSP")[0]?.code; // => "PROFILE_REQUIRED_ABSENT"
+check("MRN12345^^^HOSP")[0]?.code; // => "HL7_PROFILE_REQUIRED_ABSENT"
 check("MRN12345^^^HOSP")[0]?.locus.component; // => 5
 
 // A check digit where the profile says X: its implied [0..0] fires.
-check("MRN12345^7^^HOSP^MR")[0]?.code; // => "PROFILE_NOT_PERMITTED"
+check("MRN12345^7^^HOSP^MR")[0]?.code; // => "HL7_PROFILE_NOT_PERMITTED"
 
 // A SIXTH component, which the profile never declared at all.
 const extra = check("MRN12345^^^HOSP^MR^SURPRISE");
 extra.length; // => 1
-extra[0]?.code === FINDING_CODES.PROFILE_UNDECLARED_CONTENT; // => true
+extra[0]?.code === HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT; // => true
 extra[0]?.locus.component; // => 6
 
 // PHI-safe like every other finding: the surprising value is never named, and
@@ -722,7 +722,7 @@ validateAgainstProfile(raw, noDepth).findings.length; // => 0
 
 **Omitting `components` changes nothing, and an empty list is omitting it.** A
 field rule that declares none declares no depth, is checked exactly as it always
-has been, and can never emit `PROFILE_UNDECLARED_CONTENT`. The check is additive
+has been, and can never emit `HL7_PROFILE_UNDECLARED_CONTENT`. The check is additive
 and opt-in per rule. `components: []` declares no component rule, so it means
 "no depth declared" and never "this field has no components": a list built by a
 filter that matched nothing constrains nothing, rather than making every
@@ -758,23 +758,23 @@ A few boundaries worth stating plainly:
 
 ## The finding codes
 
-Stable, additive codes on `FINDING_CODES`. Segment-level vs field-level is told
+Stable, additive codes on `HL7_FINDING_CODES`. Segment-level vs field-level is told
 apart by whether the finding's `locus.field` is set, not by separate codes.
 
-- `PROFILE_REQUIRED_ABSENT`: an `R` segment or field is absent / empty.
-- `PROFILE_NOT_PERMITTED`: an `X` segment or field is present.
-- `PROFILE_CARDINALITY`: a segment-occurrence or field-repetition count is out of range.
-- `PROFILE_LENGTH`: a checked component value exceeds the declared max length.
-- `PROFILE_VALUE_NOT_IN_SET`: a checked component value is not in the supplied value set.
-- `PROFILE_CONDITION_UNEVALUATABLE`: a rule's condition predicate could not be
+- `HL7_PROFILE_REQUIRED_ABSENT`: an `R` segment or field is absent / empty.
+- `HL7_PROFILE_NOT_PERMITTED`: an `X` segment or field is present.
+- `HL7_PROFILE_CARDINALITY`: a segment-occurrence or field-repetition count is out of range.
+- `HL7_PROFILE_LENGTH`: a checked component value exceeds the declared max length.
+- `HL7_PROFILE_VALUE_NOT_IN_SET`: a checked component value is not in the supplied value set.
+- `HL7_PROFILE_CONDITION_UNEVALUATABLE`: a rule's condition predicate could not be
   decided against this message, so its usage outcome was never selected and the
   element's presence was not assessed.
-- `PROFILE_CODING_SYSTEM_MISMATCH`: a present repetition does not carry the
+- `HL7_PROFILE_CODING_SYSTEM_MISMATCH`: a present repetition does not carry the
   coding system the rule binds its value set to.
-- `PROFILE_UNDECLARED_CONTENT`: a present repetition carries content at a
+- `HL7_PROFILE_UNDECLARED_CONTENT`: a present repetition carries content at a
   component index the field rule does not declare. Only a rule carrying at least
   one `components` entry can emit it.
-- `PROFILE_MALFORMED`: the profile itself is structurally malformed (a diagnostic).
+- `HL7_PROFILE_MALFORMED`: the profile itself is structurally malformed (a diagnostic).
   Its message names the position, the kind of fault and what was expected, and
   never the value you declared there, as in
   `segment "PID" field 8 usage is not a usage code this profile may declare.`
@@ -793,9 +793,9 @@ apart by whether the finding's `locus.field` is set, not by separate codes.
   number, so `PID-(a number above 9999)` and
   `outside the declared cardinality (min (a number above 9999))` are what a
   well-formed profile with such numbers produces.
-  `defineConformanceProfile` throws the same text in its `ProfileDefinitionError`.
+  `defineConformanceProfile` throws the same text in its `Hl7ProfileDefinitionError`.
   The one caller-chosen text handed back is the profile's name, as
-  `result.profileName` and `ProfileDefinitionError.profileName`: it is an
+  `result.profileName` and `Hl7ProfileDefinitionError.profileName`: it is an
   identifier you chose and get back in your own hands to tell results apart, not
   part of a diagnostic, and no message or detail text contains it.
 
@@ -844,7 +844,7 @@ result.level; // => "constrainable"
 result.findings.length; // => 1
 
 const f = result.findings[0];
-f?.code; // => "PROFILE_VALUE_NOT_IN_SET"
+f?.code; // => "HL7_PROFILE_VALUE_NOT_IN_SET"
 f?.severity; // => "error"
 f?.locus.segment; // => "PID"
 f?.locus.field; // => 8

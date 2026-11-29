@@ -97,7 +97,7 @@ describe("findMessageProfiles: one match", () => {
     expect(result.profiles).toEqual([intake]);
     expect(result.matches).toEqual([
       {
-        repetition: 0,
+        repetition: 1,
         identifier: { entityIdentifier: "EXPROF-1", namespaceId: "EXAMPLEORG" },
         entry: INTAKE,
       },
@@ -202,12 +202,12 @@ describe("findMessageProfiles: no match", () => {
     expect(result.matches).toEqual([]);
     expect(result.unmatched).toEqual([
       {
-        repetition: 0,
+        repetition: 1,
         identifier: { entityIdentifier: "EXPROF-9", namespaceId: "EXAMPLEORG" },
         reason: "unlisted",
       },
       {
-        repetition: 1,
+        repetition: 2,
         identifier: { entityIdentifier: "EXPROF-8", namespaceId: "EXAMPLEORG" },
         reason: "unlisted",
       },
@@ -262,7 +262,7 @@ describe("findMessageProfiles: no match", () => {
     const result = findMessageProfiles(message("^EXAMPLEORG"), [INTAKE]);
     expect(result.outcome).toBe("none");
     expect(result.unmatched).toEqual([
-      { repetition: 0, identifier: { namespaceId: "EXAMPLEORG" }, reason: "unlisted" },
+      { repetition: 1, identifier: { namespaceId: "EXAMPLEORG" }, reason: "unlisted" },
     ]);
   });
 
@@ -287,7 +287,7 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
     expect(result.matches).toEqual([]);
     expect(result.unmatched).toEqual([
       {
-        repetition: 0,
+        repetition: 1,
         identifier: { entityIdentifier: "EXPROF-1", namespaceId: "EXAMPLEORG" },
         reason: "malformed",
       },
@@ -297,13 +297,13 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
   it("never matches a subcomponent past the first in the namespace ID", () => {
     const result = findMessageProfiles(message("EXPROF-1^EXAMPLEORG&OTHER"), [INTAKE]);
     expect(result.outcome).toBe("none");
-    expect(result.unmatched.map((u) => [u.repetition, u.reason])).toEqual([[0, "malformed"]]);
+    expect(result.unmatched.map((u) => [u.repetition, u.reason])).toEqual([[1, "malformed"]]);
   });
 
   it("counts a repetition of only a later subcomponent as declared, and malformed", () => {
     const result = findMessageProfiles(message("&X"), [INTAKE]);
     expect(result.outcome).toBe("none");
-    expect(result.unmatched).toEqual([{ repetition: 0, identifier: {}, reason: "malformed" }]);
+    expect(result.unmatched).toEqual([{ repetition: 1, identifier: {}, reason: "malformed" }]);
   });
 
   it("never matches a subcomponent in the universal ID or its type", () => {
@@ -318,7 +318,7 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
     const result = findMessageProfiles(message("EXPROF-1^EXAMPLEORG^^^EXTRA"), [INTAKE]);
     expect(result.outcome).toBe("none");
     expect(result.matches).toEqual([]);
-    expect(result.unmatched.map((u) => [u.repetition, u.reason])).toEqual([[0, "malformed"]]);
+    expect(result.unmatched.map((u) => [u.repetition, u.reason])).toEqual([[1, "malformed"]]);
   });
 
   it("never matches a subcomponent in a component past the fourth", () => {
@@ -360,8 +360,8 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
       INTAKE,
     ]);
     expect(result.outcome).toBe("one");
-    expect(result.matches.map((m) => m.repetition)).toEqual([1]);
-    expect(result.unmatched.map((u) => [u.repetition, u.reason])).toEqual([[0, "malformed"]]);
+    expect(result.matches.map((m) => m.repetition)).toEqual([2]);
+    expect(result.unmatched.map((u) => [u.repetition, u.reason])).toEqual([[1, "malformed"]]);
   });
 
   it("reads the message's own delimiters: the reviewer's three inputs and a fifth component", () => {
@@ -369,7 +369,7 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
     expect(sub.outcome).toBe("none");
     expect(sub.unmatched).toEqual([
       {
-        repetition: 0,
+        repetition: 1,
         identifier: { entityIdentifier: "EXPROF-1", namespaceId: "EXAMPLEORG" },
         reason: "malformed",
       },
@@ -378,7 +378,7 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
     expect(namespace.unmatched.map((u) => u.reason)).toEqual(["malformed"]);
     const only = findMessageProfiles(customMessage("@X"), [INTAKE]);
     expect(only.outcome).toBe("none");
-    expect(only.unmatched).toEqual([{ repetition: 0, identifier: {}, reason: "malformed" }]);
+    expect(only.unmatched).toEqual([{ repetition: 1, identifier: {}, reason: "malformed" }]);
     const fifth = findMessageProfiles(customMessage("EXPROF-1$EXAMPLEORG$$$EXTRA"), [INTAKE]);
     expect(fifth.outcome).toBe("none");
     expect(fifth.unmatched.map((u) => u.reason)).toEqual(["malformed"]);
@@ -390,7 +390,7 @@ describe("findMessageProfiles: a repetition that is not the shape of an EI", () 
     expect(amp.outcome).toBe("none");
     expect(amp.unmatched).toEqual([
       {
-        repetition: 0,
+        repetition: 1,
         identifier: { entityIdentifier: "EXPROF-1&X", namespaceId: "EXAMPLEORG" },
         reason: "unlisted",
       },
@@ -428,18 +428,18 @@ describe("findMessageProfiles: repeats and several matches", () => {
     expect(result.outcome).toBe("several");
     expect(result.profiles).toEqual([registry, intake]);
     expect(result.matches.map((m) => [m.repetition, m.entry.profile.name])).toEqual([
-      [0, "example-registry"],
-      [1, "example-intake"],
+      [1, "example-registry"],
+      [2, "example-intake"],
     ]);
   });
 
-  it("numbers repetitions from 0 as MSH-21 carries them, empty ones included", () => {
+  it("numbers repetitions from 1 as HL7 does, empty ones included", () => {
     const result = findMessageProfiles(message("~EXPROF-9^EXAMPLEORG~EXPROF-1^EXAMPLEORG"), [
       INTAKE,
     ]);
     expect(result.outcome).toBe("one");
-    expect(result.matches.map((m) => m.repetition)).toEqual([2]);
-    expect(result.unmatched.map((u) => u.repetition)).toEqual([1]);
+    expect(result.matches.map((m) => m.repetition)).toEqual([3]);
+    expect(result.unmatched.map((u) => u.repetition)).toEqual([2]);
   });
 
   it("is several when one identifier matches two entries, in the list's order", () => {
@@ -447,7 +447,7 @@ describe("findMessageProfiles: repeats and several matches", () => {
     const result = findMessageProfiles(message("EXPROF-1^EXAMPLEORG"), [again, REGISTRY, INTAKE]);
     expect(result.outcome).toBe("several");
     expect(result.profiles).toEqual([local, intake]);
-    expect(result.matches.map((m) => m.repetition)).toEqual([0, 0]);
+    expect(result.matches.map((m) => m.repetition)).toEqual([1, 1]);
   });
 
   it("is one when two repetitions name the same entry, with both matches listed", () => {
@@ -456,7 +456,7 @@ describe("findMessageProfiles: repeats and several matches", () => {
     ]);
     expect(result.outcome).toBe("one");
     expect(result.profiles).toEqual([intake]);
-    expect(result.matches.map((m) => m.repetition)).toEqual([0, 1]);
+    expect(result.matches.map((m) => m.repetition)).toEqual([1, 2]);
   });
 
   it("is one when two entries hold the same profile object", () => {

@@ -50,7 +50,7 @@ Real-world grounding:
   through, and a batch with no counts must not be second-guessed.
 - **IIS file submission** (e.g. Texas ImmTrac2 FTP) **mandates** the full
   `FHS/BHS…BTS/FTS` frame and rejects a file on any missing header/trailer.
-  `splitBatch` **surfaces** a missing trailer (`BATCH_MISSING_TRAILER`) but does
+  `splitBatch` **surfaces** a missing trailer (`HL7_BATCH_MISSING_TRAILER`) but does
   **not** reject: enforcing a profile's mandatory-envelope rule is the caller's
   decision.
 
@@ -59,10 +59,10 @@ Real-world grounding:
 `splitBatch` reconciles the two **well-defined** declared counts against what it
 actually split:
 
-| Declared                      | Reconciled against     | On mismatch                             |
-| ----------------------------- | ---------------------- | --------------------------------------- |
-| **BTS-1** batch message count | messages in that batch | `BATCH_COUNT_MISMATCH` (unit `message`) |
-| **FTS-1** file batch count    | batches in the file    | `BATCH_COUNT_MISMATCH` (unit `batch`)   |
+| Declared                      | Reconciled against     | On mismatch                                 |
+| ----------------------------- | ---------------------- | ------------------------------------------- |
+| **BTS-1** batch message count | messages in that batch | `HL7_BATCH_COUNT_MISMATCH` (unit `message`) |
+| **FTS-1** file batch count    | batches in the file    | `HL7_BATCH_COUNT_MISMATCH` (unit `batch`)   |
 
 The mismatch is **surfaced, never repaired**: every message is still returned.
 The splitter never drops the tail to make the numbers agree. A count that is
@@ -79,7 +79,7 @@ false signal:
 
 - **FTS-1 reconciliation is per-file.** A concatenated second `FHS` resets the
   batch count, so two individually-conformant files do **not** raise a false
-  `BATCH_COUNT_MISMATCH`.
+  `HL7_BATCH_COUNT_MISMATCH`.
 - **A lone `BTS` closing nothing** (no messages, no `BHS`) is ignorable noise:
   it creates no phantom empty batch and no fabricated mismatch. Note the
   deliberate asymmetry: an **empty `BHS`-opened batch** (a header with no
@@ -100,7 +100,7 @@ false signal:
   as `parseHL7` and `readMessages` read them, so they are not stripped: pass
   the bytes, not a string decoded from them that way. `parseStream` does the
   same.
-- **A missing _trailer_ warns** (`BATCH_MISSING_TRAILER`) because content after a
+- **A missing _trailer_ warns** (`HL7_BATCH_MISSING_TRAILER`) because content after a
   truncation point may be lost; a missing _header_ does **not** warn: nothing is
   lost by a `BTS`/`FTS` that closes an un-opened scope.
 
@@ -116,7 +116,7 @@ well-formed message comes back as a typed **failure entry** in `messages`.
   _a mid-stream failure never suppresses a later message._
 - **Stray content before the first `MSH`**, and the **severed tail** of a
   message that (malformedly) contained a reserved envelope name mid-body (see
-  the reserved-name limitation below), is preserved as a `NO_MSH_SEGMENT`
+  the reserved-name limitation below), is preserved as a `HL7_NO_MSH_SEGMENT`
   failure entry: kept and surfaced, never discarded.
 - **A message delimited by neither a `BHS` nor a `BTS`** (a bare stream, or
   content before the first `BHS` that is not closed by a `BTS`) is still yielded
@@ -139,7 +139,7 @@ demarcation limits worth calling out explicitly:
   Those names are **reserved** (a conformant message body never contains one)
   so this is correct for well-formed input. But a (malformed) message whose body
   literally contains a segment named `FHS`/`BHS`/`BTS`/`FTS` **will be
-  mis-split** at that line; the severed tail surfaces as a `NO_MSH_SEGMENT`
+  mis-split** at that line; the severed tail surfaces as a `HL7_NO_MSH_SEGMENT`
   failure entry (never dropped). Matching is **case-sensitive** on purpose: a
   lenient lowercase `bts` in a body is left in the message rather than mistaken
   for a boundary (a lowercase `msh`-led "message" is not parseable anyway, so
@@ -149,14 +149,14 @@ demarcation limits worth calling out explicitly:
   handled **best-effort**: batch demarcation, the flattened `messages`, and
   **per-file** FTS-1 reconciliation are all correct (a second `FHS` resets the
   batch count, so two individually-conformant files do **not** raise a false
-  `BATCH_COUNT_MISMATCH`), but the single-valued `fileHeader` / `fileTrailer` /
+  `HL7_BATCH_COUNT_MISMATCH`), but the single-valued `fileHeader` / `fileTrailer` /
   `declaredBatchCount` result fields reflect the **first** header / **last**
   trailer / **last** FTS-1. Inspect `batches` and `warnings` for the full
   multi-file picture.
 - **No batch ACK generation.** §2.10.3.3's three acknowledgment modes are not
   implemented; the splitter only demarcates and reconciles.
 - **No envelope enforcement.** A profile may _mandate_ the full frame (IIS); the
-  splitter **warns** (`BATCH_MISSING_TRAILER`) and leaves accept/reject to the
+  splitter **warns** (`HL7_BATCH_MISSING_TRAILER`) and leaves accept/reject to the
   caller.
 - **BTS-3 batch totals are surfaced, not reconciled.** BTS-3 is an
   application-defined repeating total (a checksum/sum whose meaning the sender

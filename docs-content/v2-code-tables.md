@@ -62,7 +62,7 @@ const msg = parseHL7(
     "PID|1||EX0001^^^EXHOSP^MR||Doe^Jane",
 );
 
-validateAgainstProfile(msg, header).findings.map((f) => [f.code, f.locus.field]); // => [["PROFILE_VALUE_NOT_IN_SET", 11]]
+validateAgainstProfile(msg, header).findings.map((f) => [f.code, f.locus.field]); // => [["HL7_PROFILE_VALUE_NOT_IN_SET", 11]]
 ```
 
 The tables add no parse warning. A code outside a table stays your call to make, through a

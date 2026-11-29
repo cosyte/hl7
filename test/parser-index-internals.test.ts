@@ -17,7 +17,7 @@ import {
   mergeDateFormats,
 } from "../src/parser/index.js";
 import type { Profile, RawField, RawSegment } from "../src/parser/types.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 /** A field of one repetition whose components each hold the given subcomponents. */
 function field(...components: (readonly string[])[]): RawField {
@@ -36,7 +36,7 @@ function msh(index: number, value: RawField): RawSegment {
 }
 
 const warning: Hl7ParseWarning = {
-  code: WARNING_CODES.MLLP_FRAMING_STRIPPED,
+  code: HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
   message: "a synthetic warning",
   position: { segmentIndex: 0 },
 };
@@ -60,7 +60,6 @@ describe("makeEmitter", () => {
           throw new Error("caller handler failed");
         },
       },
-      "MSH|^~\\&|",
       profile,
     );
     expect(() => {

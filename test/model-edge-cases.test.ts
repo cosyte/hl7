@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ENCODING_CHARACTERS,
   Hl7Message,
+  Hl7UsageError,
   parseHL7,
   parsePath,
   resolvePath,
@@ -58,7 +59,7 @@ describe("parsePath syntax errors", () => {
   ] as const) {
     it(`refuses "${path}": ${reason}`, () => {
       expect(() => parsePath(path)).toThrow(
-        new TypeError(`Invalid HL7 dot-path: "${path}" (${reason}).`),
+        new Hl7UsageError("HL7_INVALID_PATH", `Invalid HL7 dot-path: "${path}" (${reason}).`),
       );
     });
   }
@@ -86,7 +87,7 @@ describe("reads past what a field carries", () => {
 
   it("Field.value is empty for a repetition or component a mutation left empty", () => {
     const msg = message("PID|1");
-    msg.setField("PID.5[1].1", "Second");
+    msg.setField("PID.5[2].1", "Second");
     msg.setField("PID.6.2", "Given");
     const pid = msg.segments("PID")[0];
     expect(pid?.field(5).repetitions).toHaveLength(2);

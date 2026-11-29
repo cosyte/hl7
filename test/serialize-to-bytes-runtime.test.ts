@@ -38,7 +38,7 @@ describe("toBytes: a runtime without a set's decoder", () => {
     expect(out.at(-2)).toBe(0x80);
   });
 
-  it("refuses a set it has no table for with UNSUPPORTED_CHARSET rather than guessing", () => {
+  it("refuses a set it has no table for with HL7_ENCODE_UNSUPPORTED_CHARSET rather than guessing", () => {
     withoutTextDecoder();
     const msg = parseHL7(messageText("8859/16", "Ł"));
     let err: unknown;
@@ -49,7 +49,7 @@ describe("toBytes: a runtime without a set's decoder", () => {
     }
     expect(err).toBeInstanceOf(Hl7EncodeError);
     const refusal = err as Hl7EncodeError;
-    expect(refusal.code).toBe("UNSUPPORTED_CHARSET");
+    expect(refusal.code).toBe("HL7_ENCODE_UNSUPPORTED_CHARSET");
     expect(refusal.position).toEqual({ segmentIndex: 0, fieldIndex: 18 });
     expect(refusal.charset).toBe("8859/16");
     expect(refusal.message).toBe(

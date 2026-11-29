@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   MESSAGE_STRUCTURE_DEFINITIONS,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   analyzeMessageStructure,
   findMessageStructureDefinition,
   parseHL7,
@@ -39,7 +39,9 @@ function vendoredElements(
 
 /** The structural warnings a raw message produces. */
 function structural(raw: string): readonly { readonly message: string }[] {
-  return parseHL7(raw).warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP);
+  return parseHL7(raw).warnings.filter(
+    (w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
+  );
 }
 
 /** A minimal message of a given type carrying exactly the named segments. */
@@ -70,7 +72,9 @@ describe("AC1: a missing published-required segment warns, naming that segment",
   it("the warning is Tier-2 and additive: the message still parses", () => {
     const msg = parseHL7(message("ORU^R01", ["PID"]));
     expect(msg.get("MSH.9.1")).toBe("ORU");
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP)).toBe(true);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP)).toBe(
+      true,
+    );
   });
 });
 

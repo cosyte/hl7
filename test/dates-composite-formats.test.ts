@@ -24,9 +24,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { AMBIGUOUS_DATE_ORDER, parseHL7, type ParseOptions, type TS } from "../src/index.js";
+import { HL7_AMBIGUOUS_DATE_ORDER, parseHL7, type Hl7ParseOptions, type TS } from "../src/index.js";
 import { BUILTIN_DATE_FALLBACKS } from "../src/parser/dates.js";
-import { defineProfile } from "../src/profiles/define.js";
+import { defineHl7Profile } from "../src/profiles/define.js";
 
 /** Build a segment from a sparse 1-indexed field map so positions are unambiguous. */
 function seg(name: string, fields: Readonly<Record<number, string>>): string {
@@ -123,7 +123,7 @@ function appointmentMessage(value: string): string {
  */
 function compositeSurfaces(
   value: string,
-  options: ParseOptions = {},
+  options: Hl7ParseOptions = {},
 ): Record<string, TS | undefined> {
   const clinical = parseHL7(clinicalMessage(value), options);
   const legacy = parseHL7(legacyOrderMessage(value), options);
@@ -159,7 +159,7 @@ function compositeSurfaces(
  * typed value to `undefined` rather than surfacing the invalid `TS`, so it
  * cannot share the uniform expectations the other surfaces do.
  */
-function obxTypedValue(value: string, options: ParseOptions = {}): TS | undefined {
+function obxTypedValue(value: string, options: Hl7ParseOptions = {}): TS | undefined {
   const obs = parseHL7(clinicalMessage(value), options).observations()[0];
   if (obs === undefined || (obs.valueType !== "TS" && obs.valueType !== "DT")) return undefined;
   const typed = obs.value;
@@ -193,7 +193,7 @@ const OMITS_AN_INVALID_DATETIME: ReadonlySet<string> = new Set([
  * `patient.dateOfBirth` accessor omits its key on an invalid value, so it
  * cannot tell "no parts" from "not surfaced".
  */
-function dobField(value: string, options: ParseOptions = {}): TS | undefined {
+function dobField(value: string, options: Hl7ParseOptions = {}): TS | undefined {
   return parseHL7(clinicalMessage(value), options).segments("PID")[0]?.field(7).asTs();
 }
 
@@ -225,7 +225,7 @@ describe("dates/composite: a declared format reaches a typed datetime (AC-1)", (
   });
 
   it("a profile-declared format reaches the same field", () => {
-    const profile = defineProfile({ name: "vendor", dateFormats: ["YYYY-MM-DD"] });
+    const profile = defineHl7Profile({ name: "vendor", dateFormats: ["YYYY-MM-DD"] });
     const dob = parseHL7(clinicalMessage("1988-07-05"), { profile }).patient?.dateOfBirth;
     expect(dob?.valid).toBe(true);
     expect(dob?.matchedFormat).toBe("YYYY-MM-DD");
@@ -373,7 +373,7 @@ describe("dates/composite: built-in fallbacks never reach a typed datetime (AC-4
     expect(dob?.ambiguity).toBeUndefined();
 
     expect(msg.meta.timestamp?.valid).toBe(false);
-    expect(msg.meta.timestamp?.ambiguity?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(msg.meta.timestamp?.ambiguity?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
   });
 
   it("declaring the order resolves the typed field and reports no ambiguity", () => {
@@ -450,8 +450,8 @@ describe("dates/composite: the plumbing survives the caches it passes through", 
 });
 
 describe("dates/composite: option formats precede profile formats (AC-6)", () => {
-  const dayFirst = defineProfile({ name: "day-first", dateFormats: ["DD/MM/YYYY"] });
-  const monthFirst = defineProfile({ name: "month-first", dateFormats: ["MM/DD/YYYY"] });
+  const dayFirst = defineHl7Profile({ name: "day-first", dateFormats: ["DD/MM/YYYY"] });
+  const monthFirst = defineHl7Profile({ name: "month-first", dateFormats: ["MM/DD/YYYY"] });
 
   it("the option format wins the ambiguous value, and msg.dateFormats reports that order", () => {
     const msg = parseHL7(clinicalMessage("05/07/1988"), {
@@ -490,7 +490,7 @@ describe("dates/composite: option formats precede profile formats (AC-6)", () =>
   });
 
   it("duplicates collapse first-occurrence-wins", () => {
-    const both = defineProfile({ name: "both", dateFormats: ["YYYY-MM-DD", "MM/DD/YYYY"] });
+    const both = defineHl7Profile({ name: "both", dateFormats: ["YYYY-MM-DD", "MM/DD/YYYY"] });
     const msg = parseHL7(clinicalMessage("19880705"), {
       dateFormats: ["MM/DD/YYYY", "YYYY-MM-DD"],
       profile: both,
@@ -563,7 +563,7 @@ describe("dates/composite: a shape match with an impossible calendar is rejected
 });
 
 describe("dates/composite: empty, HL7 null and out of range never throw (AC-9)", () => {
-  const cases: readonly (readonly [string, ParseOptions])[] = [
+  const cases: readonly (readonly [string, Hl7ParseOptions])[] = [
     ["without declared formats", {}],
     ["with declared formats", { dateFormats: ISO_DATE }],
   ];

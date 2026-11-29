@@ -69,7 +69,7 @@ for await (const item of readMessages(feed)) {
   else seen.push(`${item.error.code} at byte ${String(item.byteOffset)}`);
 }
 
-seen; // => ["A1", "MSH_TOO_SHORT at byte 113", "A3"]
+seen; // => ["A1", "HL7_MSH_TOO_SHORT at byte 113", "A3"]
 ```
 
 `raw` can hold patient data: set it aside where your other messages go, not in a log.
@@ -90,18 +90,18 @@ for await (const item of readMessages(feed, { strict: true })) {
   codes.push(item.ok ? "ok" : item.error.code);
 }
 
-codes; // => ["ok", "UNKNOWN_SEGMENT"]
+codes; // => ["ok", "HL7_UNKNOWN_SEGMENT"]
 ```
 
 A last message whose last segment has no terminator is still yielded, with
-`UNTERMINATED_STREAM_MESSAGE` in that item's `streamWarnings`: the source may have been cut off.
+`HL7_UNTERMINATED_STREAM_MESSAGE` in that item's `streamWarnings`: the source may have been cut off.
 
 ## Read MLLP frames
 
 `readMessages` also reads the frames `@cosyte/mllp` writes (a VT byte, the message, then FS and
 CR), such as a capture of an interface's traffic. Each frame is a message of its own, yielded as
 soon as its FS and CR arrive, and it is the message `parseHL7` gives for that frame, with its
-`MLLP_FRAMING_STRIPPED` warning.
+`HL7_MLLP_FRAMING_STRIPPED` warning.
 
 ```ts runnable
 import { readMessages } from "@cosyte/hl7";
@@ -114,7 +114,7 @@ const items = [];
 for await (const item of readMessages(frame("M1") + frame("M2"))) items.push(item);
 
 items.map((item) => (item.ok ? item.message.meta.controlId : "")); // => ["M1", "M2"]
-items.map((item) => (item.ok ? item.message.warnings.map((w) => w.code) : [])); // => [["MLLP_FRAMING_STRIPPED"], ["MLLP_FRAMING_STRIPPED"]]
+items.map((item) => (item.ok ? item.message.warnings.map((w) => w.code) : [])); // => [["HL7_MLLP_FRAMING_STRIPPED"], ["HL7_MLLP_FRAMING_STRIPPED"]]
 ```
 
 To receive frames over TCP and answer them, use `@cosyte/mllp` itself.
@@ -158,7 +158,7 @@ throws the same `Hl7ParseError` before the first segment. Two things differ from
 whole message at once, and both are reported rather than hidden:
 
 - Bytes that are not valid in the character set the message declares throw
-  `UNSUPPORTED_CHARSET` where they are met. `parseHL7` reads such a message verbatim instead, which
+  `HL7_UNSUPPORTED_CHARSET` where they are met. `parseHL7` reads such a message verbatim instead, which
   a reader that has already handed out earlier segments cannot do. Parse that message with
   `parseHL7`.
 - With `{ strict: true }`, the first problem in reading order is thrown, after the segments before

@@ -151,7 +151,7 @@ const msg = parseHL7(raw);
 
 msg.get("PID.5.1"); // => "Smith" /* synthetic */
 msg.get("PID.5.2"); // => "Jane" /* synthetic */
-msg.get("PID.3[1].1"); // => "XYZ987" /* synthetic */
+msg.get("PID.3[2].1"); // => "XYZ987" /* synthetic */
 msg.get("NK1[1].2.2"); // => "Mary" /* synthetic */
 msg.getAll("NK1").length; // => 2
 ```

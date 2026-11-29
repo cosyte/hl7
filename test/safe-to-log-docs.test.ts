@@ -77,8 +77,8 @@ describe("What is safe to log", () => {
     expect(text).not.toBe("");
   });
 
-  it("names Hl7ParseError.snippet as never to log", () => {
-    expect(text).toMatch(/Hl7ParseError\.snippet/u);
+  it("says Hl7ParseError.snippet is always empty", () => {
+    expect(text).toMatch(/`Hl7ParseError\.snippet`, which is always empty/u);
   });
 
   /** The results and shapes whose `raw` carries input verbatim: a whole message, a segment, a field. */
@@ -324,7 +324,7 @@ const ORDINARY_WORDS = new Set(["test", "patient", "one", "two"]);
 
 /**
  * Whether `value` holds `token` with no word character either side: a provider id `ORDER` is not
- * found inside the code `STRUCTURE_SEGMENT_OUT_OF_ORDER`.
+ * found inside the code `HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER`.
  */
 function holdsToken(value: string, token: string): boolean {
   for (let i = value.indexOf(token); i !== -1; i = value.indexOf(token, i + 1)) {
@@ -338,7 +338,7 @@ function holdsToken(value: string, token: string): boolean {
 /** What in a shown value identifies a person, or `[]` when nothing does. */
 function findIdentifying(value: string, ids: Identifying, patterns: RegExp[]): string[] {
   const found: string[] = [];
-  // A word is a run of letters; `SEGMENT_CASE`, a code, is one word and not the name "Case".
+  // A word is a run of letters; `HL7_SEGMENT_CASE`, a code, is one word and not the name "Case".
   for (const word of value.toLowerCase().match(/[\p{L}_]+/gu) ?? []) {
     if (ids.words.has(word) && !ORDINARY_WORDS.has(word)) found.push(word);
   }
@@ -421,8 +421,8 @@ describe("a shown value holding the synthetic data's identifying values", () => 
       expect(findIdentifying(form, ids, dob)).not.toEqual([]);
     }
     expect(findIdentifying("[1988, 7, 50]", ids, dob)).toEqual([]);
-    expect(findIdentifying('["SEGMENT_CASE"]', ids, dob)).toEqual([]);
-    expect(shown.some(([where]) => where === "read-dates-and-times.md:162")).toBe(true);
+    expect(findIdentifying('["HL7_SEGMENT_CASE"]', ids, dob)).toEqual([]);
+    expect(shown.some(([where]) => where === "read-dates-and-times.md:51")).toBe(true);
     expect(SHOWN_SEGMENT.test('"PID|||TESTID01^^^TESTLAB^MR||Test^Patient"')).toBe(true);
     expect(SHOWN_SEGMENT.test('"<PID><PID.3>TESTID01</PID.3></PID>"')).toBe(true);
     expect(SHOWN_SEGMENT.test('"ADT^A01^ADT_A01"')).toBe(false);

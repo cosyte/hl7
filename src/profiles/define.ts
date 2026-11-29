@@ -1,5 +1,5 @@
 /**
- * `defineProfile()`: public factory for building `Profile` objects with
+ * `defineHl7Profile()`: public factory for building `Profile` objects with
  * validation + `describe()` attached.
  *
  * `opts.extends` is honored: parents are merged into the returned
@@ -57,22 +57,22 @@ import {
 export type { CustomSegmentDefinition } from "../parser/types.js";
 
 /**
- * Options accepted by `defineProfile()`. Mirrors the locked
+ * Options accepted by `defineHl7Profile()`. Mirrors the locked
  * `Profile` shape plus the `extends` input key. Every field except
  * `name` is optional.
  *
  * @example
  * ```ts
- * import { defineProfile, type DefineProfileOptions } from "@cosyte/hl7";
- * const opts: DefineProfileOptions = {
+ * import { defineHl7Profile, type DefineHl7ProfileOptions } from "@cosyte/hl7";
+ * const opts: DefineHl7ProfileOptions = {
  *   name: "my-lab",
  *   dateFormats: ["MM/DD/YYYY"],
  *   customSegments: { ZLB: { fields: { noteText: 3 } } },
  * };
- * const profile = defineProfile(opts);
+ * const profile = defineHl7Profile(opts);
  * ```
  */
-export interface DefineProfileOptions {
+export interface DefineHl7ProfileOptions {
   readonly name: string;
   readonly description?: string;
   readonly dateFormats?: readonly string[];
@@ -92,8 +92,15 @@ export interface DefineProfileOptions {
 }
 
 /**
+ * The name this type had before the `Hl7` prefix.
+ *
+ * @deprecated Use {@link DefineHl7ProfileOptions}. This alias is removed in the next minor release.
+ */
+export type DefineProfileOptions = DefineHl7ProfileOptions;
+
+/**
  * Build a readonly `Profile` from a validated options object. Invalid
- * input throws `ProfileDefinitionError` with an actionable message:
+ * input throws `Hl7ProfileDefinitionError` with an actionable message:
  * bad Z-segment names, malformed date formats,
  * unknown top-level keys with typo hints, and missing/empty
  * name.
@@ -116,12 +123,12 @@ export interface DefineProfileOptions {
  * assignable to the general `Profile` interface with no cast; a caller who
  * annotates the variable `Profile` gives the narrowing up rather than hitting
  * an error, and one who passes an options object typed as
- * `DefineProfileOptions` never had it in the first place.
+ * `DefineHl7ProfileOptions` never had it in the first place.
  *
  * @example
  * ```ts
- * import { defineProfile, parseHL7 } from "@cosyte/hl7";
- * const epic = defineProfile({
+ * import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+ * const epic = defineHl7Profile({
  *   name: "epic",
  *   description: "Epic-specific quirks and ADT date formats",
  *   dateFormats: ["MM/DD/YYYY HH:mm:ss", "MM/DD/YYYY"],
@@ -138,9 +145,9 @@ export interface DefineProfileOptions {
  * // msg.part("ZDP")?.get("resultStatus"); // does not compile: that is a ZRS name
  * ```
  */
-export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedProfile<O> {
+export function defineHl7Profile<O extends DefineHl7ProfileOptions>(opts: O): DefinedProfile<O> {
   // Fail-fast: name validation FIRST so downstream throws can
-  // include `opts.name` as the second `ProfileDefinitionError` ctor arg.
+  // include `opts.name` as the second `Hl7ProfileDefinitionError` ctor arg.
   validateProfileName(opts);
   validateOptionKeys(opts);
 
@@ -166,13 +173,13 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
 
   // Post-merge re-validation. `validateCustomSegments` catches the
   // rogue-parent scenario (a hand-crafted Profile bypassing
-  // defineProfile whose customSegments contains a non-Z key).
+  // defineHl7Profile whose customSegments contains a non-Z key).
   // `validateUniqueFieldNames` is installed as DEFENSE-IN-DEPTH: it is
   // unreachable via the present mergeCustomSegments strategy (position-
   // indexed accumulator collapses same-name-different-position cases
   // to a single entry) but guards against future merge-strategy
   // changes. Both validators are O(N) over the merged map and run once
-  // per defineProfile call.
+  // per defineHl7Profile call.
   validateCustomSegments(customSegments, opts.name);
   validateUniqueFieldNames(customSegments, opts.name);
   validateSegmentOverrides(segmentOverrides, opts.name);
@@ -213,3 +220,16 @@ export function defineProfile<O extends DefineProfileOptions>(opts: O): DefinedP
   // declaration away again, which is the whole point of carrying it.
   return Object.freeze(profile) as DefinedProfile<O>;
 }
+
+/**
+ * The name this function had before the `Hl7` prefix: the same function.
+ *
+ * @deprecated Use {@link defineHl7Profile}. This alias is removed in the next minor release.
+ *
+ * @example
+ * ```ts
+ * import { defineHl7Profile } from "@cosyte/hl7";
+ * const p = defineHl7Profile({ name: "mine" });
+ * ```
+ */
+export const defineProfile: typeof defineHl7Profile = defineHl7Profile;

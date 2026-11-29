@@ -21,8 +21,8 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { matchDateFormat, SUPPORTED_DATE_TOKENS } from "../src/parser/date-tokens.js";
-import { defineProfile } from "../src/index.js";
-import { ProfileDefinitionError } from "../src/parser/errors.js";
+import { defineHl7Profile } from "../src/index.js";
+import { Hl7ProfileDefinitionError } from "../src/parser/errors.js";
 import { parseDtm, parseDtmCascade } from "../src/parser/dates.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -232,7 +232,7 @@ describe("date-token corpus: accepted formats parse to the stated fields", () =>
   it.each(acceptCases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
     // A corpus `accept` case asserts the format is well formed, so the
     // definition-time validator must take it.
-    expect(() => defineProfile({ name: "corpus", dateFormats: [c.format] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "corpus", dateFormats: [c.format] })).not.toThrow();
 
     const matched = matchDateFormat(c.input, c.format);
     expect(matched, `${c.id}: ${c.note}`).toBeDefined();
@@ -264,11 +264,11 @@ describe("date-token corpus: malformed formats are refused at definition time", 
   it.each(rejectCases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
     let thrown: unknown;
     try {
-      defineProfile({ name: "corpus", dateFormats: [c.format] });
+      defineHl7Profile({ name: "corpus", dateFormats: [c.format] });
     } catch (err) {
       thrown = err;
     }
-    expect(thrown, `${c.id}: ${c.note}`).toBeInstanceOf(ProfileDefinitionError);
+    expect(thrown, `${c.id}: ${c.note}`).toBeInstanceOf(Hl7ProfileDefinitionError);
     if (!(thrown instanceof Error)) return;
     // An unactionable refusal is a defect of its own: the message names the
     // offending format and the entry it came from.
@@ -279,7 +279,7 @@ describe("date-token corpus: malformed formats are refused at definition time", 
 
 describe("date-token corpus: well-formed formats report no match, never a guess", () => {
   it.each(noMatchCases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
-    expect(() => defineProfile({ name: "corpus", dateFormats: [c.format] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "corpus", dateFormats: [c.format] })).not.toThrow();
     expect(matchDateFormat(c.input, c.format), `${c.id}: ${c.note}`).toBeUndefined();
     // Nothing throws on the no-match path, and no parts are emitted.
     const parts = parseDtmCascade(c.input, { userFormats: [c.format] });

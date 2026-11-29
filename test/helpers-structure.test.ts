@@ -1,7 +1,7 @@
 /**
  * Message-type & structure awareness. Covers the misroute/truncation
  * safety net on both the read-side (`msg.structure`) and the parse-side
- * (`MISSING_EXPECTED_GROUP` warning emission), plus the two accuracy guarantees
+ * (`HL7_MISSING_EXPECTED_GROUP` warning emission), plus the two accuracy guarantees
  * that make it shippable:
  *
  *   1. NO WARNING WITHOUT AN ABSENT REQUIRED SEGMENT. A warning fires only when
@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   MESSAGE_STRUCTURE_DEFINITIONS,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   analyzeMessageStructure,
   parseHL7,
 } from "../src/index.js";
@@ -39,9 +39,11 @@ function loadFixture(name: string): string {
   return readFileSync(path.join(FIXTURE_DIR, `${name}.hl7`), "utf8");
 }
 
-/** Count the MISSING_EXPECTED_GROUP warnings on a parsed message. */
+/** Count the HL7_MISSING_EXPECTED_GROUP warnings on a parsed message. */
 function structuralWarnings(raw: string): readonly { readonly message: string }[] {
-  return parseHL7(raw).warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP);
+  return parseHL7(raw).warnings.filter(
+    (w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
+  );
 }
 
 describe("a warning only ever names a genuinely absent required segment", () => {
@@ -53,7 +55,7 @@ describe("a warning only ever names a genuinely absent required segment", () => 
       const genuinelyAbsent = msg.structure.requiredSegments.filter((s) => !present.has(s));
       expect([...msg.structure.missingSegments]).toEqual(genuinelyAbsent);
       expect(
-        msg.warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP),
+        msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP),
       ).toHaveLength(genuinelyAbsent.length);
     },
   );
@@ -69,7 +71,7 @@ describe("a warning only ever names a genuinely absent required segment", () => 
     ["adt-a24-link", "ADT^A24"],
     ["adt-a43-move", "ADT^A43"],
     ["dft-p03-charge", "DFT^P03"],
-  ])("%s (%s) emits no MISSING_EXPECTED_GROUP", (fixture) => {
+  ])("%s (%s) emits no HL7_MISSING_EXPECTED_GROUP", (fixture) => {
     expect(structuralWarnings(loadFixture(fixture))).toHaveLength(0);
   });
 

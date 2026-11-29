@@ -14,6 +14,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -294,20 +295,20 @@ describe("setComposite (path-based typed setter)", () => {
   it("sets a specific repetition via [n]", () => {
     const msg = buildMessage({ type: "ADT^A01" }).addSegment("PID", [""]);
     msg.setComposite("PID.3", "CX", { idNumber: "MRN001", identifierTypeCode: "MR" });
-    msg.setComposite("PID.3[1]", "CX", { idNumber: "9990", identifierTypeCode: "SS" });
+    msg.setComposite("PID.3[2]", "CX", { idNumber: "9990", identifierTypeCode: "SS" });
     const round = parseHL7(msg.toString());
-    expect(round.get("PID.3[0].1")).toBe("MRN001");
-    expect(round.get("PID.3[1].1")).toBe("9990");
+    expect(round.get("PID.3[1].1")).toBe("MRN001");
+    expect(round.get("PID.3[2].1")).toBe("9990");
   });
 
   it("rejects a component-level path", () => {
     const msg = buildMessage({ type: "ADT^A01" }).addSegment("PID", [""]);
-    expect(() => msg.setComposite("PID.5.1", "XPN", { familyName: "X" })).toThrow(TypeError);
+    expect(() => msg.setComposite("PID.5.1", "XPN", { familyName: "X" })).toThrow(Hl7UsageError);
   });
 
   it("throws when the segment is absent (mirrors setField)", () => {
     const msg = buildMessage({ type: "ADT^A01" });
-    expect(() => msg.setComposite("PID.5", "XPN", { familyName: "X" })).toThrow(TypeError);
+    expect(() => msg.setComposite("PID.5", "XPN", { familyName: "X" })).toThrow(Hl7UsageError);
   });
 
   it("a delimiter-laden value set via setComposite cannot break framing", () => {
@@ -319,6 +320,6 @@ describe("setComposite (path-based typed setter)", () => {
     // No delimiter-injection warning (the value was escaped, not injected);
     // the message intentionally lacks PV1, so a structure warning is expected
     // and irrelevant to the framing claim under test.
-    expect(round.warnings.some((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE")).toBe(false);
+    expect(round.warnings.some((w) => w.code === "HL7_UNKNOWN_ESCAPE_SEQUENCE")).toBe(false);
   });
 });

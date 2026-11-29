@@ -17,7 +17,7 @@
  * name. A shape test refuses the whole token instead, and it can do that
  * safely because these tokens have narrow, spec-defined forms: HL7 v2 Ch. 2
  * §2.5 defines a segment identifier as exactly three alphanumeric characters,
- * and `defineProfile` independently validates custom Z-segments to
+ * and `defineHl7Profile` independently validates custom Z-segments to
  * `/^Z[A-Z0-9]{2}$/`, so nothing legitimate is longer. Anything outside the
  * shape is, by construction, not the thing the field claims to hold.
  *
@@ -45,7 +45,7 @@ const DERIVED_TOKEN_SHAPES = {
    * Two deliberate tightenings, each measured rather than assumed. The first
    * version allowed four characters as "vendor tolerance", which was invented
    * rather than grounded: every `KNOWN_SEGMENTS` name is exactly three, and
-   * `defineProfile` independently validates custom Z-segments to
+   * `defineHl7Profile` independently validates custom Z-segments to
    * `/^Z[A-Z0-9]{2}$/`, so nothing legitimate is longer. The second requires a
    * leading letter, which every known segment and every legal Z-segment
    * satisfies, and which excludes a **bare numeric** residue. That matters out

@@ -42,7 +42,7 @@ describe("the parsed tree at its edges", () => {
 
   it("gives an escape warning the full position of its subcomponent, every index from 1", () => {
     const msg = parseHL7(`${MSH}\rPID|1|x~y^a&b&\\Z9\\c`);
-    const escapes = msg.warnings.filter((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE");
+    const escapes = msg.warnings.filter((w) => w.code === "HL7_UNKNOWN_ESCAPE_SEQUENCE");
     expect(escapes.map((w) => w.position)).toEqual([
       {
         segmentIndex: 1,

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_ENCODING_CHARACTERS } from "../src/parser/delimiters.js";
 import { reescape, unescape } from "../src/parser/escapes.js";
 import type { EncodingCharacters, Hl7Position } from "../src/parser/types.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 const enc = DEFAULT_ENCODING_CHARACTERS;
 const pos: Hl7Position = { segmentIndex: 0, fieldIndex: 1 };
@@ -50,18 +50,18 @@ describe("parser/escapes: unescape", () => {
     expect(warnings).toHaveLength(0);
   });
 
-  it("preserves \\Z99\\ verbatim and emits UNKNOWN_ESCAPE_SEQUENCE", () => {
+  it("preserves \\Z99\\ verbatim and emits HL7_UNKNOWN_ESCAPE_SEQUENCE", () => {
     const { emit, warnings } = collect();
     expect(unescape("\\Z99\\", enc, emit, pos)).toBe("\\Z99\\");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
   });
 
   it("preserves \\UNKNOWN\\ verbatim and warns", () => {
     const { emit, warnings } = collect();
     expect(unescape("\\UNKNOWN\\", enc, emit, pos)).toBe("\\UNKNOWN\\");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
   });
 
   it("\\Zsecret\\ round-trips the PHI verbatim but the warning names only type Z + length, never 'secret'", () => {
@@ -71,7 +71,7 @@ describe("parser/escapes: unescape", () => {
     expect(out).toBe("before\\Zsecret\\after");
     expect(warnings).toHaveLength(1);
     const w = warnings[0];
-    expect(w?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(w?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
     expect(w?.message).toMatch(/type "Z"/);
     expect(w?.message).toMatch(/7 chars/);
     expect(w?.message.toLowerCase()).not.toContain("secret");
@@ -84,7 +84,7 @@ describe("parser/escapes: unescape", () => {
     expect(out).toBe("\\patientname");
     expect(warnings).toHaveLength(1);
     const w = warnings[0];
-    expect(w?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(w?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
     expect(w?.message).toMatch(/[Uu]nterminated/);
     expect(w?.message.toLowerCase()).not.toContain("patientname");
     expect(w?.message.toLowerCase()).not.toContain("patient");
@@ -94,14 +94,14 @@ describe("parser/escapes: unescape", () => {
     const { emit, warnings } = collect();
     expect(unescape("a\\Xzz\\b", enc, emit, pos)).toBe("a\\Xzz\\b");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
   });
 
   it("rejects odd-length hex and preserves verbatim", () => {
     const { emit, warnings } = collect();
     expect(unescape("a\\Xabc\\b", enc, emit, pos)).toBe("a\\Xabc\\b");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
   });
 
   it("handles unterminated escapes without infinite loop and warns once", () => {
@@ -109,7 +109,7 @@ describe("parser/escapes: unescape", () => {
     const out = unescape("lonely \\ backslash", enc, emit, pos);
     expect(out).toBe("lonely \\ backslash");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
   });
 
   it("\\P\\ decodes to enc.truncation when set (HL7 v2.7+ §2.5.5.2)", () => {
@@ -162,12 +162,12 @@ describe("parser/escapes: unescape", () => {
 
   it("malformed charset escape (odd-length / non-hex) still warns", () => {
     // \C12\: only 2 hex digits (single-byte charset switches are 4). Not a
-    // recognized form; must still surface UNKNOWN_ESCAPE_SEQUENCE so senders
+    // recognized form; must still surface HL7_UNKNOWN_ESCAPE_SEQUENCE so senders
     // notice malformed declarations rather than getting silent acceptance.
     const { emit, warnings } = collect();
     expect(unescape("\\C12\\", enc, emit, pos)).toBe("\\C12\\");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
   });
 
   it("honors custom escape character from EncodingCharacters", () => {
@@ -208,7 +208,7 @@ describe("parser/escapes: unescape", () => {
   it("keeps the text before an unterminated escape, and the rest verbatim", () => {
     const { emit, warnings } = collect();
     expect(unescape("ab\\F\\cd\\e", enc, emit, pos)).toBe("ab|cd\\e");
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE]);
+    expect(warnings.map((w) => w.code)).toEqual([HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE]);
   });
 });
 

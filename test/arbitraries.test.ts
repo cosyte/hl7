@@ -10,7 +10,7 @@ import { join, relative } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { Hl7Message, KNOWN_SEGMENTS, WARNING_CODES, parseHL7 } from "../src/index.js";
+import { Hl7Message, KNOWN_SEGMENTS, HL7_WARNING_CODES, parseHL7 } from "../src/index.js";
 import type { EncodingCharacters, RawField } from "../src/index.js";
 import {
   breed,
@@ -316,7 +316,9 @@ describe("message and its clean text", () => {
       expect(names[0]).toBe("MSH");
       expect(names.length).toBeGreaterThan(1);
       expect(names.length).toBeLessThanOrEqual(6);
-      expect(m.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+      expect(m.warnings.map((w) => w.code)).not.toContain(
+        HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+      );
     }
   });
 
@@ -345,11 +347,11 @@ describe("messageText", () => {
     const codes = new Set<string>();
     for (const t of texts) for (const w of parseHL7(t).warnings) codes.add(w.code);
     for (const code of [
-      WARNING_CODES.MLLP_FRAMING_STRIPPED,
-      WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
-      WARNING_CODES.SEGMENT_CASE,
-      WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.UNKNOWN_SEGMENT,
+      HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
+      HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+      HL7_WARNING_CODES.HL7_SEGMENT_CASE,
+      HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     ]) {
       expect(codes.has(code)).toBe(true);
     }

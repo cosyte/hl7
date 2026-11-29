@@ -11,7 +11,7 @@ description: "How the misroute and truncation safety net checks a message agains
 types it covers it knows which segments HL7's own published message-structure
 definitions give a minimum of one, and tells you when a message does not carry
 one of them. `msg.structure` is the read-side view; the parser also emits a
-single additive Tier-2 `MISSING_EXPECTED_GROUP` warning per absent segment,
+single additive Tier-2 `HL7_MISSING_EXPECTED_GROUP` warning per absent segment,
 naming that segment.
 
 This is **not** a conformance validator. It checks segment presence, not
@@ -136,7 +136,7 @@ each recognized (message code, trigger event) pair.
 
 `MSH` appears throughout because the publication requires it. It can never
 produce this warning in practice: a message with no `MSH` fails earlier, with
-the Tier-3 `NO_MSH_SEGMENT` error.
+the Tier-3 `HL7_NO_MSH_SEGMENT` error.
 
 ## The opt-in published-structure validator
 
@@ -147,11 +147,11 @@ publication allows?** You ask for it explicitly; nothing calls it for you.
 
 It reports three things, each under its own stable code:
 
-| Code                             | What it means                                                                                                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `STRUCTURE_SEGMENT_OUT_OF_ORDER` | The message's segment sequence stops being a beginning the published order allows, reading that order with every published bound honored.                                                        |
-| `STRUCTURE_SEGMENT_CARDINALITY`  | The segment occurs fewer times than the published minimum along the path from the structure root, or more times than the published maximum.                                                      |
-| `STRUCTURE_SEGMENT_UNEXPECTED`   | The published structure does not name this segment anywhere, a `Z` segment included. It carries `severity: "warning"` rather than `"error"`, because HL7 reserves `Z` segments for exactly this. |
+| Code                                 | What it means                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER` | The message's segment sequence stops being a beginning the published order allows, reading that order with every published bound honored.                                                        |
+| `HL7_STRUCTURE_SEGMENT_CARDINALITY`  | The segment occurs fewer times than the published minimum along the path from the structure root, or more times than the published maximum.                                                      |
+| `HL7_STRUCTURE_SEGMENT_UNEXPECTED`   | The published structure does not name this segment anywhere, a `Z` segment included. It carries `severity: "warning"` rather than `"error"`, because HL7 reserves `Z` segments for exactly this. |
 
 A finding carries the code, a severity, a **PHI-free locus** (segment name,
 0-indexed occurrence, published structure id) and a human-readable message. No
@@ -226,7 +226,7 @@ be placed.
 A line carrying no segment name at all is not validated. A message that ends
 with a segment terminator parses as a trailing segment whose type is the empty
 string; the publication names segments rather than blank lines, so that line
-draws no structural finding. The parse still reports it, under `UNKNOWN_SEGMENT`.
+draws no structural finding. The parse still reports it, under `HL7_UNKNOWN_SEGMENT`.
 
 ```ts runnable
 import { parseHL7, validateMessageStructure } from "@cosyte/hl7";
@@ -244,7 +244,7 @@ const result = validateMessageStructure(parseHL7(raw));
 result.validated; // => true
 result.structureId; // => "ADT_A01-A"
 result.findings.length; // => 1
-result.findings[0]?.code; // => "STRUCTURE_SEGMENT_OUT_OF_ORDER"
+result.findings[0]?.code; // => "HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER"
 result.findings[0]?.locus.segment; // => "PID"
 result.findings[0]?.locus.occurrence; // => 0
 ```
@@ -294,11 +294,11 @@ result.structureId; // => ""
 
 ### How it differs from the other two structural surfaces
 
-|                            | What it checks                                                                                     | Who wrote the rules              | When it runs                                               |
-| -------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
-| `msg.structure`            | Whether a segment the publication gives a minimum of one is **present at all**                     | HL7's publication                | Every parse, and it is what emits `MISSING_EXPECTED_GROUP` |
-| `validateMessageStructure` | Segment **order**, **occurrence counts**, and **unnamed segments** against the published structure | HL7's publication                | Only when you call it                                      |
-| `validateAgainstProfile`   | Usage, cardinality, length, value sets, and coding systems, down to the component                  | **You**, in a profile you author | Only when you call it                                      |
+|                            | What it checks                                                                                     | Who wrote the rules              | When it runs                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------- |
+| `msg.structure`            | Whether a segment the publication gives a minimum of one is **present at all**                     | HL7's publication                | Every parse, and it is what emits `HL7_MISSING_EXPECTED_GROUP` |
+| `validateMessageStructure` | Segment **order**, **occurrence counts**, and **unnamed segments** against the published structure | HL7's publication                | Only when you call it                                          |
+| `validateAgainstProfile`   | Usage, cardinality, length, value sets, and coding systems, down to the component                  | **You**, in a profile you author | Only when you call it                                          |
 
 The two opt-in checks are complementary rather than alternatives: the published
 structure knows nothing about your interface spec, and your interface spec
@@ -395,7 +395,7 @@ rde?.requiredSegments.join(","); // => "MSH,ORC,RXE,RXR,TQ1"
 
 **This is a behaviour change for these four codes.** A message of one of these
 types used to be `recognized: false` and silent; it is now checked, so one that
-lacks a segment the publication requires gets a `MISSING_EXPECTED_GROUP`
+lacks a segment the publication requires gets a `HL7_MISSING_EXPECTED_GROUP`
 warning at parse time, and `validateMessageStructure` now answers for it rather
 than returning `validated: false`. `Hl7Message.is` narrows on the new pairs too.
 
@@ -444,7 +444,7 @@ Three things changed at once, and all three point the same way:
    `"patient"`.
 
 The net effect is that **warning volume rises on non-conformant traffic**. If
-your channel treats a `MISSING_EXPECTED_GROUP` warning as a rejection, sample
+your channel treats a `HL7_MISSING_EXPECTED_GROUP` warning as a rejection, sample
 your traffic before upgrading: an interface that quietly omits `EVN` has been
 accepted until now and will start being rejected. Nothing else changed. The
 warning is still Tier-2 and additive, lenient parse still never throws on it,

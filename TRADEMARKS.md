@@ -14,7 +14,7 @@ whether a library works with it.
 
 ## Where the profiles come from
 
-The built-in profiles are authored through this package's own public `defineProfile()` API, from
+The built-in profiles are authored through this package's own public `defineHl7Profile()` API, from
 publicly available specifications and published companion guides. They embed no privileged,
 confidential, or reverse-engineered material, and they are not derived from any vendor's
 proprietary documentation.

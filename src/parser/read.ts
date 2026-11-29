@@ -17,7 +17,7 @@ import { Buffer } from "node:buffer";
 
 import { isBlankLine } from "./blank-line.js";
 import { readDelimiters } from "./delimiters.js";
-import { FATAL_CODES, Hl7ParseError } from "./errors.js";
+import { HL7_FATAL_CODES, Hl7ParseError, HL7_USAGE_ERROR_CODES, Hl7UsageError } from "./errors.js";
 import {
   chooseBufferCharset,
   discriminateOptionsOrProfile,
@@ -39,7 +39,7 @@ import { buildScannedSegment } from "./tokenize.js";
 import type {
   EncodingCharacters,
   Hl7Position,
-  ParseOptions,
+  Hl7ParseOptions,
   Profile,
   RawField,
   RawSegment,
@@ -88,7 +88,7 @@ export type Hl7ReadSource =
  * aside: it may hold patient data.
  *
  * `streamWarnings` is empty but on a last message whose last segment has no terminator, where it
- * holds `UNTERMINATED_STREAM_MESSAGE`: the source may have been cut off.
+ * holds `HL7_UNTERMINATED_STREAM_MESSAGE`: the source may have been cut off.
  *
  * @template M - the message type an `ok` item carries.
  *
@@ -158,16 +158,10 @@ const LF = 0x0a;
 const NONE: readonly Hl7ParseWarning[] = Object.freeze([]);
 
 /**
- * How much of a message's head is kept: a strict-mode error's snippet reads the first 80
- * characters, and shows 40 of them and an ellipsis when there are more than 40.
+ * How much of a message's head is kept: enough to tell a text that is one line break, and nothing
+ * else, from one that holds a segment.
  */
-const HEAD = 82;
-
-/**
- * How long the head must be before the first segment is built. Past 41 characters, dropping the
- * one trailing CR an MLLP frame's end removes still leaves more than 40, so the snippet is known.
- */
-const SNIPPET_READY = 42;
+const HEAD = 2;
 
 /** A UTF-8 byte order mark read one byte to one character. */
 const LATIN1_BOM = "\u00ef\u00bb\u00bf";
@@ -179,7 +173,10 @@ async function* chunksOf(source: Hl7ReadSource, reader: string): AsyncGenerator<
     return;
   }
   if (source === null || typeof source !== "object") {
-    throw new TypeError(`${reader}: the source must be a string, bytes, a stream or an iterable.`);
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+      `${reader}: the source must be a string, bytes, a stream or an iterable.`,
+    );
   }
   const getReader = (source as { getReader?: unknown }).getReader;
   if (typeof getReader === "function") {
@@ -213,7 +210,10 @@ async function* chunksOf(source: Hl7ReadSource, reader: string): AsyncGenerator<
     for (const chunk of source as Iterable<unknown>) yield chunk;
     return;
   }
-  throw new TypeError(`${reader}: the source must be a string, bytes, a stream or an iterable.`);
+  throw new Hl7UsageError(
+    HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+    `${reader}: the source must be a string, bytes, a stream or an iterable.`,
+  );
 }
 
 /**
@@ -230,14 +230,18 @@ class ChunkKind {
     const kind =
       typeof chunk === "string" ? "text" : chunk instanceof Uint8Array ? "bytes" : undefined;
     if (kind === undefined) {
-      throw new TypeError(
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
         `${this.reader}: each chunk must be a string or a Uint8Array; ` +
           `received ${chunk === null ? "null" : typeof chunk}.`,
       );
     }
     if (this.kind === undefined) this.kind = kind;
     else if (this.kind !== kind) {
-      throw new TypeError(`${this.reader}: the chunks must be all strings or all bytes, not both.`);
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_SOURCE,
+        `${this.reader}: the chunks must be all strings or all bytes, not both.`,
+      );
     }
     return chunk as string | Uint8Array;
   }
@@ -362,7 +366,7 @@ function isEnvelopeName(name: string): boolean {
 }
 
 /** Whether the options ask for strict mode. A profile alone never does. */
-function isStrict(optionsOrProfile: ParseOptions | Profile | undefined): boolean {
+function isStrict(optionsOrProfile: Hl7ParseOptions | Profile | undefined): boolean {
   return discriminateOptionsOrProfile(optionsOrProfile).strict === true;
 }
 
@@ -419,16 +423,16 @@ export function readMessages<P extends Profile>(
 ): AsyncGenerator<ReadMessageItem<ProfiledMessage<P>>, void, void>;
 export function readMessages<P extends Profile>(
   source: Hl7ReadSource,
-  options: ParseOptions & { readonly profile: P },
+  options: Hl7ParseOptions & { readonly profile: P },
 ): AsyncGenerator<ReadMessageItem<ProfiledMessage<P>>, void, void>;
 export function readMessages(
   source: Hl7ReadSource,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
 ): AsyncGenerator<ReadMessageItem, void, void>;
 // The implementation signature; the overloads above carry the public JSDoc.
 export async function* readMessages(
   source: Hl7ReadSource,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): AsyncGenerator<ReadMessageItem, void, void> {
   const strict = isStrict(optionsOrProfile);
   const kinds = new ChunkKind("readMessages");
@@ -465,7 +469,7 @@ export async function* readMessages(
       const message =
         optionsOrProfile === undefined
           ? parseHL7(raw)
-          : parseHL7(raw, optionsOrProfile as ParseOptions);
+          : parseHL7(raw, optionsOrProfile as Hl7ParseOptions);
       out.push(Object.freeze({ ok: true, message, ...base, streamWarnings }));
     } catch (error) {
       if (!(error instanceof Hl7ParseError)) throw error;
@@ -682,12 +686,12 @@ class FramingTracker {
  * chunks were cut: the same values, the same warnings, and the same `toString()`. The warnings
  * about the message's bytes come with the first segment, and those that need the whole message
  * (a segment its structure requires that never came) with the last. A message `parseHL7` refuses
- * (`NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`) throws the
+ * (`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`) throws the
  * same `Hl7ParseError` before the first segment. With `{ strict: true }` the first warning throws,
  * as `parseHL7` does, though in reading order: the segments before it have been yielded, and when
  * a message has more than one problem the one thrown can differ from the one `parseHL7`, which
  * reads the whole message first, would throw. Bytes in a character set the parser decodes strictly
- * (UTF-8, for one) that turn out not to be valid in it throw `UNSUPPORTED_CHARSET` where they are
+ * (UTF-8, for one) that turn out not to be valid in it throw `HL7_UNSUPPORTED_CHARSET` where they are
  * met: `parseHL7` reads such a message verbatim instead, which a reader that has handed out
  * earlier segments cannot do.
  *
@@ -704,7 +708,7 @@ class FramingTracker {
  */
 export async function* readSegments(
   source: Hl7ReadSource,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): AsyncGenerator<ReadSegmentItem, void, void> {
   const options = discriminateOptionsOrProfile(optionsOrProfile);
   const profile = resolveEffectiveProfile(options);
@@ -728,14 +732,14 @@ export async function* readSegments(
   let afterCr = false;
   let framed = false;
   let framingReported = false;
-  // The first characters of the text as parseHL7 reads it, for a strict-mode error's snippet.
+  // The first characters of the text as parseHL7 reads it.
   let head = "";
-  // Lines read but not yet built: the first until the head is long enough, then at most two.
+  // Lines read but not yet built: at most two.
   const queue: { text: string; term: string }[] = [];
 
   // The warnings of the segment being built.
   const bucket: Hl7ParseWarning[] = [];
-  const emit = makeEmitter(bucket, options, () => head, profile);
+  const emit = makeEmitter(bucket, options, profile);
   const mllpReported = (options.stripMllpFraming ?? true) === true;
   const trimFields = options.trimFields ?? true;
   const customSegments = profile?.customSegments;
@@ -779,7 +783,7 @@ export async function* readSegments(
     while (lines.next()) queueLine(lines.text, lines.term);
   };
 
-  /** Queue a whole line, and keep the first characters of the text for a snippet. */
+  /** Queue a whole line, and keep the first characters of the text. */
   const queueLine = (text: string, term: string): void => {
     queue.push({ text, term });
     if (head.length < HEAD) head = `${head}${text}${term === "" ? "" : "\r"}`.slice(0, HEAD);
@@ -841,9 +845,7 @@ export async function* readSegments(
       take(decoder.decode(concatBytes(undecoded), false));
       undecoded = undefined;
     }
-    // A segment is built once the one after it has arrived, and the first only once the head is
-    // long enough that a strict-mode snippet is what parseHL7 would give.
-    if (index === 0 && head.length < SNIPPET_READY) continue;
+    // A segment is built once the one after it has arrived.
     while (queue.length > 1) yield build(false);
   }
   if (kinds.kind === "bytes") {
@@ -858,7 +860,9 @@ export async function* readSegments(
   lines.end();
   while (lines.next()) queueLine(lines.text, lines.term);
   if (!sawText) {
-    throw new Hl7ParseError(FATAL_CODES.EMPTY_INPUT, "Input is empty.", { segmentIndex: 0 }, "");
+    throw new Hl7ParseError(HL7_FATAL_CODES.HL7_EMPTY_INPUT, "Input is empty.", {
+      segmentIndex: 0,
+    });
   }
   // An MLLP frame that ends with FS CR: that CR is the frame's, not a segment terminator.
   // The CR came last and was kept, so it ends the last line queued, which is still queued: a line
@@ -871,10 +875,9 @@ export async function* readSegments(
   }
   if (queue.length === 0) {
     throw new Hl7ParseError(
-      FATAL_CODES.EMPTY_INPUT,
+      HL7_FATAL_CODES.HL7_EMPTY_INPUT,
       "Input is empty after MLLP framing was stripped.",
       { segmentIndex: 0 },
-      "",
     );
   }
   // The whole text, as parseHL7 reads it, is one line break: no segment at all.
@@ -882,10 +885,9 @@ export async function* readSegments(
     for (const w of byteWarnings) emit(w);
     if (framed && mllpReported) emit(mllpFramingStripped({ segmentIndex: 0 }));
     throw new Hl7ParseError(
-      FATAL_CODES.NO_MSH_SEGMENT,
+      HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
       "No segments found after normalization.",
       { segmentIndex: 0 },
-      "",
     );
   }
   if (framing.openingVtMarks(lastTwo)) {
@@ -907,7 +909,7 @@ function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
  */
 function startDecoder(
   chunks: readonly Uint8Array[],
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   emit: (w: Hl7ParseWarning) => void,
 ): ChunkDecoder {
   const bytes = concatBytes(chunks);

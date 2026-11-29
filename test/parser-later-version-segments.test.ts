@@ -1,6 +1,6 @@
 /**
  * Segments that later HL7 v2 versions introduced are recognized, not reported
- * as `UNKNOWN_SEGMENT`.
+ * as `HL7_UNKNOWN_SEGMENT`.
  *
  * The registry once stopped at v2.5.1, so a valid v2.7 ADT carrying a `PRT`
  * (participation, introduced in v2.7) or a v2.8 message carrying an `ARV`
@@ -13,10 +13,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { KNOWN_SEGMENTS, WARNING_CODES, parseHL7 } from "../src/index.js";
+import { KNOWN_SEGMENTS, HL7_WARNING_CODES, parseHL7 } from "../src/index.js";
 
 function unknownSegmentWarnings(raw: string): number {
-  return parseHL7(raw).warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT).length;
+  return parseHL7(raw).warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT)
+    .length;
 }
 
 const ADT_V27_WITH_PRT = [
@@ -43,18 +44,18 @@ const ADT_V29_WITH_OH1 = [
   "OH1|1|A|EMP^Employed^HL70066",
 ].join("\r");
 
-describe("segments introduced after v2.5.1 parse without UNKNOWN_SEGMENT", () => {
-  it("a v2.7 ADT carrying PRT raises no UNKNOWN_SEGMENT", () => {
+describe("segments introduced after v2.5.1 parse without HL7_UNKNOWN_SEGMENT", () => {
+  it("a v2.7 ADT carrying PRT raises no HL7_UNKNOWN_SEGMENT", () => {
     expect(unknownSegmentWarnings(ADT_V27_WITH_PRT)).toBe(0);
     expect(parseHL7(ADT_V27_WITH_PRT).segments("PRT")).toHaveLength(1);
   });
 
-  it("a v2.8 message carrying ARV raises no UNKNOWN_SEGMENT", () => {
+  it("a v2.8 message carrying ARV raises no HL7_UNKNOWN_SEGMENT", () => {
     expect(unknownSegmentWarnings(ADT_V28_WITH_ARV)).toBe(0);
     expect(parseHL7(ADT_V28_WITH_ARV).segments("ARV")).toHaveLength(1);
   });
 
-  it("a v2.9 message carrying OH1 raises no UNKNOWN_SEGMENT", () => {
+  it("a v2.9 message carrying OH1 raises no HL7_UNKNOWN_SEGMENT", () => {
     expect(unknownSegmentWarnings(ADT_V29_WITH_OH1)).toBe(0);
   });
 

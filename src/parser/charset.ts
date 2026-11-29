@@ -30,7 +30,7 @@
  * deferred (see the parser's known-limitations). Because a recognized-but-undecoded
  * set and an unrecognized label both preserve bytes, the exact Table-0211 spelling
  * of the multibyte codes is not load-bearing for safety: only for which warning
- * (`UNSUPPORTED_CHARSET` vs `UNKNOWN_CHARSET`) fires.
+ * (`HL7_UNSUPPORTED_CHARSET` vs `HL7_UNKNOWN_CHARSET`) fires.
  */
 
 import { Buffer } from "node:buffer";
@@ -70,7 +70,7 @@ export interface CharsetResolution {
    * the parser decodes it) or `WINDOWS-1252`, the one set outside the table
    * that the parser decodes; `false` for any other label.
    * Drives the warning code on the verbatim path: recognized-but-`verbatim`
-   * → `UNSUPPORTED_CHARSET`, unrecognized → `UNKNOWN_CHARSET`.
+   * → `HL7_UNSUPPORTED_CHARSET`, unrecognized → `HL7_UNKNOWN_CHARSET`.
    */
   readonly recognized: boolean;
 }
@@ -202,7 +202,7 @@ const DEFAULT_RESOLUTION: CharsetResolution = Object.freeze({
  * {@link CharsetResolution}. A blank / `undefined` label resolves to the ASCII
  * default. A recognized Table-0211 code returns its registry entry. An
  * unrecognized label resolves to a `verbatim`, `recognized: false` outcome so
- * the caller preserves bytes and emits `UNKNOWN_CHARSET`.
+ * the caller preserves bytes and emits `HL7_UNKNOWN_CHARSET`.
  *
  * @example
  * ```ts
@@ -232,7 +232,7 @@ export function resolveCharset(raw: string | undefined): CharsetResolution {
 
 /**
  * The canonical Table-0211 code for a label, for equality comparison (e.g. the
- * MSH-18-vs-`options.charset` `ENCODING_MISMATCH` check). Synonyms collapse to
+ * MSH-18-vs-`options.charset` `HL7_ENCODING_MISMATCH` check). Synonyms collapse to
  * one canonical string (`"UNICODE UTF-8"` and `"UTF-8"` → `"UTF-8"`), so a
  * synonym pair does not raise a false mismatch; an unrecognized label returns
  * its normalized form so two genuinely different labels still differ.

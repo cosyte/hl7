@@ -12,11 +12,12 @@
  * clinical accessors and both serializations is what says that cannot happen.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
-import { parseHL7, ProfileDefinitionError, WARNING_CODES } from "../src/index.js";
+import { parseHL7, Hl7ProfileDefinitionError, HL7_WARNING_CODES } from "../src/index.js";
 import type { CustomSegmentDefinition, Profile } from "../src/parser/types.js";
-import { defineProfile, type DefineProfileOptions } from "../src/profiles/define.js";
+import { defineHl7Profile, type DefineHl7ProfileOptions } from "../src/profiles/define.js";
 
 const BASE_MSH = "MSH|^~\\&|SENDAPP|SENDFAC|RCVAPP|RCVFAC|20250101120000||ADT^A01|MSG001|P|2.5\r";
 
@@ -71,7 +72,7 @@ const SITE_OVERRIDES: Readonly<Record<string, CustomSegmentDefinition>> = {
 
 describe("AC-1: a declared name resolves to the position the positional accessor reads", () => {
   it("resolves on every parsed segment of the declared type", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + "AL1|1|DA|^PENICILLIN|SEV-3\rAL1|2|DA|^SULFA|SEV-1\r";
     const msg = parseHL7(raw, profile);
     const al1s = msg.segments("AL1");
@@ -84,7 +85,7 @@ describe("AC-1: a declared name resolves to the position the positional accessor
   });
 
   it("agrees with field(n) on a busy clinical message, name by name", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.segments("PID")[0]?.get("siteMrn")?.value).toBe(SITE_MRN);
     expect(msg.segments("PID")[0]?.get("siteMrn")?.value).toBe(
@@ -97,7 +98,7 @@ describe("AC-1: a declared name resolves to the position the positional accessor
   });
 
   it("resolves through part(), parts(), getAll() and the allSegments() walk alike", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.part("PID")?.get("siteMrn")?.value).toBe(SITE_MRN);
     expect(msg.parts("PID")[0]?.get("siteMrn")?.value).toBe(SITE_MRN);
@@ -110,14 +111,14 @@ describe("AC-1: a declared name resolves to the position the positional accessor
     // The sender ships `pid`; the declaration is canonical. Folding the name is
     // what makes `msg.segments("PID")` find the segment at all, and the field
     // map has to follow the segment or a claimed segment misses its own names.
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + segment("pid", { 1: "1", 3: "MRN123", 19: SITE_MRN });
     const msg = parseHL7(raw, profile);
     expect(msg.segments("PID")[0]?.get("siteMrn")?.value).toBe(SITE_MRN);
   });
 
   it("resolves for a hand-rolled Profile literal keyed in the sender's own case", () => {
-    // A `Profile` literal never passes through `defineProfile`, so it is the one
+    // A `Profile` literal never passes through `defineHl7Profile`, so it is the one
     // route to a lowercase key. The wire-spelling fallback in the lookup is what
     // keeps such a caller working.
     const profile: Profile = {
@@ -132,11 +133,11 @@ describe("AC-1: a declared name resolves to the position the positional accessor
 
 describe("AC-2: inheritance across extends", () => {
   it("child wins at a position both declare; parent survives elsewhere", () => {
-    const parent = defineProfile({
+    const parent = defineHl7Profile({
       name: "parent",
       segmentOverrides: { PID: { fields: { parentAlias: 19, countyCode: 12 } } },
     });
-    const child = defineProfile({
+    const child = defineHl7Profile({
       name: "child",
       extends: parent,
       segmentOverrides: { PID: { fields: { childAlias: 19 } } },
@@ -156,12 +157,12 @@ describe("AC-2: inheritance across extends", () => {
   });
 
   it("merges across several parents, and a parent's other segment types survive", () => {
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       segmentOverrides: { PID: { fields: { fromA: 19 } }, AL1: { fields: { severity: 4 } } },
     });
-    const b = defineProfile({ name: "b", segmentOverrides: { PID: { fields: { fromB: 12 } } } });
-    const merged = defineProfile({ name: "merged", extends: [a, b] });
+    const b = defineHl7Profile({ name: "b", segmentOverrides: { PID: { fields: { fromB: 12 } } } });
+    const merged = defineHl7Profile({ name: "merged", extends: [a, b] });
     expect(merged.segmentOverrides).toEqual({
       PID: { fields: { fromA: 19, fromB: 12 } },
       AL1: { fields: { severity: 4 } },
@@ -170,11 +171,11 @@ describe("AC-2: inheritance across extends", () => {
   });
 
   it("a child declaring no overrides inherits the parent's whole map", () => {
-    const parent = defineProfile({
+    const parent = defineHl7Profile({
       name: "parent",
       segmentOverrides: { PID: { fields: { siteMrn: 19 } } },
     });
-    const child = defineProfile({ name: "child", extends: parent });
+    const child = defineHl7Profile({ name: "child", extends: parent });
     const msg = parseHL7(CLINICAL_MESSAGE, child);
     expect(msg.segments("PID")[0]?.get("siteMrn")?.value).toBe(SITE_MRN);
   });
@@ -186,18 +187,18 @@ describe("AC-2: inheritance across extends", () => {
       name: "rogue",
       segmentOverrides: { ZZZ: { fields: { a: 1 } } },
     } as unknown as Profile;
-    expect(() => defineProfile({ name: "child", extends: roguePparent })).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({ name: "child", extends: roguePparent })).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
   it("the two maps stay separate through a merge that carries both", () => {
-    const parent = defineProfile({
+    const parent = defineHl7Profile({
       name: "parent",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
       segmentOverrides: { PID: { fields: { siteMrn: 19 } } },
     });
-    const child = defineProfile({
+    const child = defineHl7Profile({
       name: "child",
       extends: parent,
       customSegments: { ZPI: { fields: { visitType: 5 } } },
@@ -211,7 +212,7 @@ describe("AC-2: inheritance across extends", () => {
 
 describe("AC-3: an undeclared name is reported as not declared", () => {
   it("returns undefined for a name the profile does not bind on that segment type", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.segments("PID")[0]?.get("noSuchName")).toBeUndefined();
   });
@@ -219,14 +220,14 @@ describe("AC-3: an undeclared name is reported as not declared", () => {
   it("does not leak a name across segment types", () => {
     // `localSeverityCode` is declared for AL1, not for PID. A name resolved
     // against the wrong segment is a wrong position, not a missing one.
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.segments("PID")[0]?.get("localSeverityCode")).toBeUndefined();
     expect(msg.segments("AL1")[0]?.get("siteMrn")).toBeUndefined();
   });
 
   it("returns undefined on a segment type the override map does not mention", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.segments("OBX")[0]?.get("siteMrn")).toBeUndefined();
     expect(msg.segments("PV1")[0]?.get("localSeverityCode")).toBeUndefined();
@@ -247,7 +248,7 @@ describe("AC-3: an undeclared name is reported as not declared", () => {
 
 describe("AC-4: a declared position the message does not carry reports absence", () => {
   it("returns undefined, not an empty string, when the segment is short", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + "PID|1||MRN123\r";
     const msg = parseHL7(raw, profile);
     const got = msg.segments("PID")[0]?.get("siteMrn");
@@ -257,7 +258,7 @@ describe("AC-4: a declared position the message does not carry reports absence",
   });
 
   it("returns undefined when the declared position is empty between delimiters", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + segment("PID", { 1: "1", 3: "MRN123", 19: "", 20: "AFTER" });
     const msg = parseHL7(raw, profile);
     expect(msg.segments("PID")[0]?.field(19).value).toBe("");
@@ -268,7 +269,7 @@ describe("AC-4: a declared position the message does not carry reports absence",
     // `""` is a value the sender chose to send: "this field is deliberately
     // empty". It is a different fact from a position the message never carried,
     // and the named accessor keeps them apart exactly as `field(n)` does.
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + segment("PID", { 1: "1", 3: "MRN123", 19: '""' });
     const msg = parseHL7(raw, profile);
     const got = msg.segments("PID")[0]?.get("siteMrn");
@@ -277,7 +278,7 @@ describe("AC-4: a declared position the message does not carry reports absence",
   });
 
   it("returns undefined for a position far past the end of the segment", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "site",
       segmentOverrides: { PID: { fields: { q: 99 } } },
     });
@@ -288,14 +289,14 @@ describe("AC-4: a declared position the message does not carry reports absence",
 
 describe("AC-5: additive only, proved by parsing one message twice", () => {
   /** The same profile, once with the overrides and once with them stripped. */
-  const withOverrides = defineProfile({
+  const withOverrides = defineHl7Profile({
     name: "site",
     description: "site-specific field names",
     dateFormats: ["MM/DD/YYYY"],
     customSegments: { ZPI: { fields: { encounterId: 3 } } },
     segmentOverrides: SITE_OVERRIDES,
   });
-  const withoutOverrides = defineProfile({
+  const withoutOverrides = defineHl7Profile({
     name: "site",
     description: "site-specific field names",
     dateFormats: ["MM/DD/YYYY"],
@@ -353,8 +354,8 @@ describe("AC-5: additive only, proved by parsing one message twice", () => {
     // Dot-paths stay positional. The override map is reachable through the
     // named accessor and through nothing else, so `msg.get("PID.siteMrn")`
     // is the same syntax error it always was.
-    expect(() => a.get("PID.siteMrn")).toThrow(TypeError);
-    expect(() => b.get("PID.siteMrn")).toThrow(TypeError);
+    expect(() => a.get("PID.siteMrn")).toThrow(Hl7UsageError);
+    expect(() => b.get("PID.siteMrn")).toThrow(Hl7UsageError);
   });
 
   it("the warning list is equal, code and position alike", () => {
@@ -425,7 +426,7 @@ describe("AC-5: additive only, proved by parsing one message twice", () => {
 
 describe("AC-6: MSH numbering follows the positional accessor", () => {
   it("a binding at 1 is the field separator and a binding at 3 is MSH-3", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "msh-site",
       segmentOverrides: { MSH: { fields: { separator: 1, sendingApp: 3, controlId: 10 } } },
     });
@@ -444,13 +445,13 @@ describe("AC-6: MSH numbering follows the positional accessor", () => {
 });
 
 describe("AC-7: a Z-segment key is refused and pointed at customSegments", () => {
-  it("throws ProfileDefinitionError naming the profile, the key and the right option", () => {
+  it("throws Hl7ProfileDefinitionError naming the profile, the key and the right option", () => {
     expect.assertions(6);
     try {
-      defineProfile({ name: "wrong-map", segmentOverrides: { ZPI: { fields: { a: 3 } } } });
+      defineHl7Profile({ name: "wrong-map", segmentOverrides: { ZPI: { fields: { a: 3 } } } });
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      if (err instanceof ProfileDefinitionError) {
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      if (err instanceof Hl7ProfileDefinitionError) {
         expect(err.message).toContain("wrong-map");
         expect(err.message).toContain("ZPI");
         expect(err.message).toContain("segmentOverrides");
@@ -463,8 +464,11 @@ describe("AC-7: a Z-segment key is refused and pointed at customSegments", () =>
   it("returns no profile object", () => {
     let built: unknown = "untouched";
     expect(() => {
-      built = defineProfile({ name: "wrong-map", segmentOverrides: { ZX9: { fields: { a: 1 } } } });
-    }).toThrow(ProfileDefinitionError);
+      built = defineHl7Profile({
+        name: "wrong-map",
+        segmentOverrides: { ZX9: { fields: { a: 1 } } },
+      });
+    }).toThrow(Hl7ProfileDefinitionError);
     expect(built).toBe("untouched");
   });
 
@@ -473,7 +477,9 @@ describe("AC-7: a Z-segment key is refused and pointed at customSegments", () =>
       name: "rogue",
       segmentOverrides: { ZPI: { fields: { a: 3 } } },
     } as unknown as Profile;
-    expect(() => defineProfile({ name: "child", extends: rogue })).toThrow(/that is a Z-segment/u);
+    expect(() => defineHl7Profile({ name: "child", extends: rogue })).toThrow(
+      /that is a Z-segment/u,
+    );
   });
 });
 
@@ -481,10 +487,10 @@ describe("AC-8: an unrecognized segment name is refused", () => {
   it("throws naming the profile and the offending key", () => {
     expect.assertions(4);
     try {
-      defineProfile({ name: "bad-key", segmentOverrides: { QQQ: { fields: { a: 1 } } } });
+      defineHl7Profile({ name: "bad-key", segmentOverrides: { QQQ: { fields: { a: 1 } } } });
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      if (err instanceof ProfileDefinitionError) {
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      if (err instanceof Hl7ProfileDefinitionError) {
         expect(err.message).toContain("bad-key");
         expect(err.message).toContain("QQQ");
         expect(err.message).toContain("not a standard HL7 v2");
@@ -494,33 +500,36 @@ describe("AC-8: an unrecognized segment name is refused", () => {
 
   it("suggests the canonical spelling when only the case is wrong", () => {
     expect(() =>
-      defineProfile({ name: "lower", segmentOverrides: { pid: { fields: { a: 1 } } } }),
+      defineHl7Profile({ name: "lower", segmentOverrides: { pid: { fields: { a: 1 } } } }),
     ).toThrow(/Did you mean 'PID'\?/u);
   });
 
   it("offers no suggestion when the name resolves to nothing at all", () => {
     try {
-      defineProfile({ name: "bad-key", segmentOverrides: { QQQ: { fields: { a: 1 } } } });
+      defineHl7Profile({ name: "bad-key", segmentOverrides: { QQQ: { fields: { a: 1 } } } });
       expect.unreachable("should have thrown");
     } catch (err) {
-      expect((err as ProfileDefinitionError).message).not.toContain("Did you mean");
+      expect((err as Hl7ProfileDefinitionError).message).not.toContain("Did you mean");
     }
   });
 
   it("refuses an empty key and a key of the wrong length", () => {
     expect(() =>
-      defineProfile({ name: "bad-key", segmentOverrides: { "": { fields: { a: 1 } } } }),
-    ).toThrow(ProfileDefinitionError);
+      defineHl7Profile({ name: "bad-key", segmentOverrides: { "": { fields: { a: 1 } } } }),
+    ).toThrow(Hl7ProfileDefinitionError);
     expect(() =>
-      defineProfile({ name: "bad-key", segmentOverrides: { PIDX: { fields: { a: 1 } } } }),
-    ).toThrow(ProfileDefinitionError);
+      defineHl7Profile({ name: "bad-key", segmentOverrides: { PIDX: { fields: { a: 1 } } } }),
+    ).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("returns no profile object", () => {
     let built: unknown = "untouched";
     expect(() => {
-      built = defineProfile({ name: "bad-key", segmentOverrides: { QQQ: { fields: { a: 1 } } } });
-    }).toThrow(ProfileDefinitionError);
+      built = defineHl7Profile({
+        name: "bad-key",
+        segmentOverrides: { QQQ: { fields: { a: 1 } } },
+      });
+    }).toThrow(Hl7ProfileDefinitionError);
     expect(built).toBe("untouched");
   });
 });
@@ -541,15 +550,15 @@ describe("AC-9: a position that is not a positive integer is refused", () => {
     it(`refuses a ${label} position, naming profile, segment and field`, () => {
       expect.assertions(4);
       try {
-        defineProfile({
+        defineHl7Profile({
           name: "bad-pos",
           segmentOverrides: {
             PID: { fields: { siteMrn: pos } } as unknown as CustomSegmentDefinition,
           },
         });
       } catch (err) {
-        expect(err).toBeInstanceOf(ProfileDefinitionError);
-        if (err instanceof ProfileDefinitionError) {
+        expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+        if (err instanceof Hl7ProfileDefinitionError) {
           expect(err.message).toContain("bad-pos");
           expect(err.message).toContain("PID");
           expect(err.message).toContain("siteMrn");
@@ -560,13 +569,13 @@ describe("AC-9: a position that is not a positive integer is refused", () => {
 
   it("refuses an entry that is not an object with a fields map", () => {
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad-entry",
         segmentOverrides: { PID: {} as unknown as CustomSegmentDefinition },
       }),
     ).toThrow(/must be an object with a 'fields' map/u);
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad-entry",
         segmentOverrides: { PID: null as unknown as CustomSegmentDefinition },
       }),
@@ -576,19 +585,19 @@ describe("AC-9: a position that is not a positive integer is refused", () => {
   it("returns no profile object", () => {
     let built: unknown = "untouched";
     expect(() => {
-      built = defineProfile({
+      built = defineHl7Profile({
         name: "bad-pos",
         segmentOverrides: { PID: { fields: { siteMrn: 0 } } },
       });
-    }).toThrow(ProfileDefinitionError);
+    }).toThrow(Hl7ProfileDefinitionError);
     expect(built).toBe("untouched");
   });
 });
 
 describe("AC-10: an empty declaration is accepted and does nothing", () => {
   it("an empty override map behaves as no override map at all", () => {
-    const empty = defineProfile({ name: "same", segmentOverrides: {} });
-    const none = defineProfile({ name: "same" });
+    const empty = defineHl7Profile({ name: "same", segmentOverrides: {} });
+    const none = defineHl7Profile({ name: "same" });
     expect(empty.segmentOverrides).toEqual({});
     expect(empty.segmentOverrides).toEqual(none.segmentOverrides);
 
@@ -601,14 +610,14 @@ describe("AC-10: an empty declaration is accepted and does nothing", () => {
   });
 
   it("a declared segment with an empty field map resolves no name and warns not at all", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "empty-fields",
       segmentOverrides: { PID: { fields: {} } },
     });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.segments("PID")[0]?.get("siteMrn")).toBeUndefined();
     expect(msg.segments("PID")[0]?.get("anything")).toBeUndefined();
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(msg.toString()).toBe(CLINICAL_MESSAGE);
   });
 });
@@ -624,10 +633,10 @@ describe("AC-11: a misspelled option key is refused with the right suggestion", 
         // still satisfies the options interface: spelled literally it would be
         // an excess-property error, and the runtime refusal is the thing under
         // test here rather than the compiler's.
-        defineProfile({ name: "typo", [typo]: { PID: { fields: { a: 1 } } } });
+        defineHl7Profile({ name: "typo", [typo]: { PID: { fields: { a: 1 } } } });
       } catch (err) {
-        expect(err).toBeInstanceOf(ProfileDefinitionError);
-        if (err instanceof ProfileDefinitionError) {
+        expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+        if (err instanceof Hl7ProfileDefinitionError) {
           expect(err.message).toContain(typo);
           expect(err.message).toContain("Did you mean 'segmentOverrides'?");
           expect(err.message).toContain("segmentOverrides");
@@ -638,32 +647,32 @@ describe("AC-11: a misspelled option key is refused with the right suggestion", 
 
   it("lists the new key among the known keys it reports", () => {
     expect(() =>
-      defineProfile({ name: "typo", totallyMadeUp: 1 } as unknown as DefineProfileOptions),
+      defineHl7Profile({ name: "typo", totallyMadeUp: 1 } as unknown as DefineHl7ProfileOptions),
     ).toThrow(/Known keys:.*segmentOverrides/u);
   });
 });
 
 describe("AC-12: unknown-segment warnings are unmoved by an override map", () => {
   it("an undeclared Z-segment still warns", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + "PID|1||MRN123\rZZZ|foo\r";
     const msg = parseHL7(raw, profile);
-    const zzz = msg.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zzz = msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(zzz).toHaveLength(1);
     expect(zzz[0]?.position.segmentIndex).toBe(2);
   });
 
   it("no standard segment named only in the override map warns", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
   it("an override on a standard segment does not claim it the way customSegments claims a Z", () => {
     // The two maps answer different questions and this pins that they stay
     // apart: the override map feeds name resolution only, never the
-    // profile-claim check that suppresses UNKNOWN_SEGMENT.
-    const profile = defineProfile({
+    // profile-claim check that suppresses HL7_UNKNOWN_SEGMENT.
+    const profile = defineHl7Profile({
       name: "site",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
       segmentOverrides: SITE_OVERRIDES,
@@ -672,7 +681,7 @@ describe("AC-12: unknown-segment warnings are unmoved by an override map", () =>
     const withOverrides = parseHL7(raw, profile);
     const withoutOverrides = parseHL7(
       raw,
-      defineProfile({ name: "site", customSegments: { ZPI: { fields: { encounterId: 3 } } } }),
+      defineHl7Profile({ name: "site", customSegments: { ZPI: { fields: { encounterId: 3 } } } }),
     );
     expect(withOverrides.warnings.map((w) => ({ code: w.code, position: w.position }))).toEqual(
       withoutOverrides.warnings.map((w) => ({ code: w.code, position: w.position })),
@@ -680,7 +689,7 @@ describe("AC-12: unknown-segment warnings are unmoved by an override map", () =>
   });
 
   it("strict mode throws on exactly the same input it threw on before", () => {
-    const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
+    const profile = defineHl7Profile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + "PID|1||MRN123\rZZZ|foo\r";
     expect(() => parseHL7(raw, { strict: true, profile })).toThrow();
     // And it does NOT throw on a message whose only unusual segments are the
@@ -691,7 +700,7 @@ describe("AC-12: unknown-segment warnings are unmoved by an override map", () =>
 
 describe("AC-13: describe() reports the overrides, distinguishably", () => {
   it("names the overridden standard segments under their own label", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "site",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
       segmentOverrides: SITE_OVERRIDES,
@@ -708,16 +717,16 @@ describe("AC-13: describe() reports the overrides, distinguishably", () => {
   });
 
   it("reports a count of zero when no override is declared", () => {
-    const profile = defineProfile({ name: "plain" });
+    const profile = defineHl7Profile({ name: "plain" });
     expect(profile.describe?.()).toContain("segmentOverrides: 0");
   });
 
   it("reports the merged map, not just the profile's own declarations", () => {
-    const parent = defineProfile({
+    const parent = defineHl7Profile({
       name: "parent",
       segmentOverrides: { PID: { fields: { fromParent: 19 } } },
     });
-    const child = defineProfile({
+    const child = defineHl7Profile({
       name: "child",
       extends: parent,
       segmentOverrides: { AL1: { fields: { severity: 4 } } },

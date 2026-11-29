@@ -75,9 +75,9 @@ Put it in square brackets. The bracketed text matches **verbatim**, including
 its case, and nothing inside brackets is read as a token.
 
 ```ts runnable
-import { defineProfile } from "@cosyte/hl7";
+import { defineHl7Profile } from "@cosyte/hl7";
 
-const iso = defineProfile({
+const iso = defineHl7Profile({
   name: "iso-style-vendor",
   dateFormats: ["YYYY-MM-DD[T]HH:mm:ss"],
 });
@@ -89,9 +89,9 @@ Without the brackets that `T` is a bare letter that forms no token, and the
 profile is refused:
 
 ```ts runnable throws
-import { defineProfile } from "@cosyte/hl7";
+import { defineHl7Profile } from "@cosyte/hl7";
 
-defineProfile({ name: "broken", dateFormats: ["YYYY-MM-DDTHH:mm:ss"] });
+defineHl7Profile({ name: "broken", dateFormats: ["YYYY-MM-DDTHH:mm:ss"] });
 ```
 
 An escape may hold more than one character (`D [of] MMMM YYYY` reads
@@ -100,7 +100,7 @@ time rather than a silent swallow of the rest of the format.
 
 ## Rules a format must satisfy
 
-All five are checked **at profile definition time**, when `defineProfile()`
+All five are checked **at profile definition time**, when `defineHl7Profile()`
 runs, so a format that cannot be honored throws where you wrote it instead of
 sitting in the list quietly matching nothing.
 
@@ -166,9 +166,9 @@ escape `[]` separates nothing** and `M[]D/YYYY` is refused exactly as
 short way was denied.
 
 ```ts runnable throws
-import { defineProfile } from "@cosyte/hl7";
+import { defineHl7Profile } from "@cosyte/hl7";
 
-defineProfile({ name: "ambiguous", dateFormats: ["M[]D/YYYY"] });
+defineHl7Profile({ name: "ambiguous", dateFormats: ["M[]D/YYYY"] });
 ```
 
 Like rules 2 and 3, this one binds the **matcher** too. A digit run nothing can
@@ -278,9 +278,9 @@ Nothing downstream can detect that. So a format containing `YY` is refused, and
 the refusal says why:
 
 ```ts runnable throws
-import { defineProfile } from "@cosyte/hl7";
+import { defineHl7Profile } from "@cosyte/hl7";
 
-defineProfile({ name: "legacy-lab", dateFormats: ["MM/DD/YY"] });
+defineHl7Profile({ name: "legacy-lab", dateFormats: ["MM/DD/YY"] });
 ```
 
 If a feed really sends two-digit years, widen them to four digits at the

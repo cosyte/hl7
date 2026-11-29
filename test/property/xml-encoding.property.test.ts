@@ -171,7 +171,7 @@ describe("v2 XML round trips", () => {
           xml = write(msg);
         } catch (error) {
           expect(error).toBeInstanceOf(Hl7XmlError);
-          expect(["ESCAPE_NOT_SUPPORTED", "FORBIDDEN_CHARACTER"]).toContain(
+          expect(["HL7_XML_ESCAPE_NOT_SUPPORTED", "HL7_XML_FORBIDDEN_CHARACTER"]).toContain(
             (error as Hl7XmlError).code,
           );
         }

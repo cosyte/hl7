@@ -6,7 +6,7 @@
  *
  * Frozen at the boundary. Memoization is handled by the caller
  * (`Hl7Message.meta` getter). `Meta` is always defined: MSH absence
- * throws `NO_MSH_SEGMENT` at parse time, so the MSH guard here is purely for
+ * throws `HL7_NO_MSH_SEGMENT` at parse time, so the MSH guard here is purely for
  * TS narrowing. `timestamp` is the fidelity `TS` (precision +
  * timezone preserved), never an eager UTC-assuming `Date`. Emits no
  * warnings and never throws. String fields are decoded (unescaped once at parse) by routing through

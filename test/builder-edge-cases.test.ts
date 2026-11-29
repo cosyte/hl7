@@ -7,6 +7,7 @@
  * All values are synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -34,15 +35,19 @@ import {
 } from "./_helpers/supported-pairs.js";
 
 describe("buildMessage", () => {
-  it("names a null init in its TypeError", () => {
+  it("names a null init in its Hl7UsageError", () => {
     expect(() => buildMessage(null as never)).toThrow(/Received: null\./);
+    expect(() => buildMessage(null as never)).toThrow(Hl7UsageError);
   });
 });
 
 describe("encodeComposite", () => {
-  it("throws a TypeError naming a kind outside CompositeKind", () => {
+  it("throws an Hl7UsageError naming a kind outside CompositeKind", () => {
     expect(() => encodeComposite("ZZZ" as never, undefined as never)).toThrow(
-      new TypeError('encodeComposite: unknown composite kind "ZZZ".'),
+      new Hl7UsageError(
+        "HL7_INVALID_BUILD_INPUT",
+        'encodeComposite: unknown composite kind "ZZZ".',
+      ),
     );
   });
 });
@@ -60,7 +65,7 @@ describe("buildAck", () => {
     expect(ack.get("MSA.1")).toBe("AE");
     expect(ack.get("MSA.2")).toBeUndefined();
     for (const n of [3, 4, 5, 6]) expect(ack.get(`MSH.${String(n)}`)).toBeUndefined();
-    expect(ack.warnings.map((w) => w.code)).toEqual(["ACK_NO_CORRELATION_ID"]);
+    expect(ack.warnings.map((w) => w.code)).toEqual(["HL7_ACK_NO_CORRELATION_ID"]);
   });
 
   it("emits ERR-4 absent when a JavaScript caller passes an empty severity", () => {

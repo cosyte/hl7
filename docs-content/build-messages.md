@@ -26,7 +26,7 @@ const msg = buildMessage({
   sendingFacility: "MAIN",
   receivingApp: "LAB",
   receivingFacility: "REF",
-}).addSegment("PID", ["1", "", "MRN12345"]);
+}).withSegment("PID", ["1", "", "MRN12345"]);
 
 msg.get("PID.3"); // => "MRN12345" /* synthetic */
 msg.meta.messageCode; // => "ADT"
@@ -38,7 +38,7 @@ reparsed.meta.controlId === msg.meta.controlId; // => true
 
 `buildMessage` fills MSH-7 with the current time and MSH-10 with a generated control id. A field
 value is data: a delimiter character inside it is escaped, so pass a composite (with
-`setComposite`, see [Modify a message](./modify-and-resend.md)) when you need components.
+`withComposite`, see [Modify a message](./modify-and-resend.md)) when you need components.
 
 ## Build from typed objects
 
@@ -113,11 +113,11 @@ appointment?.resources.length; // => 2
 ```
 
 The builders never make a value up. Only what you pass is written, an optional field you leave out
-stays absent, and content the message type requires that you did not pass is a `TypeError`, not a
+stays absent, and content the message type requires that you did not pass is an `Hl7UsageError`, not a
 guessed value:
 
 ```ts runnable
-import { buildDft } from "@cosyte/hl7";
+import { Hl7UsageError, buildDft } from "@cosyte/hl7";
 
 let error: unknown;
 try {
@@ -127,7 +127,8 @@ try {
   error = caught;
 }
 
-error instanceof TypeError; // => true
+error instanceof Hl7UsageError; // => true
+(error as Hl7UsageError).code; // => "HL7_INVALID_BUILD_INPUT"
 ```
 
 ## Check which message types the builders cover

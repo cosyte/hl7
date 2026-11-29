@@ -60,14 +60,14 @@ invisible.
 
 A slash-separated numeric date whose first two components are **both in 1 to 12** has two legal
 readings. When no declared format has matched, the built-ins now resolve **neither**: the result is
-`valid: false` with an `ambiguity` report (`code: AMBIGUOUS_DATE_ORDER`, the raw value, and both
+`valid: false` with an `ambiguity` report (`code: HL7_AMBIGUOUS_DATE_ORDER`, the raw value, and both
 `candidates` as `{ format, month, day, isoDate }`). `msg.meta.timestamp` carries it, so
 `ambiguity` distinguishes "refused" from "malformed" (no timestamp at all) and from "resolved via a
 fallback" (`valid: true` + `matchedFormat`).
 
 - **Declared formats still win.** `parseHL7(raw, { dateFormats: ["DD/MM/YYYY"] })` and a profile's
   `dateFormats` are tried ahead of the built-ins, resolve the value, keep the existing
-  `TIMESTAMP_FALLBACK_FORMAT` semantics, and never report ambiguity. Options precede profile.
+  `HL7_TIMESTAMP_FALLBACK_FORMAT` semantics, and never report ambiguity. Options precede profile.
 - **One reading still resolves.** `07/25/1988` (no month 25) and `05/05/1988` (both readings agree)
   are unaffected, as are strict DTM, ISO-8601, and `YYYY-MM-DD`.
 - **The built-in list did not change.** `DD/MM/YYYY` is used only as a probe for the second reading
@@ -84,16 +84,20 @@ fallback" (`valid: true` + `matchedFormat`).
 
 ### Conversion surface: `src/parser/date-conversion.ts`
 
-A read layer over `DtmParts`, carrying the three names every `@cosyte` parser exposes. It converts;
-it never re-parses, and it changes nothing about how a value was parsed.
+A read layer over `DtmParts`. It never re-parses, and it changes nothing about how a value was
+parsed. `toDateParts` is the bridge to `@cosyte/dates`; `toObject`, `toISO` and `toDate` are
+deprecated and are removed in the next minor release.
 
-- `interface DateParts { year?; month?(1 to 12, spec-native); day?; hour?; minute?; second?;
-millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Frozen. Names singular.
-- `toObject(value): DateParts | undefined`: only the stated components, so `Object.keys()` recovers
-  the precision. A component the value did not state is **absent**, not present-with-undefined. No
-  `raw`, `valid`, `precision`, `hasTimezone`, or `matchedFormat` key. `millisecond` is the first three
-  fractional digits **verbatim**, right-padded (`.5`=500, `.0500`=50), never a float multiplication.
-  `-0000` surfaces as `offsetMinutes: 0`. `!valid` or no stated component at all -> undefined.
+- `interface DateParts { year?(1000 to 9999); month?(1 to 12, spec-native); day?; hour?; minute?;
+second?; fraction?(0 <= f < 1); offsetMinutes?(signed, iff an explicit offset was stated) }`, field
+  for field the `DateParts` of `@cosyte/dates`. Frozen. Names singular.
+- `toDateParts(value): DateParts | undefined`: only the stated components, so `Object.keys()`
+  recovers the precision. A component the value did not state is **absent**, not
+  present-with-undefined. No `raw`, `valid`, `precision`, `hasTimezone`, or `matchedFormat` key.
+  `fraction` is the fractional digits read as a decimal fraction (`.5`=0.5, `.0500`=0.05).
+  `-0000` surfaces as `offsetMinutes: 0`. `!valid`, no year, a year outside 1000 to 9999, an offset
+  with no time of day, or more than nine fractional digits -> undefined. `toObject` is the same
+  function under its old name.
 - `toISO(value): string | undefined`: ISO-8601 **truncated to the stated precision**, fractional
   digits verbatim. Offset appended as `Z` when exactly zero (`-0000` included), else `+HH:MM`/
   `-HH:MM`; **nothing** appended when no offset was stated. So `toISO` is a rendering and
@@ -125,7 +129,7 @@ millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Froz
   helper does it, so a string, a boolean, an array, `NaN`, and a fractional minute are refused with
   it. Two routes reach that field without a cast: a hand-built `DtmParts`, and `msg.meta.timestamp`,
   whose fallback read range-checks the calendar components and not the offset, so a wire MSH-7 of
-  `2024-02-29T12:00:00+99:99` states 6039 minutes east. Unbounded, `toObject` reports a non-number
+  `2024-02-29T12:00:00+99:99` states 6039 minutes east. Unbounded, `toDateParts` reports a non-number
   in a `number` slot, `toISO` renders `+NaN:NaN` or a three-digit hour, and `toDate` multiplies a
   `null` or a `"0"` to zero and answers a confident UTC instant. `parseDtm` (up to `+2400`),
   `formatDtm` and `dtmToDate` are untouched, exactly as for the calendar bound above. An
@@ -142,7 +146,7 @@ millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Froz
 
 ### Which datetimes honor `dateFormats`
 
-`ParseOptions.dateFormats` ++ the applied profile's, deduped first-occurrence-wins, is
+`Hl7ParseOptions.dateFormats` ++ the applied profile's, deduped first-occurrence-wins, is
 `msg.dateFormats`, and **every** datetime below honors it: `meta.timestamp`,
 `patient.dateOfBirth`, `visit.admit/dischargeDateTime`, `observations.observedDateTime` + the
 `TS|DT` `TypedValue.value`, `allergies.onsetDate`, `diagnoses.dateTime`,
@@ -157,7 +161,7 @@ day-first `05/07/1988` date of birth as a confident May 7. A declared format is 
 what their sender means; a built-in fallback is the library guessing, and it does not guess on a
 clinical datetime. A value matching no declared format stays `valid: false` with `raw` intact.
 
-**No warning marks a fallback.** `TIMESTAMP_FALLBACK_FORMAT` exists as a code and
+**No warning marks a fallback.** `HL7_TIMESTAMP_FALLBACK_FORMAT` exists as a code and
 `parseDtmCascade` can emit it, but no parse supplies the emit hook it needs, so it does not appear
 on `msg.warnings`. `matchedFormat` on the `TS` is the caller-visible signal, and it is a structural
 value rather than a warning for the same reason missing-tz is (no noise on the overwhelmingly

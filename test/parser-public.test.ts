@@ -5,11 +5,11 @@ import {
   parseHL7,
   Hl7Message,
   Hl7ParseError,
-  WARNING_CODES,
-  FATAL_CODES,
+  HL7_WARNING_CODES,
+  HL7_FATAL_CODES,
   DEFAULT_ENCODING_CHARACTERS,
   type Hl7ParseWarning,
-  type ParseOptions,
+  type Hl7ParseOptions,
   type Profile,
 } from "../src/index.js";
 
@@ -41,7 +41,7 @@ describe("parseHL7: happy paths", () => {
 });
 
 describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
-  it("throws Hl7ParseError with code EMPTY_INPUT on empty input", () => {
+  it("throws Hl7ParseError with code HL7_EMPTY_INPUT on empty input", () => {
     let caught: unknown;
     try {
       parseHL7("");
@@ -51,11 +51,11 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe(FATAL_CODES.EMPTY_INPUT);
+      expect(caught.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
     }
   });
 
-  it("throws EMPTY_INPUT when only MLLP framing bytes were provided", () => {
+  it("throws HL7_EMPTY_INPUT when only MLLP framing bytes were provided", () => {
     let caught: unknown;
     try {
       parseHL7("\u000B\u001C\u000D");
@@ -64,11 +64,11 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe(FATAL_CODES.EMPTY_INPUT);
+      expect(caught.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
     }
   });
 
-  it("throws NO_MSH_SEGMENT on input not starting with MSH", () => {
+  it("throws HL7_NO_MSH_SEGMENT on input not starting with MSH", () => {
     let caught: unknown;
     try {
       parseHL7("PID|1");
@@ -77,11 +77,11 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe(FATAL_CODES.NO_MSH_SEGMENT);
+      expect(caught.code).toBe(HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT);
     }
   });
 
-  it("throws MSH_TOO_SHORT on a truncated MSH", () => {
+  it("throws HL7_MSH_TOO_SHORT on a truncated MSH", () => {
     let caught: unknown;
     try {
       parseHL7("MSH|^");
@@ -90,11 +90,11 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe(FATAL_CODES.MSH_TOO_SHORT);
+      expect(caught.code).toBe(HL7_FATAL_CODES.HL7_MSH_TOO_SHORT);
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS on malformed MSH-2", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS on malformed MSH-2", () => {
     let caught: unknown;
     try {
       parseHL7("MSH|^^^^|APP|FAC");
@@ -103,11 +103,11 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe(FATAL_CODES.INVALID_ENCODING_CHARACTERS);
+      expect(caught.code).toBe(HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS);
     }
   });
 
-  it("fatal errors carry populated message, position, snippet fields (shape)", () => {
+  it("fatal errors carry populated message and position, and an empty snippet", () => {
     let caught: unknown;
     try {
       parseHL7("PID|1");
@@ -118,7 +118,7 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
     if (caught instanceof Hl7ParseError) {
       expect(caught.message.length).toBeGreaterThan(0);
       expect(caught.position.segmentIndex).toBe(0);
-      expect(caught.snippet.length).toBeGreaterThan(0);
+      expect(caught.snippet).toBe("");
     }
   });
 });
@@ -126,10 +126,10 @@ describe("parseHL7: Tier-3 fatal errors (thrown even in lenient mode)", () => {
 describe("parseHL7: Tier-2 warnings (lenient mode) + onWarning callback", () => {
   const MLLP_WRAPPED = `\u000B${VALID_MSG}\u001C\u000D`;
 
-  it("strips MLLP framing and emits a single MLLP_FRAMING_STRIPPED warning", () => {
+  it("strips MLLP framing and emits a single HL7_MLLP_FRAMING_STRIPPED warning", () => {
     const msg = parseHL7(MLLP_WRAPPED);
     expect(msg.warnings).toHaveLength(1);
-    expect(msg.warnings[0]?.code).toBe(WARNING_CODES.MLLP_FRAMING_STRIPPED);
+    expect(msg.warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED);
   });
 
   it("invokes options.onWarning with the same warning reference that lands in msg.warnings", () => {
@@ -139,21 +139,27 @@ describe("parseHL7: Tier-2 warnings (lenient mode) + onWarning callback", () => 
     expect(msg.warnings[0]).toBe(seen[0]);
   });
 
-  it("emits FIELD_WHITESPACE_TRIMMED when trimFields is true (default)", () => {
+  it("emits HL7_FIELD_WHITESPACE_TRIMMED when trimFields is true (default)", () => {
     const withSpaces = "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|  hi  |";
     const msg = parseHL7(withSpaces);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.FIELD_WHITESPACE_TRIMMED)).toBe(true);
+    expect(
+      msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED),
+    ).toBe(true);
   });
 
-  it("suppresses FIELD_WHITESPACE_TRIMMED when trimFields is explicitly false", () => {
+  it("suppresses HL7_FIELD_WHITESPACE_TRIMMED when trimFields is explicitly false", () => {
     const withSpaces = "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|  hi  |";
-    const msg = parseHL7(withSpaces, { trimFields: false } satisfies ParseOptions);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.FIELD_WHITESPACE_TRIMMED)).toBe(false);
+    const msg = parseHL7(withSpaces, { trimFields: false } satisfies Hl7ParseOptions);
+    expect(
+      msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED),
+    ).toBe(false);
   });
 
-  it("suppresses MLLP_FRAMING_STRIPPED warning when stripMllpFraming is explicitly false, but still strips the bytes", () => {
+  it("suppresses HL7_MLLP_FRAMING_STRIPPED warning when stripMllpFraming is explicitly false, but still strips the bytes", () => {
     const msg = parseHL7(MLLP_WRAPPED, { stripMllpFraming: false });
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED)).toBe(
+      false,
+    );
     // Bytes were still stripped: otherwise segment splitting would have produced garbage.
     expect(msg.version).toBe("2.5");
   });
@@ -162,7 +168,7 @@ describe("parseHL7: Tier-2 warnings (lenient mode) + onWarning callback", () => 
 describe("parseHL7: strict-mode escalation", () => {
   const MLLP_WRAPPED = `\u000B${VALID_MSG}\u001C\u000D`;
 
-  it("throws Hl7ParseError instead of pushing MLLP_FRAMING_STRIPPED under strict: true", () => {
+  it("throws Hl7ParseError instead of pushing HL7_MLLP_FRAMING_STRIPPED under strict: true", () => {
     let caught: unknown;
     try {
       parseHL7(MLLP_WRAPPED, { strict: true });
@@ -171,7 +177,7 @@ describe("parseHL7: strict-mode escalation", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe("MLLP_FRAMING_STRIPPED");
+      expect(caught.code).toBe("HL7_MLLP_FRAMING_STRIPPED");
       expect(caught.message.length).toBeGreaterThan(0);
       expect(caught.position.segmentIndex).toBe(0);
     }
@@ -194,7 +200,7 @@ describe("parseHL7: strict-mode escalation", () => {
     expect(msg.warnings).toHaveLength(0);
   });
 
-  it("still throws EMPTY_INPUT with the same code under strict mode (Tier-3 already fatal)", () => {
+  it("still throws HL7_EMPTY_INPUT with the same code under strict mode (Tier-3 already fatal)", () => {
     let caught: unknown;
     try {
       parseHL7("", { strict: true });
@@ -203,7 +209,7 @@ describe("parseHL7: strict-mode escalation", () => {
     }
     expect(caught).toBeInstanceOf(Hl7ParseError);
     if (caught instanceof Hl7ParseError) {
-      expect(caught.code).toBe(FATAL_CODES.EMPTY_INPUT);
+      expect(caught.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
     }
   });
 });
@@ -217,7 +223,7 @@ describe("parseHL7: argument discrimination", () => {
     expect(msg.profile?.lineage).toEqual(["base", "epic"]);
   });
 
-  it("treats ParseOptions with a nested profile field as options (not the profile overload)", () => {
+  it("treats Hl7ParseOptions with a nested profile field as options (not the profile overload)", () => {
     const msg = parseHL7(VALID_MSG, { profile: epicProfile, strict: false });
     expect(msg.profile?.name).toBe("epic");
   });
@@ -307,8 +313,10 @@ describe("MSH-18 charset wiring", () => {
     const buf = Buffer.from(raw, "latin1");
     const msg = parseHL7(buf);
     expect(readPid5(msg)).toBe(LATIN1_U_UMLAUT);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_CHARSET)).toBe(false);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
   });
 
   it("2. honors options.charset when MSH-18 is empty (no mismatch warning)", () => {
@@ -316,18 +324,22 @@ describe("MSH-18 charset wiring", () => {
     const buf = Buffer.from(raw, "latin1");
     const msg = parseHL7(buf, { charset: "ISO-8859-1" });
     expect(readPid5(msg)).toBe(LATIN1_U_UMLAUT);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_CHARSET)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET)).toBe(false);
   });
 
-  it("3. emits ENCODING_MISMATCH when options.charset disagrees with MSH-18 (override wins)", () => {
+  it("3. emits HL7_ENCODING_MISMATCH when options.charset disagrees with MSH-18 (override wins)", () => {
     // MSH-18 declares ISO-8859-1 but caller overrides with UTF-8.
     // Build payload as UTF-8 bytes so the override decode is meaningful
     // (decoded text should reflect UTF-8 semantics per the plan).
     const raw = buildMessage("ISO-8859-1", LATIN1_U_UMLAUT, "\r");
     const buf = Buffer.from(raw, "utf-8");
     const msg = parseHL7(buf, { charset: "UTF-8" });
-    const mismatches = msg.warnings.filter((w) => w.code === WARNING_CODES.ENCODING_MISMATCH);
+    const mismatches = msg.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
+    );
     expect(mismatches).toHaveLength(1);
     expect(mismatches[0]?.message).toContain("UTF-8");
     expect(mismatches[0]?.message).toContain("ISO-8859-1");
@@ -335,38 +347,46 @@ describe("MSH-18 charset wiring", () => {
     expect(readPid5(msg)).toBe(LATIN1_U_UMLAUT);
   });
 
-  it("4. does NOT emit ENCODING_MISMATCH when options.charset and MSH-18 are alias synonyms", () => {
+  it("4. does NOT emit HL7_ENCODING_MISMATCH when options.charset and MSH-18 are alias synonyms", () => {
     // MSH-18 uses the legacy HL7 "UNICODE UTF-8" form; override uses "UTF-8".
     // Both canonicalize to "UTF-8" via resolveCharset, so no mismatch fires.
     const raw = buildMessage("UNICODE UTF-8", "Smith", "\r");
     const buf = Buffer.from(raw, "utf-8");
     const msg = parseHL7(buf, { charset: "UTF-8" });
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
   });
 
-  it("5. emits UNKNOWN_CHARSET on unknown MSH-18 label with no override (bytes preserved verbatim)", () => {
+  it("5. emits HL7_UNKNOWN_CHARSET on unknown MSH-18 label with no override (bytes preserved verbatim)", () => {
     const raw = buildMessage("INVALID-CHARSET-XYZ", "Smith", "\r");
     const buf = Buffer.from(raw, "utf-8");
     const msg = parseHL7(buf);
-    const unknowns = msg.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_CHARSET);
+    const unknowns = msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET);
     expect(unknowns).toHaveLength(1);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
   });
 
   it("6. regression: Buffer without MSH-18 (empty field) decodes UTF-8 with no charset warnings", () => {
     const raw = buildMessage("", "Smith", "\r");
     const buf = Buffer.from(raw, "utf-8");
     const msg = parseHL7(buf);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_CHARSET)).toBe(false);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
     expect(readPid5(msg)).toBe("Smith");
   });
 
   it("7. regression: string input path does not invoke charset resolution", () => {
     const msg = parseHL7(VALID_MSG, { charset: "ISO-8859-1" });
     // options.charset is silently ignored for string input: no warnings.
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_CHARSET)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET)).toBe(false);
     expect(msg.version).toBe("2.5");
   });
 
@@ -375,7 +395,7 @@ describe("MSH-18 charset wiring", () => {
     const buf = Buffer.from(raw, "latin1");
     const msg = parseHL7(buf);
     expect(readPid5(msg)).toBe(LATIN1_U_UMLAUT);
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_CHARSET)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET)).toBe(false);
   });
 
   it("9. MLLP-wrapped Buffer with non-UTF-8 MSH-18: documented fallback (no crash, no mismatch)", () => {
@@ -388,8 +408,10 @@ describe("MSH-18 charset wiring", () => {
     // parsing completes is the contract.
     expect(() => parseHL7(buf)).not.toThrow();
     const msg = parseHL7(buf);
-    // No ENCODING_MISMATCH: no override was supplied.
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH)).toBe(false);
+    // No HL7_ENCODING_MISMATCH: no override was supplied.
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH)).toBe(
+      false,
+    );
     // Version still parses (MLLP bytes were stripped downstream).
     expect(msg.version).toBe("2.5");
   });

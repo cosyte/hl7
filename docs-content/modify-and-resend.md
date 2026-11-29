@@ -7,14 +7,18 @@ description: "Change fields, set typed composites, add and remove segments, then
 
 # Modify a message and send it on
 
-A parsed message is changed through explicit methods that return the message, so calls chain.
-`toString()` then writes the message back with your changes, and a field you did not touch keeps
-the bytes it arrived with.
+A parsed message's segment list, warnings and helper views are frozen. An edit returns a new message
+holding the change and leaves the one you called it on as it was, so calls chain and a message you passed elsewhere never changes under you.
+`toString()` then writes the new message with your changes, and a field you did not touch keeps the
+bytes it arrived with.
+
+The in-place methods `setField`, `setComposite`, `addSegment` and `removeSegment` are deprecated.
+They still change the message they are called on, and are removed in the next minor release.
 
 ## Change a field
 
-`setField` takes the same dot-path as `get`. It creates missing repetitions and components inside
-an existing field, and throws a `TypeError` for a segment the message does not have: add the segment
+`withField` takes the same dot-path as `get`. It creates missing repetitions and components inside
+an existing field, and throws an `Hl7UsageError` for a segment the message does not have: add the segment
 first.
 
 ```ts runnable
@@ -28,10 +32,11 @@ const raw =
 const msg = parseHL7(raw);
 
 msg.get("PV1.3.1"); // => "ICU"
-msg.setField("PV1.3.1", "WARD-2");
-msg.get("PV1.3.1"); // => "WARD-2"
+const moved = msg.withField("PV1.3.1", "WARD-2");
+moved.get("PV1.3.1"); // => "WARD-2"
+msg.get("PV1.3.1"); // => "ICU"
 
-msg.toString().split("\r")[2]; // => "PV1|1|I|WARD-2^101^A^MAIN"
+moved.toString().split("\r")[2]; // => "PV1|1|I|WARD-2^101^A^MAIN"
 ```
 
 The value is taken as data: a delimiter character inside it is escaped when the message is
@@ -39,7 +44,7 @@ written, never read as structure.
 
 ## Set a typed composite
 
-`setComposite(path, kind, value)` writes a whole composite from an object, with the components in
+`withComposite(path, kind, value)` writes a whole composite from an object, with the components in
 the right places. `encodeComposite(kind, value)` builds the same field without a message.
 
 ```ts runnable
@@ -50,18 +55,18 @@ const msg = parseHL7(
     "PID|1||MRN12345^^^HOSP^MR||Smith^Jane^Q",
 );
 
-msg.setComposite("PID.5", "XPN", { familyName: "Smith-Jones", givenName: "Jane" });
-msg.get("PID.5.1"); // => "Smith-Jones" /* synthetic */
-msg.patient?.fullName; // => "Jane Smith-Jones" /* synthetic */
+const renamed = msg.withComposite("PID.5", "XPN", { familyName: "Smith-Jones", givenName: "Jane" });
+renamed.get("PID.5.1"); // => "Smith-Jones" /* synthetic */
+renamed.patient?.fullName; // => "Jane Smith-Jones" /* synthetic */
 
 encodeComposite("XPN", { familyName: "Doe", givenName: "John" }).repetitions.length; // => 1
 ```
 
 ## Add and remove segments
 
-`addSegment(name, fields)` appends a segment; entry `n` of the array is field `n + 1`.
-`removeSegment(name)` removes the first segment of that type, `removeSegment(name, 1)` the second,
-and `removeSegment(name, { all: true })` every one. MSH cannot be removed.
+`withSegment(name, fields)` appends a segment; entry `n` of the array is field `n + 1`.
+`withoutSegment(name)` removes the first segment of that type, `withoutSegment(name, 1)` the
+second, and `withoutSegment(name, { all: true })` every one. MSH cannot be removed.
 
 ```ts runnable
 import { parseHL7 } from "@cosyte/hl7";
@@ -72,10 +77,10 @@ const msg = parseHL7(
     "NTE|1||Old note",
 );
 
-msg.removeSegment("NTE").addSegment("NTE", ["1", "", "Moved to | ward 2"]);
+const next = msg.withoutSegment("NTE").withSegment("NTE", ["1", "", "Moved to | ward 2"]);
 
-msg.get("NTE.3"); // => "Moved to | ward 2" /* synthetic */
-const note = msg.toString().split("\r")[2] ?? "";
+next.get("NTE.3"); // => "Moved to | ward 2" /* synthetic */
+const note = next.toString().split("\r")[2] ?? "";
 note.split("|").length; // => 4
 note.includes("\\F\\"); // => true
 ```
@@ -105,7 +110,7 @@ msg.toJSON().segments.length; // => 1
 
 `toString()` returns text. To send a message over a socket or write it to a file, `toBytes()`
 encodes that text in the character set the message declares in MSH-18, the same set `parseHL7`
-read it in, and returns a `Buffer`. A message that arrived as Latin-1 (`8859/1`) and was not
+read it in, and returns a `Uint8Array`. A message that arrived as Latin-1 (`8859/1`) and was not
 changed leaves as the bytes it arrived as; `Buffer.from(msg.toString(), "utf8")` would instead
 turn each accented letter into two bytes. A character the set cannot hold throws an
 `Hl7EncodeError` naming the segment and field; nothing is replaced. In a set the library does not
@@ -123,7 +128,7 @@ const bytes = Buffer.from(
 );
 const msg = parseHL7(bytes);
 
-msg.toBytes().equals(bytes); // => true
+Buffer.from(msg.toBytes()).equals(bytes); // => true
 Buffer.from(msg.toString(), "utf8").equals(bytes); // => false
 ```
 
@@ -156,8 +161,8 @@ lines.map((line) => line.slice(0, 3)); // => ["HL7", "MSH", "PID"]
 
 ## Reference
 
-- [`Hl7Message`](./api/src/README.md#hl7message) (`setField`, `setComposite`, `addSegment`,
-  `removeSegment`, `toString`, `toBytes`, `toJSON`, `prettyPrint`)
+- [`Hl7Message`](./api/src/README.md#hl7message) (`withField`, `withComposite`, `withSegment`,
+  `withoutSegment`, `toString`, `toBytes`, `toJSON`, `prettyPrint`)
 - [`Hl7EncodeError`](./api/src/README.md#hl7encodeerror),
   [`ToBytesOptions`](./api/src/README.md#tobytesoptions)
 - [`encodeComposite`](./api/src/README.md#encodecomposite),

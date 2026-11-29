@@ -12,7 +12,7 @@
  * recognizes (SCH and the RGS resource group), so it re-parses with **zero
  * warnings** and `msg.structure.missingGroups` empty. At least one resource
  * group is therefore **required**: a scheduling notification with no resource
- * group is a typed `TypeError`, not a message that arrives incomplete.
+ * group is a `Hl7UsageError`, not a message that arrives incomplete.
  *
  * **Never fabricate.** Only values the caller supplies are emitted; the filler
  * status code (SCH-25) in particular is emitted verbatim and never defaulted,
@@ -22,6 +22,7 @@
  * Ch. 2 datatypes. Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -153,8 +154,8 @@ export interface SiuAppointment {
  *
  * @example
  * ```ts
- * import type { BuildSiuInit } from "@cosyte/hl7";
- * const init: BuildSiuInit = {
+ * import type { BuildSiuInput } from "@cosyte/hl7";
+ * const init: BuildSiuInput = {
  *   sendingApp: "SCHEDULING",
  *   receivingApp: "EHR",
  *   appointment: { fillerAppointmentId: "FL-2002", startDateTime: "20260801090000" },
@@ -162,7 +163,7 @@ export interface SiuAppointment {
  * };
  * ```
  */
-export interface BuildSiuInit extends MessageEnvelope {
+export interface BuildSiuInput extends MessageEnvelope {
   /** SCH content. **Required**: never fabricated. */
   readonly appointment: SiuAppointment;
   /** RGS content. **Required, non-empty**: the published structure needs a resource group. */
@@ -175,6 +176,13 @@ export interface BuildSiuInit extends MessageEnvelope {
   /** PV1 content. Optional; emitted only when supplied, and only alongside a patient. */
   readonly visit?: AdtVisit;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildSiuInput}. This alias is removed in the next minor release.
+ */
+export type BuildSiuInit = BuildSiuInput;
 
 /** The AI* segment name for a resource kind. @internal */
 const RESOURCE_SEGMENT: Readonly<Record<SiuResourceKind, string>> = Object.freeze({
@@ -265,7 +273,7 @@ function resourceSegment(resource: SiuResource): RawSegment {
  * @param event - the SIU trigger event (MSH-9.2). Required, non-empty.
  * @param init - the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
  *   a non-empty `resourceGroups` list are required.
- * @throws {TypeError} When `event` is empty, when `init` is not an object, when
+ * @throws {Hl7UsageError} When `event` is empty, when `init` is not an object, when
  *   `appointment` is absent, or when `resourceGroups` is absent or empty.
  *
  * @example
@@ -297,11 +305,12 @@ function resourceSegment(resource: SiuResource): RawSegment {
  * round.appointments()[0]?.resources.map((r) => r.kind); // ["location", "personnel"]
  * ```
  */
-export function buildSiu(event: string, init: BuildSiuInit): Hl7Message {
+export function buildSiu(event: string, init: BuildSiuInput): Hl7Message {
   assertTriggerEvent("buildSiu", "S12", event);
   assertTypedInit("buildSiu", init);
   if (init.appointment === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildSiu: SIU^${event} requires \`appointment\` (SCH). A scheduling notification with no ` +
         "scheduling activity is a typed error, never a fabricated appointment.",
     );
@@ -310,7 +319,8 @@ export function buildSiu(event: string, init: BuildSiuInit): Hl7Message {
     (init.resourceGroups as readonly SiuResourceGroup[] | undefined) === undefined ||
     init.resourceGroups.length === 0
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildSiu: SIU^${event} requires at least one \`resourceGroups\` entry (RGS). A scheduling ` +
         "notification with no resource group is a typed error, never a fabricated group.",
     );

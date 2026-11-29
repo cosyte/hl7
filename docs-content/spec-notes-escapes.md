@@ -41,7 +41,7 @@ renderer to handle); `text` is what serialization writes, byte for byte.
 | **Highlight**        | `\H\ \N\`                             | preserved verbatim (no rendering policy)                 | **verbatim** (overlay)                                       |
 | **Formatting**       | `\.sp\ \.in\ \.ti\ \.fi\ \.nf\ \.ce\` | preserved verbatim                                       | **verbatim** (overlay)                                       |
 | **Charset switch**   | `\Cxxyy\ \Mxxyyzz\`                   | preserved verbatim (§2.7.4)                              | **verbatim** (overlay)                                       |
-| **Vendor / unknown** | `\Z..\`, unrecognized bodies          | preserved verbatim + `UNKNOWN_ESCAPE_SEQUENCE`           | **verbatim** (overlay)                                       |
+| **Vendor / unknown** | `\Z..\`, unrecognized bodies          | preserved verbatim + `HL7_UNKNOWN_ESCAPE_SEQUENCE`       | **verbatim** (overlay)                                       |
 
 ### The `\X..\` hex policy: decode-on-read, re-encode-on-emit
 
@@ -91,14 +91,14 @@ alphabet would corrupt MSA-2's structure, so it is not done.
 ## Known limitations
 
 - **Constructed (not parsed) fields have no overlay.** A value set by hand via
-  `setField` / the builder re-escapes its decoded string on emit (the only
+  `withField` / the builder re-escapes its decoded string on emit (the only
   correct behavior, there are no original wire bytes to preserve). Byte-verbatim
   fidelity is a property of _parsed_ content.
 - **Charset-switch bytes are preserved, not rendered.** `\Cxxyy\` / `\Mxxyyzz\`
   round-trip verbatim, but full stateful ISO-2022 decoding of the switched bytes
   remains a documented non-goal, see [Character sets (MSH-18)](./spec-notes-charset.md).
 - **Vendor `\Z..\` escapes are preserved, never interpreted.** They round-trip
-  byte-verbatim and raise `UNKNOWN_ESCAPE_SEQUENCE`; a future profile hook may
+  byte-verbatim and raise `HL7_UNKNOWN_ESCAPE_SEQUENCE`; a future profile hook may
   register vendor handlers.
 
 ## Put it to use

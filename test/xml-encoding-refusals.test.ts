@@ -95,246 +95,282 @@ function field(...components: (readonly string[])[]): RawField {
 
 describe("the reader names each refusal", () => {
   const cases: readonly (readonly [string, string])[] = [
-    ["\u0001", "FORBIDDEN_CHARACTER: The document holds a character XML 1.0 does not allow."],
-    [`${doc("")}<!-- x`, "NOT_WELL_FORMED: A comment or instruction does not end."],
-    ["<?xml version='1.0'", "NOT_WELL_FORMED: A comment or instruction does not end."],
-    [doc("<NTE><NTE.3><![CDATA[a</NTE.3></NTE>"), "NOT_WELL_FORMED: A CDATA section does not end."],
-    ["<!DOCTYPE x><x/>", "DTD_NOT_ALLOWED: The document declares a DTD or an entity."],
-    ['<!ENTITY x "y"><x/>', "DTD_NOT_ALLOWED: The document declares a DTD or an entity."],
+    [
+      "\u0001",
+      "HL7_XML_FORBIDDEN_CHARACTER: The document holds a character XML 1.0 does not allow.",
+    ],
+    [`${doc("")}<!-- x`, "HL7_XML_NOT_WELL_FORMED: A comment or instruction does not end."],
+    ["<?xml version='1.0'", "HL7_XML_NOT_WELL_FORMED: A comment or instruction does not end."],
+    [
+      doc("<NTE><NTE.3><![CDATA[a</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: A CDATA section does not end.",
+    ],
+    ["<!DOCTYPE x><x/>", "HL7_XML_DTD_NOT_ALLOWED: The document declares a DTD or an entity."],
+    ['<!ENTITY x "y"><x/>', "HL7_XML_DTD_NOT_ALLOWED: The document declares a DTD or an entity."],
     [
       "<!ELEMENT x ANY><x/>",
-      "NOT_WELL_FORMED: The document holds a declaration XML does not allow here.",
+      "HL7_XML_NOT_WELL_FORMED: The document holds a declaration XML does not allow here.",
     ],
-    [`<ADT_A01>${MSH}</ADT_A01`, "NOT_WELL_FORMED: An end tag is not closed."],
-    [`<ADT_A01>${MSH}</ADT_A01 x>`, "NOT_WELL_FORMED: An end tag is not closed."],
-    [`<ADT_A01 a="1"b="2">${MSH}</ADT_A01>`, "NOT_WELL_FORMED: A start tag is malformed."],
-    [doc('<EVN a="1"x>'), "NOT_WELL_FORMED: A start tag is malformed."],
-    [doc("<EVN/ >"), "NOT_WELL_FORMED: A start tag is malformed."],
-    [`<ADT_A01>${MSH}<EVN`, "NOT_WELL_FORMED: A start tag is malformed."],
-    [doc("< />"), "NOT_WELL_FORMED: A tag has no name."],
-    [`<ADT_A01>${MSH}<`, "NOT_WELL_FORMED: A tag has no name."],
-    [`<ADT_A01 a>${MSH}</ADT_A01>`, "NOT_WELL_FORMED: An attribute has no value."],
-    [`<ADT_A01 a=b>${MSH}</ADT_A01>`, "NOT_WELL_FORMED: An attribute value is not quoted."],
-    [`<ADT_A01 a="b>${MSH}</ADT_A01>`, "NOT_WELL_FORMED: An attribute value does not end."],
-    [`<ADT_A01 a="<">${MSH}</ADT_A01>`, "NOT_WELL_FORMED: An attribute value holds a '<'."],
-    [`<ADT_A01 a="1" a="2">${MSH}</ADT_A01>`, "NOT_WELL_FORMED: An element repeats an attribute."],
-    [doc('<NTE a="1" b="2" a="1"/>'), "NOT_WELL_FORMED: An element repeats an attribute."],
+    [`<ADT_A01>${MSH}</ADT_A01`, "HL7_XML_NOT_WELL_FORMED: An end tag is not closed."],
+    [`<ADT_A01>${MSH}</ADT_A01 x>`, "HL7_XML_NOT_WELL_FORMED: An end tag is not closed."],
+    [`<ADT_A01 a="1"b="2">${MSH}</ADT_A01>`, "HL7_XML_NOT_WELL_FORMED: A start tag is malformed."],
+    [doc('<EVN a="1"x>'), "HL7_XML_NOT_WELL_FORMED: A start tag is malformed."],
+    [doc("<EVN/ >"), "HL7_XML_NOT_WELL_FORMED: A start tag is malformed."],
+    [`<ADT_A01>${MSH}<EVN`, "HL7_XML_NOT_WELL_FORMED: A start tag is malformed."],
+    [doc("< />"), "HL7_XML_NOT_WELL_FORMED: A tag has no name."],
+    [`<ADT_A01>${MSH}<`, "HL7_XML_NOT_WELL_FORMED: A tag has no name."],
+    [`<ADT_A01 a>${MSH}</ADT_A01>`, "HL7_XML_NOT_WELL_FORMED: An attribute has no value."],
+    [`<ADT_A01 a=b>${MSH}</ADT_A01>`, "HL7_XML_NOT_WELL_FORMED: An attribute value is not quoted."],
+    [`<ADT_A01 a="b>${MSH}</ADT_A01>`, "HL7_XML_NOT_WELL_FORMED: An attribute value does not end."],
+    [`<ADT_A01 a="<">${MSH}</ADT_A01>`, "HL7_XML_NOT_WELL_FORMED: An attribute value holds a '<'."],
+    [
+      `<ADT_A01 a="1" a="2">${MSH}</ADT_A01>`,
+      "HL7_XML_NOT_WELL_FORMED: An element repeats an attribute.",
+    ],
+    [doc('<NTE a="1" b="2" a="1"/>'), "HL7_XML_NOT_WELL_FORMED: An element repeats an attribute."],
     [
       `<ADT_A01 xmlns="${V2_XML_NAMESPACE}" xmlns="${V2_XML_NAMESPACE}">${MSH}</ADT_A01>`,
-      "NOT_WELL_FORMED: An element repeats an attribute.",
+      "HL7_XML_NOT_WELL_FORMED: An element repeats an attribute.",
     ],
     [
       doc('<NTE><NTE.3><escape V="H" V="N"/></NTE.3></NTE>'),
-      "NOT_WELL_FORMED: An element repeats an attribute.",
+      "HL7_XML_NOT_WELL_FORMED: An element repeats an attribute.",
     ],
     [
       `<ADT_A01 xmlns="urn:example">${MSH}</ADT_A01>`,
-      "NAMESPACE_NOT_SUPPORTED: An element declares a default namespace other than the v2 XML one.",
+      "HL7_XML_NAMESPACE_NOT_SUPPORTED: An element declares a default namespace other than the v2 XML one.",
     ],
-    [doc("<NTE><NTE.3>a & b</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
+    [
+      doc("<NTE><NTE.3>a & b</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
     // No ';' anywhere after the '&': read as a reference cut one short, these would name an
     // entity or a forbidden character instead.
-    [doc("<NTE><NTE.3>&name</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>a&#65</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>&#65x;</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>&x!;</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>&x#65;</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>&#x41g;</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>&x#x41;</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
-    [doc("<NTE><NTE.3>&#X41;</NTE.3></NTE>"), "NOT_WELL_FORMED: An '&' starts no reference."],
+    [
+      doc("<NTE><NTE.3>&name</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
+    [
+      doc("<NTE><NTE.3>a&#65</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
+    [
+      doc("<NTE><NTE.3>&#65x;</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
+    [doc("<NTE><NTE.3>&x!;</NTE.3></NTE>"), "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference."],
+    [
+      doc("<NTE><NTE.3>&x#65;</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
+    [
+      doc("<NTE><NTE.3>&#x41g;</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
+    [
+      doc("<NTE><NTE.3>&x#x41;</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
+    [
+      doc("<NTE><NTE.3>&#X41;</NTE.3></NTE>"),
+      "HL7_XML_NOT_WELL_FORMED: An '&' starts no reference.",
+    ],
     [
       doc("<NTE><NTE.3>&xxe;</NTE.3></NTE>"),
-      "ENTITY_NOT_ALLOWED: The document references an entity.",
+      "HL7_XML_ENTITY_NOT_ALLOWED: The document references an entity.",
     ],
     [
       doc("<NTE><NTE.3>&a;</NTE.3></NTE>"),
-      "ENTITY_NOT_ALLOWED: The document references an entity.",
+      "HL7_XML_ENTITY_NOT_ALLOWED: The document references an entity.",
     ],
     [
       doc("<NTE><NTE.3>&#1;</NTE.3></NTE>"),
-      "FORBIDDEN_CHARACTER: A character reference names a character XML 1.0 does not allow.",
+      "HL7_XML_FORBIDDEN_CHARACTER: A character reference names a character XML 1.0 does not allow.",
     ],
-    [`${doc("")}x`, "NOT_WELL_FORMED: Text stands outside the root element."],
-    [`x${doc("")}`, "NOT_WELL_FORMED: Text stands outside the root element."],
-    [doc("x<EVN/>"), "MIXED_CONTENT: Text stands between segments or fields."],
-    [doc("<EVN>x</EVN>"), "MIXED_CONTENT: Text stands between segments or fields."],
+    [`${doc("")}x`, "HL7_XML_NOT_WELL_FORMED: Text stands outside the root element."],
+    [`x${doc("")}`, "HL7_XML_NOT_WELL_FORMED: Text stands outside the root element."],
+    [doc("x<EVN/>"), "HL7_XML_MIXED_CONTENT: Text stands between segments or fields."],
+    [doc("<EVN>x</EVN>"), "HL7_XML_MIXED_CONTENT: Text stands between segments or fields."],
     [
       doc("<PID><PID.5>x<XPN.1>y</XPN.1></PID.5></PID>"),
-      "MIXED_CONTENT: An element holds both text and elements. (PID.5)",
+      "HL7_XML_MIXED_CONTENT: An element holds both text and elements. (PID.5)",
     ],
     [
       doc("<PID><PID.5><XPN.1>y</XPN.1>x</PID.5></PID>"),
-      "MIXED_CONTENT: An element holds both text and elements. (PID.5)",
+      "HL7_XML_MIXED_CONTENT: An element holds both text and elements. (PID.5)",
     ],
     [
       doc("<PID><PID.5><XPN.1><FN.1>y</FN.1>x</XPN.1></PID.5></PID>"),
-      "MIXED_CONTENT: An element holds both text and elements. (XPN.1)",
+      "HL7_XML_MIXED_CONTENT: An element holds both text and elements. (XPN.1)",
     ],
     [
       `<v2:ADT_A01 xmlns:v2="urn:example">${MSH}</v2:ADT_A01>`,
-      "NAMESPACE_NOT_SUPPORTED: An element's namespace prefix is not bound to the v2 XML namespace.",
+      "HL7_XML_NAMESPACE_NOT_SUPPORTED: An element's namespace prefix is not bound to the v2 XML namespace.",
     ],
-    [`${doc("")}<ADT_A01/>`, "NOT_WELL_FORMED: The document has two root elements."],
+    [`${doc("")}<ADT_A01/>`, "HL7_XML_NOT_WELL_FORMED: The document has two root elements."],
     [
       doc('<PID><PID.5><XPN.1><FN.1><escape V="E"/></FN.1></XPN.1></PID.5></PID>'),
-      "ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (FN.1)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (FN.1)",
     ],
     [
       doc("<PID><PID.5><XPN.1><FN.1><X.1>x</X.1></FN.1></XPN.1></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: An element nests below a subcomponent. (FN.1)",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element nests below a subcomponent. (FN.1)",
     ],
-    ["<ADT_A01><EVN/></ADT_A01>", "INVALID_ENCODING_CHARACTERS: The first segment is not MSH."],
+    [
+      "<ADT_A01><EVN/></ADT_A01>",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: The first segment is not MSH.",
+    ],
     [
       doc("<Patient/>"),
-      "UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
     ],
     [
       doc("<XEVN/>"),
-      "UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
     ],
     [
       doc("<EVNX/>"),
-      "UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
     ],
     [
       doc("<1A.B/>"),
-      "UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
     ],
     [
       doc("<A.B-/>"),
-      "UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
     ],
     [
       doc("<A.1/>"),
-      "UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a message or group is not a segment or group.",
     ],
     [
       doc("<PID><PV1.1>x</PV1.1></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a segment is not one of its fields. (PV1.1)",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a segment is not one of its fields. (PV1.1)",
     ],
     [
       doc("<PID><PID.5x>x</PID.5x></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a segment is not one of its fields.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a segment is not one of its fields.",
     ],
     [
       doc("<PID><xPID.5>x</xPID.5></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a segment is not one of its fields.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a segment is not one of its fields.",
     ],
     [
       doc("<PID><PID.13x>x</PID.13x></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a segment is not one of its fields.",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a segment is not one of its fields.",
     ],
     [
       "<A><MSH><MSH.3>x</MSH.3></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.3)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.3)",
     ],
     [
       "<A><MSH><MSH.2>x</MSH.2></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.2)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.2)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1><MSH.1>|</MSH.1></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.1)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.1)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1><MSH.2>^~\\&amp;</MSH.2><MSH.2>^~\\&amp;</MSH.2></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.2)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.2)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1><MSH.2>^~\\&amp;</MSH.2><MSH.1>|</MSH.1></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.1)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH must open with MSH.1 and MSH.2, once each. (MSH.1)",
     ],
     [
       doc("<PID><PID.5>a</PID.5><PID.3>b</PID.3></PID>"),
-      "OUT_OF_ORDER: A field comes before one it should follow. (PID.3)",
+      "HL7_XML_OUT_OF_ORDER: A field comes before one it should follow. (PID.3)",
     ],
     [
       doc('<NTE><NTE.3>a<escape V=".zz"/>b</NTE.3></NTE>'),
-      "ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (NTE.3)",
     ],
     [
       doc('<NTE><NTE.3><FT.1>a<escape V="T"/></FT.1></NTE.3></NTE>'),
-      "ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (FT.1)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: An escape element's V is not a formatting escape. (FT.1)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1><MSH.2><X.1>^</X.1></MSH.2></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH.1 and MSH.2 hold text only. (MSH.2)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.1 and MSH.2 hold text only. (MSH.2)",
     ],
     [
       "<A><MSH><MSH.1><X.1>|</X.1></MSH.1></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH.1 and MSH.2 hold text only. (MSH.1)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.1 and MSH.2 hold text only. (MSH.1)",
     ],
     [
       doc("<PID><PID.5><family>x</family></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a field is not a component. (PID.5)",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a field is not a component. (PID.5)",
     ],
     [
       doc("<PID><PID.5><-X.1>x</-X.1></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a field is not a component. (PID.5)",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a field is not a component. (PID.5)",
     ],
     [
       doc("<PID><PID.5><X.1x>x</X.1x></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a field is not a component. (PID.5)",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a field is not a component. (PID.5)",
     ],
     [
       doc("<PID><PID.5><XPN.1><a>x</a></XPN.1></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: An element in a component is not a subcomponent. (XPN.1)",
+      "HL7_XML_UNEXPECTED_ELEMENT: An element in a component is not a subcomponent. (XPN.1)",
     ],
     [
       doc("<PID><PID.5><XPN.1>a</XPN.1><XPN.1>b</XPN.1></PID.5></PID>"),
-      "OUT_OF_ORDER: A component or subcomponent repeats or comes out of order. (XPN.1)",
+      "HL7_XML_OUT_OF_ORDER: A component or subcomponent repeats or comes out of order. (XPN.1)",
     ],
     [
       doc("<PID><PID.5><XPN.2>a</XPN.2><XPN.1>b</XPN.1></PID.5></PID>"),
-      "OUT_OF_ORDER: A component or subcomponent repeats or comes out of order. (XPN.1)",
+      "HL7_XML_OUT_OF_ORDER: A component or subcomponent repeats or comes out of order. (XPN.1)",
     ],
     [
       doc("<PID><PID.5><XPN.1><FN.2>a</FN.2><FN.2>b</FN.2></XPN.1></PID.5></PID>"),
-      "OUT_OF_ORDER: A component or subcomponent repeats or comes out of order. (FN.2)",
+      "HL7_XML_OUT_OF_ORDER: A component or subcomponent repeats or comes out of order. (FN.2)",
     ],
     [
       doc("<NTE><NTE.3>a\\b</NTE.3></NTE>"),
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     ],
     [
       doc("<PID><PID.5><XPN.1>a\\b</XPN.1></PID.5></PID>"),
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (XPN.1)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (XPN.1)",
     ],
     [
       doc("<PID><PID.5><XPN.1><FN.1>\\</FN.1></XPN.1></PID.5></PID>"),
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (FN.1)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (FN.1)",
     ],
     [
       doc("<NTE><NTE.3>a</NTE.4></NTE>"),
-      "NOT_WELL_FORMED: An end tag does not match its start tag.",
+      "HL7_XML_NOT_WELL_FORMED: An end tag does not match its start tag.",
     ],
-    [`${doc("")}</ADT_A01>`, "NOT_WELL_FORMED: An end tag does not match its start tag."],
-    [`<ADT_A01>${MSH}`, "NOT_WELL_FORMED: The document ends inside an element."],
-    [`<ADT_A01>${MSH}<G.A></G.A>`, "NOT_WELL_FORMED: The document ends inside an element."],
-    ["", "NOT_WELL_FORMED: The document has no root element."],
-    [" <!-- nothing --> ", "NOT_WELL_FORMED: The document has no root element."],
-    ["<ADT_A01/>", "INVALID_ENCODING_CHARACTERS: The document holds no MSH segment."],
+    [`${doc("")}</ADT_A01>`, "HL7_XML_NOT_WELL_FORMED: An end tag does not match its start tag."],
+    [`<ADT_A01>${MSH}`, "HL7_XML_NOT_WELL_FORMED: The document ends inside an element."],
+    [`<ADT_A01>${MSH}<G.A></G.A>`, "HL7_XML_NOT_WELL_FORMED: The document ends inside an element."],
+    ["", "HL7_XML_NOT_WELL_FORMED: The document has no root element."],
+    [" <!-- nothing --> ", "HL7_XML_NOT_WELL_FORMED: The document has no root element."],
+    ["<ADT_A01/>", "HL7_XML_INVALID_ENCODING_CHARACTERS: The document holds no MSH segment."],
     [
       "<A><MSH><MSH.1>||</MSH.1></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH.1 is not one character. (MSH.1)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.1 is not one character. (MSH.1)",
     ],
     [
       "<A><MSH><MSH.1/></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH.1 is not one character. (MSH.1)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.1 is not one character. (MSH.1)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1><MSH.2>^~\\</MSH.2></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH.2 is not four or five characters. (MSH.2)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.2 is not four or five characters. (MSH.2)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1><MSH.2>^~\\&amp;#!</MSH.2></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH.2 is not four or five characters. (MSH.2)",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH.2 is not four or five characters. (MSH.2)",
     ],
     [
       "<A><MSH><MSH.1>|</MSH.1></MSH></A>",
-      "INVALID_ENCODING_CHARACTERS: MSH has no MSH.1 and MSH.2.",
+      "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH has no MSH.1 and MSH.2.",
     ],
-    ["<A><MSH/></A>", "INVALID_ENCODING_CHARACTERS: MSH has no MSH.1 and MSH.2."],
+    ["<A><MSH/></A>", "HL7_XML_INVALID_ENCODING_CHARACTERS: MSH has no MSH.1 and MSH.2."],
   ];
 
   for (const [xml, expected] of cases) {
@@ -347,13 +383,13 @@ describe("the reader names each refusal", () => {
     const limited = (limits: Parameters<typeof parseHL7Xml>[1]): string =>
       why(() => parseHL7Xml(doc(""), limits));
     expect(limited({ limits: { maxInputBytes: 10 } })).toBe(
-      "INPUT_TOO_LARGE: The document is larger than the limit.",
+      "HL7_XML_INPUT_TOO_LARGE: The document is larger than the limit.",
     );
     expect(limited({ limits: { maxDepth: 2 } })).toBe(
-      "DEPTH_LIMIT_EXCEEDED: Elements nest deeper than the limit.",
+      "HL7_XML_DEPTH_LIMIT_EXCEEDED: Elements nest deeper than the limit.",
     );
     expect(limited({ limits: { maxElements: 5 } })).toBe(
-      "ELEMENT_LIMIT_EXCEEDED: The document has more elements than the limit.",
+      "HL7_XML_ELEMENT_LIMIT_EXCEEDED: The document has more elements than the limit.",
     );
   });
 
@@ -396,7 +432,7 @@ describe("the reader names each refusal", () => {
       parseHL7Xml(`${head}V="2">${MSH}</ADT_A01>`);
       expect.unreachable();
     } catch (error) {
-      expect((error as Hl7XmlError).code).toBe("NOT_WELL_FORMED");
+      expect((error as Hl7XmlError).code).toBe("HL7_XML_NOT_WELL_FORMED");
       expect((error as Hl7XmlError).offset).toBe(head.length);
     }
   });
@@ -434,7 +470,7 @@ describe("the reader's edges", () => {
     }
     for (const ref of ["&#x1F;", "&#xD800;", "&#xDFFF;", "&#xFFFE;", "&#x110000;", "&#1114112;"]) {
       expect(read(doc(`<NTE><NTE.3>${ref}</NTE.3></NTE>`))).toBe(
-        "FORBIDDEN_CHARACTER: A character reference names a character XML 1.0 does not allow.",
+        "HL7_XML_FORBIDDEN_CHARACTER: A character reference names a character XML 1.0 does not allow.",
       );
     }
   });
@@ -472,12 +508,12 @@ describe("the reader's edges", () => {
     // 16 for the MSH, then the NTE, two fields and the two positions skipped between them.
     expect(parseHL7Xml(fields, { limits: { maxElements: 21 } }).version).toBe("2.6");
     expect(why(() => parseHL7Xml(fields, { limits: { maxElements: 20 } }))).toContain(
-      "ELEMENT_LIMIT_EXCEEDED",
+      "HL7_XML_ELEMENT_LIMIT_EXCEEDED",
     );
     const parts = doc("<NTE><NTE.1><X.1>a</X.1><X.4>b</X.4></NTE.1></NTE>");
     expect(parseHL7Xml(parts, { limits: { maxElements: 22 } }).version).toBe("2.6");
     expect(why(() => parseHL7Xml(parts, { limits: { maxElements: 21 } }))).toContain(
-      "ELEMENT_LIMIT_EXCEEDED",
+      "HL7_XML_ELEMENT_LIMIT_EXCEEDED",
     );
   });
 
@@ -490,62 +526,68 @@ describe("the reader's edges", () => {
     const nested = (depth: number): string =>
       `<ADT_A01>${MSH}${"<G.A>".repeat(depth)}${"</G.A>".repeat(depth)}</ADT_A01>`;
     expect(parseHL7Xml(nested(63)).version).toBe("2.6");
-    expect(read(nested(64))).toBe("DEPTH_LIMIT_EXCEEDED: Elements nest deeper than the limit.");
+    expect(read(nested(64))).toBe(
+      "HL7_XML_DEPTH_LIMIT_EXCEEDED: Elements nest deeper than the limit.",
+    );
     // 16 elements in the MSH and its root, then 1,000 per NTE: itself and NTE.999, which skips 998.
     const wide = (notes: number, extra: string): string =>
       doc(`${"<NTE><NTE.999>a</NTE.999></NTE>".repeat(notes)}${extra}`);
     expect(parseHL7Xml(wide(999, "<NTE><NTE.983>a</NTE.983></NTE>")).version).toBe("2.6");
     expect(read(wide(999, "<NTE><NTE.984>a</NTE.984></NTE>"))).toBe(
-      "ELEMENT_LIMIT_EXCEEDED: The document has more elements than the limit.",
+      "HL7_XML_ELEMENT_LIMIT_EXCEEDED: The document has more elements than the limit.",
     );
     const big = doc(`<NTE><NTE.3>${"a".repeat(30_000_000)}</NTE.3></NTE>`);
-    expect(read(big)).toBe("INPUT_TOO_LARGE: The document is larger than the limit.");
+    expect(read(big)).toBe("HL7_XML_INPUT_TOO_LARGE: The document is larger than the limit.");
   });
 });
 
 describe("the writer names each refusal", () => {
   it("refuses each case with its own words", () => {
     expect(why(() => write(pipe("PID|||1^2"), { "PID.3": "C X" }))).toBe(
-      "INVALID_OPTIONS: A data type is not an XML name. (PID.3)",
+      "HL7_XML_INVALID_OPTIONS: A data type is not an XML name. (PID.3)",
     );
     expect(why(() => write(handBuilt([{ name: "Z-1", fields: [] }])))).toBe(
-      "UNEXPECTED_ELEMENT: A segment name is not three letters or digits.",
+      "HL7_XML_UNEXPECTED_ELEMENT: A segment name is not three letters or digits.",
     );
     expect(why(() => write(pipe("PID|||1^2")))).toBe(
-      "DATA_TYPE_UNKNOWN: A composite field has no data type to name its components. (PID.3)",
+      "HL7_XML_DATA_TYPE_UNKNOWN: A composite field has no data type to name its components. (PID.3)",
     );
     expect(why(() => write(pipe("PID|||1^^^A&&ISO"), { "PID.3": "CX" }))).toBe(
-      "DATA_TYPE_UNKNOWN: A composite has no data type to name its subcomponents. (CX.4)",
+      "HL7_XML_DATA_TYPE_UNKNOWN: A composite has no data type to name its subcomponents. (CX.4)",
     );
     expect(why(() => write(pipe("NTE|||a&b")))).toBe(
-      "DATA_TYPE_UNKNOWN: A composite has no data type to name its subcomponents. (NTE.3)",
+      "HL7_XML_DATA_TYPE_UNKNOWN: A composite has no data type to name its subcomponents. (NTE.3)",
     );
     expect(why(() => write(pipe("NTE|||a\\H\\b")))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A formatting escape stands in a value whose data type is not TX or FT. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A formatting escape stands in a value whose data type is not TX or FT. (NTE.3)",
     );
     expect(why(() => write(pipe("NTE|||a\\E\\b")))).toBe(
-      "ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
+      "HL7_XML_ESCAPE_NOT_SUPPORTED: A value holds the message's escape character. (NTE.3)",
     );
     expect(why(() => write(pipe("NTE|||a\u0001b")))).toBe(
-      "FORBIDDEN_CHARACTER: A value holds a character XML 1.0 does not allow. (NTE.3)",
+      "HL7_XML_FORBIDDEN_CHARACTER: A value holds a character XML 1.0 does not allow. (NTE.3)",
     );
     expect(why(() => toHl7Xml(pipe(""), { structure: "<x>" }))).toBe(
-      "INVALID_OPTIONS: The structure name is not an XML name.",
+      "HL7_XML_INVALID_OPTIONS: The structure name is not an XML name.",
     );
     expect(why(() => toHl7Xml(parseHL7("MSH|^~\\&|||||||||P|2.6\r")))).toBe(
-      "STRUCTURE_UNKNOWN: No message structure can be taken from MSH-9; pass `structure`.",
+      "HL7_XML_STRUCTURE_UNKNOWN: No message structure can be taken from MSH-9; pass `structure`.",
     );
   });
 
   it("checks names whole, not a part of them", () => {
     for (const type of ["1CX", "CX-1", "C.X", ""]) {
-      expect(why(() => write(pipe("PID|||1^2"), { "PID.3": type }))).toContain("INVALID_OPTIONS");
+      expect(why(() => write(pipe("PID|||1^2"), { "PID.3": type }))).toContain(
+        "HL7_XML_INVALID_OPTIONS",
+      );
     }
     for (const structure of ["1ABC", "ABC-1", "A.B", ""]) {
-      expect(why(() => toHl7Xml(pipe(""), { structure }))).toContain("INVALID_OPTIONS");
+      expect(why(() => toHl7Xml(pipe(""), { structure }))).toContain("HL7_XML_INVALID_OPTIONS");
     }
     for (const name of ["1ZZZ", "ZZZ1", "ZZ", "zzz"]) {
-      expect(why(() => write(handBuilt([{ name, fields: [] }])))).toContain("UNEXPECTED_ELEMENT");
+      expect(why(() => write(handBuilt([{ name, fields: [] }])))).toContain(
+        "HL7_XML_UNEXPECTED_ELEMENT",
+      );
     }
   });
 });
@@ -557,7 +599,7 @@ describe("the writer's edges", () => {
     });
     expect(xml.split("\n")[1]).toBe('<ACK xmlns="urn:hl7-org:v2xml">');
     expect(why(() => toHl7Xml(parseHL7("MSH|^~\\&|||||||ADT|1|P|2.6\r")))).toBe(
-      "STRUCTURE_UNKNOWN: No message structure can be taken from MSH-9; pass `structure`.",
+      "HL7_XML_STRUCTURE_UNKNOWN: No message structure can be taken from MSH-9; pass `structure`.",
     );
   });
 
@@ -614,7 +656,7 @@ describe("the writer's edges", () => {
       "MSH.9": "MSG",
     });
     expect(why(() => toHl7Xml(pipe("PID|||1^2"), { dataTypes: own }))).toContain(
-      "DATA_TYPE_UNKNOWN",
+      "HL7_XML_DATA_TYPE_UNKNOWN",
     );
   });
 });
@@ -649,22 +691,22 @@ describe("one document is one message", () => {
     const xml =
       `<ADT_A01>${mshWith("|")}<PID><PID.3>a</PID.3></PID>${mshWith("#")}` +
       "<OBX><OBX.5>120|H</OBX.5><OBX.8>N</OBX.8></OBX></ADT_A01>";
-    expect(read(xml)).toBe("UNEXPECTED_ELEMENT: The document holds a second MSH segment.");
+    expect(read(xml)).toBe("HL7_XML_UNEXPECTED_ELEMENT: The document holds a second MSH segment.");
   });
 
   it("refuses a second MSH with the same delimiters, inside a group too", () => {
     expect(read(`<ADT_A01>${mshWith("|")}<EVN/>${mshWith("|")}</ADT_A01>`)).toBe(
-      "UNEXPECTED_ELEMENT: The document holds a second MSH segment.",
+      "HL7_XML_UNEXPECTED_ELEMENT: The document holds a second MSH segment.",
     );
     expect(read(`<ADT_A01>${mshWith("|")}<G.A>${mshWith("|")}</G.A></ADT_A01>`)).toBe(
-      "UNEXPECTED_ELEMENT: The document holds a second MSH segment.",
+      "HL7_XML_UNEXPECTED_ELEMENT: The document holds a second MSH segment.",
     );
   });
 
   it("refuses to write a message holding a second MSH", () => {
     const msg = handBuilt([{ name: "MSH", fields: [field(["|"]), field(["^~\\&"])] }]);
     expect(why(() => write(msg))).toBe(
-      "UNEXPECTED_ELEMENT: The message holds a second MSH segment.",
+      "HL7_XML_UNEXPECTED_ELEMENT: The message holds a second MSH segment.",
     );
   });
 });
@@ -672,9 +714,9 @@ describe("one document is one message", () => {
 describe("the limits must be numbers", () => {
   for (const key of ["maxInputBytes", "maxDepth", "maxElements"] as const) {
     for (const bad of [Number.NaN, "3", null, true]) {
-      it(`refuses ${key}: ${String(bad)} with INVALID_OPTIONS`, () => {
+      it(`refuses ${key}: ${String(bad)} with HL7_XML_INVALID_OPTIONS`, () => {
         const limits = { [key]: bad } as unknown as Record<string, number>;
-        const expected = `INVALID_OPTIONS: The limit ${key} is not a number.`;
+        const expected = `HL7_XML_INVALID_OPTIONS: The limit ${key} is not a number.`;
         expect(why(() => parseHL7Xml(doc(""), { limits }))).toBe(expected);
         expect(why(() => xmlDataTypes(doc(""), { limits }))).toBe(expected);
       });
@@ -684,15 +726,15 @@ describe("the limits must be numbers", () => {
   it("refuses the reviewer's NaN probes, and lets Infinity lift a cap", () => {
     const deep = `<ADT_A01>${MSH}${"<G.A>".repeat(100)}${"</G.A>".repeat(100)}</ADT_A01>`;
     expect(why(() => parseHL7Xml(deep, { limits: { maxDepth: Number.NaN } }))).toContain(
-      "INVALID_OPTIONS",
+      "HL7_XML_INVALID_OPTIONS",
     );
     expect(parseHL7Xml(deep, { limits: { maxDepth: Infinity } }).version).toBe("2.6");
     const many = doc(`<PID>${"<PID.3>a</PID.3>".repeat(10)}</PID>`);
     expect(why(() => parseHL7Xml(many, { limits: { maxElements: Number.NaN } }))).toContain(
-      "INVALID_OPTIONS",
+      "HL7_XML_INVALID_OPTIONS",
     );
     expect(why(() => parseHL7Xml(many, { limits: { maxInputBytes: Number.NaN } }))).toContain(
-      "INVALID_OPTIONS",
+      "HL7_XML_INVALID_OPTIONS",
     );
   });
 });
@@ -702,22 +744,22 @@ describe("components are named for one data type, not for the segment", () => {
     [
       "a component named for its segment",
       doc("<PID><PID.5><PID.3>A</PID.3></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (PID.3)",
+      "HL7_XML_UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (PID.3)",
     ],
     [
       "a subcomponent named for its segment",
       doc("<PID><PID.5><XPN.1><PID.1>A</PID.1></XPN.1></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (PID.1)",
+      "HL7_XML_UNEXPECTED_ELEMENT: A component or subcomponent is named for a segment, not a data type. (PID.1)",
     ],
     [
       "components of two types in one field",
       doc("<PID><PID.5><XPN.1>A</XPN.1><CX.2>C</CX.2></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: The components or subcomponents of one value name two data types. (CX.2)",
+      "HL7_XML_UNEXPECTED_ELEMENT: The components or subcomponents of one value name two data types. (CX.2)",
     ],
     [
       "subcomponents of two types in one component",
       doc("<PID><PID.5><XPN.1><FN.1>a</FN.1><HD.2>b</HD.2></XPN.1></PID.5></PID>"),
-      "UNEXPECTED_ELEMENT: The components or subcomponents of one value name two data types. (HD.2)",
+      "HL7_XML_UNEXPECTED_ELEMENT: The components or subcomponents of one value name two data types. (HD.2)",
     ],
   ];
   for (const [what, xml, expected] of cases) {
@@ -736,10 +778,10 @@ describe("components are named for one data type, not for the segment", () => {
 
   it("refuses to write a data type named for the segment it stands in", () => {
     expect(why(() => write(pipe("PID|||1^2"), { "PID.3": "PID" }))).toBe(
-      "INVALID_OPTIONS: A data type is named for a segment. (PID.3)",
+      "HL7_XML_INVALID_OPTIONS: A data type is named for a segment. (PID.3)",
     );
     expect(why(() => write(pipe("PID|||1&2"), { "PID.3": "CX", "CX.1": "PID" }))).toBe(
-      "INVALID_OPTIONS: A data type is named for a segment. (CX.1)",
+      "HL7_XML_INVALID_OPTIONS: A data type is named for a segment. (CX.1)",
     );
   });
 });

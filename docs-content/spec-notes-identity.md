@@ -76,7 +76,7 @@ property test over randomized segment layouts.
 ## Fail-safe behavior
 
 A merge/move event with an incomplete MRG→PID pair surfaces **what is
-present** plus a `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning _on the event_
+present** plus a `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning _on the event_
 (read-side helpers never mutate `msg.warnings`):
 
 - PID group with no MRG → warning (`missing: prior`), survivor still surfaced.

@@ -2,7 +2,7 @@
  * `buildStructure`: compose the read-side `MessageStructure` summary exposed
  * by `Hl7Message.structure`. It mirrors, on the public
  * message surface, the same conservative expected-group analysis the parser
- * runs at parse time to emit `MISSING_EXPECTED_GROUP` warnings: so a consumer
+ * runs at parse time to emit `HL7_MISSING_EXPECTED_GROUP` warnings: so a consumer
  * can ask "did this message carry its expected core groups?" without scanning
  * `msg.warnings`.
  *

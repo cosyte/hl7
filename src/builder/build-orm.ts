@@ -16,12 +16,13 @@
  *
  * **Never fabricate.** Only values the caller supplies are emitted. `patient`
  * and at least one `orders` entry are **required**: an order message with no
- * subject or no order is a typed `TypeError`.
+ * subject or no order is a `Hl7UsageError`.
  *
  * Spec traceability: HL7 v2 Ch. 4 (order entry: ORC/OBR), Ch. 2 datatypes.
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -98,8 +99,8 @@ export interface OrmOrder extends OruOrder {
  *
  * @example
  * ```ts
- * import type { BuildOrmInit } from "@cosyte/hl7";
- * const init: BuildOrmInit = {
+ * import type { BuildOrmInput } from "@cosyte/hl7";
+ * const init: BuildOrmInput = {
  *   sendingApp: "EHR",
  *   receivingApp: "LAB",
  *   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -107,12 +108,19 @@ export interface OrmOrder extends OruOrder {
  * };
  * ```
  */
-export interface BuildOrmInit extends MessageEnvelope {
+export interface BuildOrmInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: OrmPatient;
   /** ORC/OBR content. **Required, non-empty**: an ORM with no order is a typed error. */
   readonly orders: readonly OrmOrder[];
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildOrmInput}. This alias is removed in the next minor release.
+ */
+export type BuildOrmInit = BuildOrmInput;
 
 /** One ORC segment from typed order-control content. @internal */
 function orcSegment(order: OrmOrder): RawSegment {
@@ -171,7 +179,7 @@ function obrSegment(order: OrmOrder): RawSegment {
  *
  * @param init - the MSH envelope + typed PID/ORC/OBR content. `patient` and a
  *   non-empty `orders` list are required.
- * @throws {TypeError} When `init` is not an object, when `patient` is absent, or
+ * @throws {Hl7UsageError} When `init` is not an object, when `patient` is absent, or
  *   when `orders` is absent or empty.
  *
  * @example
@@ -197,16 +205,18 @@ function obrSegment(order: OrmOrder): RawSegment {
  * round.orders()[0]?.universalServiceId?.identifier;  // "CBC"
  * ```
  */
-export function buildOrm(init: BuildOrmInit): Hl7Message {
+export function buildOrm(init: BuildOrmInput): Hl7Message {
   assertTypedInit("buildOrm", init);
   if (init.patient === undefined) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildOrm: ORM^O01 requires `patient` (PID). An order message is never emitted with a " +
         "fabricated subject.",
     );
   }
   if ((init.orders as readonly OrmOrder[] | undefined) === undefined || init.orders.length === 0) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       "buildOrm: ORM^O01 requires at least one `orders` entry (ORC/OBR). An order message with " +
         "no order is a typed error, never a fabricated order.",
     );

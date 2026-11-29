@@ -21,7 +21,7 @@ import { splitSegments } from "../src/parser/segments.js";
 import { tokenize } from "../src/parser/tokenize.js";
 import type { EncodingCharacters } from "../src/parser/types.js";
 import { stripMllp } from "../src/parser/mllp.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 import { checkProperty } from "./_helpers/property.js";
 
@@ -119,12 +119,12 @@ describe("scanMessage: findings", () => {
     scanMessage("MSH|^~\\&| APP\rPID|1||  Doe \r", enc, true, f.sink);
     expect(f.warnings.map((w) => [w.code, w.position, w.message])).toEqual([
       [
-        WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
+        HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
         { segmentIndex: 0, fieldIndex: 3 },
         "Field had 1 leading whitespace character(s) trimmed.",
       ],
       [
-        WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
+        HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
         { segmentIndex: 1, fieldIndex: 3 },
         "Field had 2 leading + 1 trailing whitespace character(s) trimmed.",
       ],
@@ -164,7 +164,7 @@ describe("scanMessage: findings", () => {
     scanMessage("MSH|^~\\&\rNTE|1|a~b^c&\\Q\\|\\F\\ok|x\\Zy", enc, true, f.sink);
     expect(f.warnings.map((w) => [w.code, w.position, w.message])).toEqual([
       [
-        WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+        HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
         {
           segmentIndex: 1,
           fieldIndex: 2,
@@ -175,7 +175,7 @@ describe("scanMessage: findings", () => {
         "Unknown HL7 escape sequence (1 chars) preserved verbatim.",
       ],
       [
-        WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+        HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
         {
           segmentIndex: 1,
           fieldIndex: 4,
@@ -192,8 +192,8 @@ describe("scanMessage: findings", () => {
     const f = findings();
     scanMessage("MSH|^~\\&\rNTE| \\Q\\ ", enc, true, f.sink);
     expect(f.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
-      WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+      HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+      HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
     ]);
     expect(f.warnings[1]?.position.componentIndex).toBe(1);
   });
@@ -202,8 +202,8 @@ describe("scanMessage: findings", () => {
     const f = findings();
     scanMessage("MSH|^~\\&\rNTE| x |\\Q\\", enc, true, f.sink);
     expect(f.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
-      WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+      HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+      HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
     ]);
     expect(f.warnings[1]?.position.fieldIndex).toBe(2);
   });
@@ -253,9 +253,9 @@ describe("scanMessage: findings", () => {
     expect(names).toEqual(["MSH", "PID"]);
     expect(f.warnings.map((w) => [w.code, w.position.segmentIndex, w.position.fieldIndex])).toEqual(
       [
-        [WARNING_CODES.FIELD_WHITESPACE_TRIMMED, 0, 3],
-        [WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE, 1, 1],
-        [WARNING_CODES.FIELD_WHITESPACE_TRIMMED, 1, 2],
+        [HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED, 0, 3],
+        [HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE, 1, 1],
+        [HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED, 1, 2],
       ],
     );
   });

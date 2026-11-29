@@ -4,10 +4,10 @@
  * on the way in, and neither changes here:
  *
  *  - the MLLP strip removes every VT (`0x0B`) and FS (`0x1C`) byte from the
- *    input before segments are split (`MLLP_FRAMING_STRIPPED`), wherever the
+ *    input before segments are split (`HL7_MLLP_FRAMING_STRIPPED`), wherever the
  *    byte stood;
  *  - field trimming (on by default) removes whitespace around a field's value
- *    (`FIELD_WHITESPACE_TRIMMED`).
+ *    (`HL7_FIELD_WHITESPACE_TRIMMED`).
  *
  * This module only remembers WHICH fields those two steps touched, so a reader
  * that must know whether a field arrived as exactly its stored value can ask.

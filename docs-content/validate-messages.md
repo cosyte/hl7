@@ -21,10 +21,10 @@ nothing, not that the message is conformant.
 
 `msg.structure` reports whether the segments HL7's published structures require at least once are
 present. An `ORU^R01` with no OBR is almost always cut short or sent to the wrong feed. The same
-finding is a `MISSING_EXPECTED_GROUP` warning, so a channel can route on it alone.
+finding is a `HL7_MISSING_EXPECTED_GROUP` warning, so a channel can route on it alone.
 
 ```ts runnable
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const msg = parseHL7(
   "MSH|^~\\&|LAB|MAIN|EHR|REF|20260419143000||ORU^R01|EX00070|P|2.5\r" +
@@ -34,7 +34,7 @@ const msg = parseHL7(
 msg.structure.recognized; // => true
 msg.structure.missingSegments; // => ["OBR"]
 msg.structure.structureIds; // => ["ORU_R01-A", "ORU_R01-B", "ORU_R01-C", "ORU_R01-D"]
-msg.warnings.some((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP); // => true
+msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP); // => true
 ```
 
 The expectations are derived offline from a vendored copy of the published structures, with no
@@ -47,9 +47,9 @@ full table and the derivation rules.
 ## Check order and counts against the published structure
 
 `validateMessageStructure(msg)` is an opt-in check over the same vendored structures, at segment
-level. It reports a segment out of order (`STRUCTURE_SEGMENT_OUT_OF_ORDER`), fewer or more of a
-segment than the structure allows (`STRUCTURE_SEGMENT_CARDINALITY`), and a segment the structure
-does not name, a Z-segment included (`STRUCTURE_SEGMENT_UNEXPECTED`, a warning). Each finding names
+level. It reports a segment out of order (`HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER`), fewer or more of a
+segment than the structure allows (`HL7_STRUCTURE_SEGMENT_CARDINALITY`), and a segment the structure
+does not name, a Z-segment included (`HL7_STRUCTURE_SEGMENT_UNEXPECTED`, a warning). Each finding names
 a segment, its occurrence and the structure, never a field value.
 
 ```ts runnable
@@ -67,7 +67,7 @@ const result = validateMessageStructure(msg);
 
 result.validated; // => true
 result.structureId; // => "ADT_A01-A"
-result.findings.map((f) => [f.severity, f.code, f.locus.segment]); // => [["error", "STRUCTURE_SEGMENT_OUT_OF_ORDER", "PID"]]
+result.findings.map((f) => [f.severity, f.code, f.locus.segment]); // => [["error", "HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER", "PID"]]
 ```
 
 Read `validated` before `findings`. A message type the registry does not model, the one retained
@@ -123,14 +123,14 @@ const msg = parseHL7(
 
 const { findings } = validateAgainstProfile(msg, profile);
 
-findings.map((f) => f.code); // => ["PROFILE_VALUE_NOT_IN_SET", "PROFILE_NOT_PERMITTED"]
-findings[0]?.message; // => "PID-8 rep 0 component 1 value is not in the profile value set (3 permitted code(s))."
+findings.map((f) => f.code); // => ["HL7_PROFILE_VALUE_NOT_IN_SET", "HL7_PROFILE_NOT_PERMITTED"]
+findings[0]?.message; // => "PID-8 rep 1 component 1 value is not in the profile value set (3 permitted code(s))."
 ```
 
-The engine never throws (a malformed profile gives `PROFILE_MALFORMED` findings), a valid message
+The engine never throws (a malformed profile gives `HL7_PROFILE_MALFORMED` findings), a valid message
 gives no findings, no finding carries a value from the message, and the message is not changed.
 `defineConformanceProfile(profile)` is the strict alternative for authoring: it throws a
-`ProfileDefinitionError` listing every defect.
+`Hl7ProfileDefinitionError` listing every defect.
 
 A conditional usage can carry a predicate the engine evaluates against the message. Here PID-8 is
 required when a birth date was sent and not permitted when it was not:
@@ -159,11 +159,11 @@ const header = "MSH|^~\\&|CLINIC|MAIN|LAB|REF|20260419143000||ADT^A01|EX00074|P|
 const withBirthDate = parseHL7(header + "PID|1||MRN12345^^^HOSP^MR||Doe^John||19800101");
 const withoutBirthDate = parseHL7(header + "PID|1||MRN12345^^^HOSP^MR||Doe^John|||F");
 
-validateAgainstProfile(withBirthDate, profile).findings.map((f) => f.code); // => ["PROFILE_REQUIRED_ABSENT"]
-validateAgainstProfile(withoutBirthDate, profile).findings.map((f) => f.code); // => ["PROFILE_NOT_PERMITTED"]
+validateAgainstProfile(withBirthDate, profile).findings.map((f) => f.code); // => ["HL7_PROFILE_REQUIRED_ABSENT"]
+validateAgainstProfile(withoutBirthDate, profile).findings.map((f) => f.code); // => ["HL7_PROFILE_NOT_PERMITTED"]
 ```
 
-A predicate the message cannot decide gives `PROFILE_CONDITION_UNEVALUATABLE`, and that element's
+A predicate the message cannot decide gives `HL7_PROFILE_CONDITION_UNEVALUATABLE`, and that element's
 presence is not assessed rather than guessed. [Conformance profiles](./spec-notes-conformance.md)
 covers the usage codes, the predicate verbs, profile levels, value-set bindings and every finding
 code. To run the profile a message names in MSH-21, pick it from your own list with
@@ -176,9 +176,9 @@ which change how a message is read.
   [`MessageStructure`](./api/src/README.md#messagestructure)
 - [`validateMessageStructure`](./api/src/README.md#validatemessagestructure),
   [`StructureValidationResult`](./api/src/README.md#structurevalidationresult),
-  [`STRUCTURE_FINDING_CODES`](./api/src/README.md#structure_finding_codes),
+  [`HL7_STRUCTURE_FINDING_CODES`](./api/src/README.md#structure_finding_codes),
   [`STRUCTURE_NOT_VALIDATED_REASONS`](./api/src/README.md#structure_not_validated_reasons)
 - [`validateAgainstProfile`](./api/src/README.md#validateagainstprofile),
   [`defineConformanceProfile`](./api/src/README.md#defineconformanceprofile),
   [`ConformanceProfile`](./api/src/README.md#conformanceprofile),
-  [`FINDING_CODES`](./api/src/README.md#finding_codes)
+  [`HL7_FINDING_CODES`](./api/src/README.md#finding_codes)

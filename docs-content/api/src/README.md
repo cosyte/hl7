@@ -68,7 +68,7 @@ readonly `string`[]
 **`Internal`**
 
 The date formats the caller declared for this message
-(`ParseOptions.dateFormats` ++ the applied profile's, deduplicated
+(`Hl7ParseOptions.dateFormats` ++ the applied profile's, deduplicated
 first-occurrence-wins), threaded down from `Hl7Message.dateFormats` so a
 typed `TS` coercion can honor them. Empty when neither route declared
 any, which is the strict-only parse. Read by `asTs()` and by the two
@@ -702,8 +702,8 @@ console.log(empty.value); // ""
 ### Hl7EncodeError
 
 Thrown by `Hl7Message.toBytes` when the message cannot be written in its character set: a
-character the set has no byte for (`UNENCODABLE_CHARACTER`), or a set the writer has no
-encoder for (`UNSUPPORTED_CHARSET`): a table this Node.js build lacks, or UTF-16 and UTF-32. The writer refuses rather than write a substitute byte.
+character the set has no byte for (`HL7_ENCODE_UNENCODABLE_CHARACTER`), or a set the writer has no
+encoder for (`HL7_ENCODE_UNSUPPORTED_CHARSET`): a table this Node.js build lacks, or UTF-16 and UTF-32. The writer refuses rather than write a substitute byte.
 
 The error names where the character is (segment and field) and the set, never the character or
 any field text. A label outside the registry `resolveCharset` reads is shown as `<withheld>`,
@@ -716,7 +716,7 @@ import { Hl7EncodeError, parseHL7 } from "@cosyte/hl7";
 try {
   msg.toBytes();
 } catch (err) {
-  if (err instanceof Hl7EncodeError && err.code === "UNENCODABLE_CHARACTER") {
+  if (err instanceof Hl7EncodeError && err.code === "HL7_ENCODE_UNENCODABLE_CHARACTER") {
     console.warn(err.charset, err.position.segmentIndex, err.position.fieldIndex);
   }
 }
@@ -801,7 +801,7 @@ field is populated when a profile is passed, and is `undefined`
 otherwise. Segment/Field wrappers are cached per-message and
 invalidated wholesale by the mutation methods.
 
-A message parsed lazily (the default; see `ParseOptions.lazy`) builds a
+A message parsed lazily (the default; see `Hl7ParseOptions.lazy`) builds a
 segment's tree the first time something reads that segment, and keeps it.
 Every warning was already reported by the parse. `get(path)` builds the
 one segment its path reaches; `segments()`, `part()` and `allSegments()`
@@ -911,7 +911,7 @@ changes no parsing behavior.
 MSH-derived message metadata (type, controlId, timestamp, version, etc.).
 Plain object. Memoized: `msg.meta === msg.meta` across
 reads until mutation invalidates. Always defined (MSH absence
-throws `NO_MSH_SEGMENT` at parse time).
+throws `HL7_NO_MSH_SEGMENT` at parse time).
 
 ###### Example
 
@@ -958,7 +958,7 @@ misroute/truncation safety net, NOT a conformance validator.
 Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
 Required segment groups are present and which are entirely absent
 (`missingGroups`: the same set the parser flags as
-`MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
+`HL7_MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
 is `false` and `missingGroups` is empty. Memoized.
 
 ###### Example
@@ -995,12 +995,12 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 
 #### Methods
 
-##### addSegment()
+##### ~~addSegment()~~
 
 > **addSegment**(`name`, `fields`): `this`
 
 Append a new segment to the end of the message. `name` must match
-`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
 
 `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
 produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -1033,6 +1033,11 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 msg.addSegment("NTE", ["", "note text"]);
 msg.get("NTE.2"); // "note text"
 ```
+
+###### Deprecated
+
+Use [withSegment](#withsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ##### allergies()
 
@@ -1180,10 +1185,10 @@ for (const doc of msg.documents()) {
 
 > **get**(`path`): `string` \| `undefined`
 
-Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
-resolve: never throws on missing path. Throws `TypeError`
+resolve: never throws on missing path. Throws `Hl7UsageError`
 on malformed path syntax (e.g. `"pid.5"`, empty string).
 
 ###### Parameters
@@ -1243,7 +1248,7 @@ Returns `[]` when the trigger event is not in the identity family. The
 recognized set is floored by the published message structures: every ADT
 trigger event whose structure requires MRG is recognized. Not
 memoized. Never throws; incomplete merge pairs surface a
-`MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
+`HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
 
 ###### Returns
 
@@ -1591,7 +1596,7 @@ const view = msg.prettyPrint(); // a debug view of patient data: never log it
 // PID  [1]=1  [3]=MRN123  [5]=Doe^John
 ```
 
-##### removeSegment()
+##### ~~removeSegment()~~
 
 > **removeSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
 
@@ -1601,10 +1606,10 @@ Remove segments by type + occurrence or by type + all. Call shapes:
 - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
 - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
 
-`MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+`MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
 HL7 message must retain its MSH segment). Unknown segment types are a
 no-op (idempotent; no throw). Segment name must match the same shape
-regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
 
 Invalidates caches on return; warnings untouched.
 
@@ -1630,6 +1635,11 @@ msg.removeSegment("OBX", 1);             // remove second OBX
 msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
 ```
 
+###### Deprecated
+
+Use [withoutSegment](#withoutsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ##### segments()
 
 > **segments**(`segmentType`): readonly [`Segment`](#segment)\<`string`\>[]
@@ -1642,7 +1652,7 @@ by the mutation methods.
 **Segment names are matched ignoring ASCII case, on both sides.** A sender
 that ships `obx` is returned by `segments("OBX")`, and `segments("obx")`
 returns the same array (one cache entry, so the instance-identity guarantee
-does not split across spellings). A `SEGMENT_CASE` warning records the
+does not split across spellings). A `HL7_SEGMENT_CASE` warning records the
 sender's deviation; `Segment.raw.name` is the spelling that arrived.
 
 ###### Parameters
@@ -1662,7 +1672,7 @@ const pid = msg.segments("PID")[0];
 const name = pid?.field(5).value; // "Smith^Jane", synthetic
 ```
 
-##### setComposite()
+##### ~~setComposite()~~
 
 > **setComposite**\<`K`\>(`path`, `kind`, `value`): `this`
 
@@ -1677,10 +1687,10 @@ forging a component boundary. No hand-assembly of `^`/`&`/`~`.
 
 The path must resolve to a **field** (`"PID.5"`) or a specific
 **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
-index 0 and other repetitions of the field are preserved.
+the first (`[1]`) and other repetitions of the field are preserved.
 
 Never fabricates: an omitted optional composite field encodes to an
 empty/absent component, never a defaulted value; an all-empty composite
@@ -1721,7 +1731,12 @@ msg.setComposite("PID.7", "TS", "19880705");
 msg.get("PID.5.1"); // "Smith"
 ```
 
-##### setField()
+###### Deprecated
+
+Use [withComposite](#withcomposite), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
+##### ~~setField()~~
 
 > **setField**(`path`, `value`): `this`
 
@@ -1729,7 +1744,7 @@ Set the string value at a dot-path. Mutates the underlying tree and
 returns `this` for chaining. Auto-creates missing repetitions,
 components, and subcomponents WITHIN an existing field, but does NOT
 auto-create segments: callers must `addSegment` first (throws
-`TypeError` with an actionable message otherwise).
+`Hl7UsageError` with an actionable message otherwise).
 
 The value is accepted verbatim: unescaped delimiter characters are NOT
 rejected on input. Re-escaping is the serializer's concern.
@@ -1759,12 +1774,17 @@ The frozen `warnings` array is never touched.
 ```ts
 msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
-msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
+
+###### Deprecated
+
+Use [withField](#withfield), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ##### toBytes()
 
-> **toBytes**(`options?`): `Buffer`
+> **toBytes**(`options?`): `Uint8Array`
 
 Write this message as bytes in the character set it declares in MSH-18 (its first
 repetition), or in `options.charset`, the way `parseHL7` reads a `Buffer` in that set. The
@@ -1775,7 +1795,7 @@ written as UTF-8; a declared `ASCII` as 7-bit ASCII; `8859/1` one byte per chara
 
 A set the parser does not decode (`8859/9`, `8859/11`, the East Asian sets, an unrecognized
 label) has no table here either. When the parser kept a message's bytes as a latin1 reading
-(it raised `UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`), a segment not edited since the read is
+(it raised `HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`), a segment not edited since the read is
 written back as the bytes it was read from, as long as MSH-18 still names the set it named then
 (or `options.charset` names that same set). Every other segment, and a message from a string or
 a builder that declares such a set, must be ASCII. `UNICODE UTF-16` and `UNICODE UTF-32` are
@@ -1804,16 +1824,18 @@ never the character. No MLLP framing is added.
 
 ###### Returns
 
-`Buffer`
+`Uint8Array`
 
-the message bytes.
+the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+  Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+  with `Buffer.from` rather than rely on that.
 
 ###### Example
 
 ```ts
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
 ```
 
 ##### toJSON()
@@ -1869,22 +1891,173 @@ const msg = parseHL7(raw);
 const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log it
 ```
 
+##### withComposite()
+
+> **withComposite**\<`K`\>(`path`, `kind`, `value`): `this`
+
+A copy of this message with a typed composite set at a field or field-repetition path: the
+same edit as [setComposite](#setcomposite), returned as a new message, so this one is never changed.
+Delimiters in a component value are escaped, never injected.
+
+###### Type Parameters
+
+###### K
+
+`K` *extends* [`CompositeKind`](#compositekind)
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### kind
+
+`K`
+
+###### value
+
+[`CompositeValueByKind`](#compositevaluebykind)\[`K`\]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed, names a component, or names a segment the
+message lacks.
+
+###### Example
+
+```ts
+import { buildMessage } from "@cosyte/hl7";
+const msg = buildMessage({ type: "ADT^A01" })
+  .withSegment("PID", [""])
+  .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+msg.get("PID.5.1"); // "Smith"
+```
+
+##### withField()
+
+> **withField**(`path`, `value`): `this`
+
+A copy of this message with the string value at a dot-path set: the same edit as
+[setField](#setfield), returned as a new message, so this one is never changed. Repetitions,
+components and subcomponents missing WITHIN an existing field are created; a missing segment
+is not, and throws [Hl7UsageError](#hl7usageerror) with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+[withSegment](#withsegment)).
+
+The new message shares every segment the edit does not touch with this one; both are frozen.
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed or names a segment the message lacks.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const next = msg.withField("PID.8", "F");
+next.get("PID.8"); // "F"
+msg.get("PID.8");  // unchanged
+```
+
+##### withoutSegment()
+
+> **withoutSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
+
+A copy of this message with segments removed by type and occurrence, or by type and all: the
+same edit as [removeSegment](#removesegment), returned as a new message, so this one is never changed.
+An absent segment type or occurrence removes nothing.
+
+###### Parameters
+
+###### segmentType
+
+`string`
+
+###### occurrenceOrOptions?
+
+`number` \| \{ `all?`: `boolean`; \}
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `segmentType` is not a segment name, or is `MSH`.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const fewer = msg.withoutSegment("OBX", { all: true });
+fewer.segments("OBX").length; // 0
+msg.segments("OBX").length;   // unchanged
+```
+
+##### withSegment()
+
+> **withSegment**(`name`, `fields`): `this`
+
+A copy of this message with a segment appended: the same edit as [addSegment](#addsegment),
+returned as a new message, so this one is never changed. A `RawField` passed in is copied
+before the copy is frozen, so the caller's object is left as it was.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### fields
+
+readonly (`string` \| [`RawField`](#rawfield))[]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `name` is not a segment name.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+next.get("NTE.2"); // "note text"
+```
+
 ***
 
 ### Hl7ParseError
 
 Thrown by `parseHL7` when the input violates one of the 4 unrecoverable
 Tier-3 structural rules (missing MSH, truncated MSH, invalid encoding
-characters, or empty input). Carries positional context plus a short
-snippet of the offending input so consumers can log actionable errors.
+characters, or empty input). Carries a code and a position, and no text
+from the input.
 
 #### Remarks
-
-`snippet` may contain PHI when parsing real clinical messages, and the
-library does not redact it: redact at the call site if required by your
-compliance posture. **It is the only field carrying input verbatim and
-unfiltered** (capped at 40 characters plus an ellipsis, but not shape-checked
-in any way), so it is the one to redact first.
 
 `message` is bounded but not absolutely content-free, and the difference is
 worth stating because `message` is what a logger prints by default and what
@@ -1900,15 +2073,11 @@ themselves admit more (a message type up to 26 characters, a version up to
 14), which matters if you construct warnings yourself.
 
 Under `{ strict: true }` an escalated Tier-2 warning is thrown as this
-error, carrying the warning's own code (so `code` is a [FatalCode](#fatalcode) or
-a [WarningCode](#warningcode)), its bounded message and a `snippet` of the
-**first 40 characters of the input**. That snippet is the head of the
-message rather than the deviation's own segment, so it is usually the MSH
-header; it is deliberately not re-pointed at the offending segment, since
-doing so would move more clinical content into the unredacted field.
+error, carrying the warning's own code (so `code` is a [Hl7FatalCode](#hl7fatalcode) or
+a [Hl7WarningCode](#hl7warningcode)), its bounded message and its position.
 
 Test for the fatal codes you handle and treat any other `code` as an
-escalated warning: `err.code in FATAL_CODES` tells the two apart, and a
+escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a
 `switch` over `err.code` that lists the four fatal codes needs a `default`
 branch for the escalated warnings.
 
@@ -1919,8 +2088,8 @@ import { parseHL7, Hl7ParseError } from "@cosyte/hl7";
 try {
   parseHL7("");
 } catch (err) {
-  if (err instanceof Hl7ParseError && err.code === "EMPTY_INPUT") {
-    // handle empty input: err.position, err.snippet available
+  if (err instanceof Hl7ParseError && err.code === "HL7_EMPTY_INPUT") {
+    // handle empty input: err.position says where
   }
 }
 ```
@@ -1933,18 +2102,18 @@ try {
 
 ##### Constructor
 
-> **new Hl7ParseError**(`code`, `message`, `position`, `snippet`): [`Hl7ParseError`](#hl7parseerror)
+> **new Hl7ParseError**(`code`, `message`, `position`): [`Hl7ParseError`](#hl7parseerror)
 
 **`Internal`**
 
-Construct a new `Hl7ParseError`. All four fields are required so every
-thrower populates full positional context.
+Construct a new `Hl7ParseError`. Every thrower supplies the code, a bounded message and
+the position.
 
 ###### Parameters
 
 ###### code
 
-[`FatalCode`](#fatalcode) \| [`WarningCode`](#warningcode)
+[`Hl7FatalCode`](#hl7fatalcode) \| [`Hl7WarningCode`](#hl7warningcode)
 
 ###### message
 
@@ -1953,10 +2122,6 @@ thrower populates full positional context.
 ###### position
 
 [`Hl7Position`](#hl7position)
-
-###### snippet
-
-`string`
 
 ###### Returns
 
@@ -1970,18 +2135,161 @@ thrower populates full positional context.
 
 ##### code
 
-> `readonly` **code**: [`FatalCode`](#fatalcode) \| [`WarningCode`](#warningcode)
+> `readonly` **code**: [`Hl7FatalCode`](#hl7fatalcode) \| [`Hl7WarningCode`](#hl7warningcode)
 
-A [FatalCode](#fatalcode), or the [WarningCode](#warningcode) of a warning escalated by
+A [Hl7FatalCode](#hl7fatalcode), or the [Hl7WarningCode](#hl7warningcode) of a warning escalated by
 `{ strict: true }`.
 
 ##### position
 
 > `readonly` **position**: [`Hl7Position`](#hl7position)
 
-##### snippet
+Where the parser stopped: the segment, and the field where one is known.
 
-> `readonly` **snippet**: `string`
+##### ~~snippet~~
+
+> `readonly` **snippet**: `string` = `""`
+
+Always the empty string. It once held up to 40 characters of the input, which could be a
+patient's name or record number; an error now carries no text from the input.
+
+###### Deprecated
+
+Read `code` and `position` instead. This field is removed in the next minor
+release.
+
+***
+
+### Hl7ProfileDefinitionError
+
+Thrown by `defineHl7Profile()` and profile-validation code when a
+profile definition is structurally invalid: e.g. references an undefined
+parent, declares a malformed custom segment, or includes an unsupported
+date format. Callers may optionally supply the offending profile name for
+better diagnostics.
+
+#### Example
+
+```ts
+import { Hl7ProfileDefinitionError, defineHl7Profile } from "@cosyte/hl7";
+try {
+  defineHl7Profile({ name: "" });
+} catch (err) {
+  if (err instanceof Hl7ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new Hl7ProfileDefinitionError**(`code`, `message`, `profileName?`): [`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror)
+
+**`Internal`**
+
+Construct a new `Hl7ProfileDefinitionError`. `profileName` is optional so
+callers may omit it when the offending profile cannot be named
+(e.g. during initial validation before a name is parsed).
+
+###### Parameters
+
+###### code
+
+[`Hl7ProfileDefinitionErrorCode`](#hl7profiledefinitionerrorcode-1)
+
+###### message
+
+`string`
+
+###### profileName?
+
+`string`
+
+###### Returns
+
+[`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`Hl7ProfileDefinitionErrorCode`](#hl7profiledefinitionerrorcode-1)
+
+Which part of the definition was refused.
+
+##### profileName
+
+> `readonly` **profileName**: `string` \| `undefined`
+
+The name the profile gave itself, when it gave a usable one.
+
+***
+
+### Hl7UsageError
+
+Thrown when a call is made in a way the library refuses: a malformed dot-path, an edit to a
+segment the message does not hold, a builder input that lacks a part the message needs, or a
+streaming source that is not one. It replaces the native `TypeError` these calls threw, so a
+caller narrows with `instanceof` and then on `code`, as for every other error here.
+
+#### Example
+
+```ts
+import { Hl7UsageError, buildOru } from "@cosyte/hl7";
+try {
+  buildOru({ sendingApplication: "LAB", observations: [] });
+} catch (err) {
+  if (err instanceof Hl7UsageError) console.log(err.code); // "HL7_INVALID_BUILD_INPUT"
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new Hl7UsageError**(`code`, `message`): [`Hl7UsageError`](#hl7usageerror)
+
+**`Internal`**
+
+Construct a new `Hl7UsageError`.
+
+###### Parameters
+
+###### code
+
+[`Hl7UsageErrorCode`](#hl7usageerrorcode-1)
+
+###### message
+
+`string`
+
+###### Returns
+
+[`Hl7UsageError`](#hl7usageerror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`Hl7UsageErrorCode`](#hl7usageerrorcode-1)
+
+Why the call was refused.
 
 ***
 
@@ -2067,71 +2375,14 @@ The place in HL7 terms, such as `PID.5`, when one is known and has a safe shape.
 
 ***
 
-### ProfileDefinitionError
-
-Thrown by `defineProfile()` and profile-validation code when a
-profile definition is structurally invalid: e.g. references an undefined
-parent, declares a malformed custom segment, or includes an unsupported
-date format. Callers may optionally supply the offending profile name for
-better diagnostics.
-
-#### Example
-
-```ts
-import { ProfileDefinitionError } from "@cosyte/hl7";
-throw new ProfileDefinitionError(
-  "Unknown parent profile: epic-v7",
-  "my-epic-extension",
-);
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new ProfileDefinitionError**(`message`, `profileName?`): [`ProfileDefinitionError`](#profiledefinitionerror)
-
-**`Internal`**
-
-Construct a new `ProfileDefinitionError`. `profileName` is optional so
-callers may omit it when the offending profile cannot be named
-(e.g. during initial validation before a name is parsed).
-
-###### Parameters
-
-###### message
-
-`string`
-
-###### profileName?
-
-`string`
-
-###### Returns
-
-[`ProfileDefinitionError`](#profiledefinitionerror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### profileName
-
-> `readonly` **profileName**: `string` \| `undefined`
-
-***
-
 ### SchemaTargetError
 
 Thrown when emission is requested for a target this library does not support.
 Carries the requested name and the supported set as data as well as in the
-message, so a caller can react without parsing prose.
+message, so a caller can react without parsing prose. The requested name is
+echoed only when it has the shape of a target name (a letter or digit, then
+up to 63 letters, digits, dots, hyphens and underscores); any other string
+is `<withheld>`, in the message and in `requestedTarget`.
 
 #### Example
 
@@ -2141,6 +2392,7 @@ try {
   emitMessageSchema("openapi-3.1");
 } catch (error) {
   if (error instanceof SchemaTargetError) {
+    error.code; // "HL7_UNSUPPORTED_SCHEMA_TARGET"
     error.requestedTarget; // "openapi-3.1"
     error.supportedTargets; // ["json-schema-2020-12", "zod"]
   }
@@ -2175,11 +2427,17 @@ Build the error for one unsupported target name.
 
 #### Properties
 
+##### code
+
+> `readonly` **code**: `"HL7_UNSUPPORTED_SCHEMA_TARGET"`
+
+Why emission was refused.
+
 ##### requestedTarget
 
 > `readonly` **requestedTarget**: `string`
 
-The target name the caller asked for, verbatim.
+The target name the caller asked for, or `<withheld>` when it is not shaped like one.
 
 ##### supportedTargets
 
@@ -2295,7 +2553,7 @@ named-field access.
 
 The message's merged `dateFormats`, handed to every `Field` this
 segment builds so a typed `TS` coercion honors what the caller declared.
-Empty when neither `ParseOptions.dateFormats` nor the applied profile
+Empty when neither `Hl7ParseOptions.dateFormats` nor the applied profile
 declared any.
 
 ##### enc
@@ -2332,7 +2590,7 @@ Segment identifier: three characters with a leading letter, e.g. `"PID"`,
 **Canonical ASCII uppercase.** A sender that ships `pid` or `Obx`, which
 no segment identifier in the HL7 v2 standard does but which real feeds do,
 reports here as `PID` / `OBX`, so `msg.segments("PID")` matches it and a
-`SEGMENT_CASE` warning records the deviation. Read
+`HL7_SEGMENT_CASE` warning records the deviation. Read
 [Segment.raw](#raw-1)`.name` for the spelling that actually arrived.
 
 **Bounded, and it is `"<withheld>"` when the raw name is not that shape.**
@@ -2438,8 +2696,8 @@ that the wire message carried it.
 ###### Example
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const profile = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const profile = defineHl7Profile({
   name: "vendor",
   customSegments: { ZPI: { fields: { encounterId: 3 } } },
 });
@@ -3193,7 +3451,7 @@ import { splitBatch } from "@cosyte/hl7";
 const result = splitBatch(rawBatchFile);
 result.messages.length; // every message, batched or not
 result.batches.length; // === result.actualBatchCount
-result.warnings; // BATCH_COUNT_MISMATCH / BATCH_MISSING_TRAILER (counts only)
+result.warnings; // HL7_BATCH_COUNT_MISMATCH / HL7_BATCH_MISSING_TRAILER (counts only)
 ```
 
 #### Type Parameters
@@ -3279,7 +3537,7 @@ buildAck(inbound, { code: "AR", error: { conditionCode: "200" } });
 The acknowledgment disposition to emit in MSA-1 (HL7 Table 0008). One of
 `AA`/`AE`/`AR` (original) or `CA`/`CE`/`CR` (enhanced accept-level).
 Required: `buildAck` builds the disposition it is told. An unknown code
-is a programming error and throws `TypeError`.
+is a programming error and throws `Hl7UsageError`.
 
 ##### error?
 
@@ -3299,7 +3557,7 @@ verbatim regardless of mode: this field is advisory metadata for adapters
 
 ***
 
-### BuildAdtInit
+### BuildAdtInput
 
 Input for [buildAdt](#buildadt): the MSH envelope plus the typed segment bodies.
 
@@ -3412,15 +3670,15 @@ PV1 content. Optional; an (empty) PV1 is emitted regardless so the visit group i
 
 ***
 
-### BuildDftInit
+### BuildDftInput
 
 Input for [buildDft](#builddft): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildDftInit } from "@cosyte/hl7";
-const init: BuildDftInit = {
+import type { BuildDftInput } from "@cosyte/hl7";
+const init: BuildDftInput = {
   sendingApp: "CLINIC",
   receivingApp: "BILLING",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -3533,15 +3791,15 @@ PV1 content. Optional; a PV1 is emitted only when supplied.
 
 ***
 
-### BuildMdmInit
+### BuildMdmInput
 
 Input for [buildMdm](#buildmdm): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildMdmInit } from "@cosyte/hl7";
-const init: BuildMdmInit = {
+import type { BuildMdmInput } from "@cosyte/hl7";
+const init: BuildMdmInput = {
   sendingApp: "TRANSCRIPTION",
   receivingApp: "EHR",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -3654,7 +3912,7 @@ PV1 content. Optional; an (empty) PV1 is emitted regardless so the visit group i
 
 ***
 
-### BuildMessageInit
+### BuildMessageInput
 
 Input shape for `buildMessage`. Mirrors `msg.meta` 1-for-1 so
 read and write surfaces share field names (`sendingApp`, `sendingFacility`,
@@ -3752,15 +4010,15 @@ Defaults to `"2.5"`.
 
 ***
 
-### BuildOrmInit
+### BuildOrmInput
 
 Input for [buildOrm](#buildorm): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildOrmInit } from "@cosyte/hl7";
-const init: BuildOrmInit = {
+import type { BuildOrmInput } from "@cosyte/hl7";
+const init: BuildOrmInput = {
   sendingApp: "EHR",
   receivingApp: "LAB",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -3861,7 +4119,7 @@ Defaults to `"2.5"`.
 
 ***
 
-### BuildOruInit
+### BuildOruInput
 
 Input for [buildOru](#buildoru): the MSH envelope plus the typed segment bodies.
 
@@ -3964,15 +4222,15 @@ Defaults to `"2.5"`.
 
 ***
 
-### BuildSiuInit
+### BuildSiuInput
 
 Input for [buildSiu](#buildsiu): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildSiuInit } from "@cosyte/hl7";
-const init: BuildSiuInit = {
+import type { BuildSiuInput } from "@cosyte/hl7";
+const init: BuildSiuInput = {
   sendingApp: "SCHEDULING",
   receivingApp: "EHR",
   appointment: { fillerAppointmentId: "FL-2002", startDateTime: "20260801090000" },
@@ -4086,15 +4344,15 @@ PV1 content. Optional; emitted only when supplied, and only alongside a patient.
 
 ***
 
-### BuildVxuInit
+### BuildVxuInput
 
 Input for [buildVxu](#buildvxu): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildVxuInit } from "@cosyte/hl7";
-const init: BuildVxuInit = {
+import type { BuildVxuInput } from "@cosyte/hl7";
+const init: BuildVxuInput = {
   sendingApp: "CLINIC",
   receivingApp: "IIS",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -4203,7 +4461,7 @@ rule). `max` may be the literal `"*"` for "unbounded". Omitted bounds are
 unconstrained on that side.
 
 **Cardinality `min` is checked only when the element is present.** An absent
-**Required** element is reported as [FINDING\_CODES.PROFILE\_REQUIRED\_ABSENT](#profile_required_absent)
+**Required** element is reported as [HL7\_FINDING\_CODES.HL7\_PROFILE\_REQUIRED\_ABSENT](#hl7_profile_required_absent)
 (a usage finding), not a cardinality finding: so a missing `R` field with
 `cardinality.min = 1` yields exactly one finding, never two.
 
@@ -4387,7 +4645,7 @@ table, so the result does not depend on the runtime's ICU build).
 the parser decodes it) or `WINDOWS-1252`, the one set outside the table
 that the parser decodes; `false` for any other label.
 Drives the warning code on the verbatim path: recognized-but-`verbatim`
-→ `UNSUPPORTED_CHARSET`, unrecognized → `UNKNOWN_CHARSET`.
+→ `HL7_UNSUPPORTED_CHARSET`, unrecognized → `HL7_UNKNOWN_CHARSET`.
 
 ##### treatment
 
@@ -4714,12 +4972,12 @@ The value read at a location is the subcomponent at the coordinate, with an
 omitted `component` and `subcomponent` both defaulting to `1` (a coded
 element's code), exactly as a field rule's own `component` default does.
 `values` must carry at least one entry: a comparison with no value list is
-`PROFILE_MALFORMED`, and is a compile error where the author writes
+`HL7_PROFILE_MALFORMED`, and is a compile error where the author writes
 TypeScript.
 
 **A comparison against an element the message does not carry is
 unevaluatable**, not false: there is no content to compare. It is reported as
-[FINDING\_CODES.PROFILE\_CONDITION\_UNEVALUATABLE](#profile_condition_unevaluatable) rather than silently
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_CONDITION\_UNEVALUATABLE](#hl7_profile_condition_unevaluatable) rather than silently
 deciding the conditional.
 
 **The statement is quantified over repetitions and occurrences.** Where the
@@ -4757,7 +5015,7 @@ The element whose content the statement compares.
 
 The value list, at least one entry. For `matches` / `does not match` each
 entry is a regular-expression source; anything the platform cannot compile
-is `PROFILE_MALFORMED`.
+is `HL7_PROFILE_MALFORMED`.
 
 ##### verb
 
@@ -4782,13 +5040,13 @@ depends on its usage code: `[1..1]` for `R`, `[0..1]` for `RE` and `O`,
 `[1..1]` reduces to "present with a value exactly once" and `[0..0]` to
 "absent or empty": the observable is a presence finding, never a count
 finding. Declaring a `cardinality` here is
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed), not a silently-honored extra
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed), not a silently-honored extra
 constraint.
 
 **Declaring component rules CLOSES the field's component set.** A field rule
 that declares them says what that field's components are, so a present
 repetition carrying a non-empty value at an index the rule does not declare
-is [FINDING\_CODES.PROFILE\_UNDECLARED\_CONTENT](#profile_undeclared_content). A field rule that
+is [HL7\_FINDING\_CODES.HL7\_PROFILE\_UNDECLARED\_CONTENT](#hl7_profile_undeclared_content). A field rule that
 declares NONE declares no depth and is checked exactly as it always was: the
 undeclared-content check can never fire for it. "None" means no component
 rule reaches the engine, so an EMPTY list says exactly what omitting the
@@ -4837,9 +5095,9 @@ declares (see [UsageCode](#usagecode)). Its cardinality follows from it and is
 never declared beside it.
 
 - **`R`**: a present repetition SHALL carry a non-empty value here.
-  Absent ⇒ [FINDING\_CODES.PROFILE\_REQUIRED\_ABSENT](#profile_required_absent).
+  Absent ⇒ [HL7\_FINDING\_CODES.HL7\_PROFILE\_REQUIRED\_ABSENT](#hl7_profile_required_absent).
 - **`X`**: a present repetition SHALL NOT carry a value here. Present ⇒
-  [FINDING\_CODES.PROFILE\_NOT\_PERMITTED](#profile_not_permitted).
+  [HL7\_FINDING\_CODES.HL7\_PROFILE\_NOT\_PERMITTED](#hl7_profile_not_permitted).
 - **`RE`** / **`O`**: no presence constraint.
 - **`C`** / **`CE`** / **`B`** / a declared conditional: presence is **not
   evaluated**, on exactly the terms an undecided conditional field rule
@@ -4966,7 +5224,7 @@ offending field value.
 ```ts
 import type { ConformanceFinding } from "@cosyte/hl7";
 const f: ConformanceFinding = {
-  code: "PROFILE_VALUE_NOT_IN_SET",
+  code: "HL7_PROFILE_VALUE_NOT_IN_SET",
   severity: "error",
   locus: { segment: "PID", field: 8, component: 1 },
   message: 'PID-8 component 1 value is not in the profile value set (3 permitted codes).',
@@ -5042,7 +5300,7 @@ segment, field and component rule must declare a usage, and that usage must
 be `R`, `RE` or `X`, or a declared conditional both of whose outcomes are
 drawn from those three. A rule left at `C`, `CE`, `O` or `B`, a conditional
 whose outcomes are not, and a rule that declares no usage at all each refuse
-the claim as [FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed) rather than being
+the claim as [HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed) rather than being
 accepted on the author's word.
 
 The level changes NO message check: it alters which findings can fire for a
@@ -5097,10 +5355,10 @@ Present on EVERY result, including one for a profile so malformed its name
 could not be read. A profile that declares no level is assessed and echoed
 as `constrainable`; a profile whose declaration is not one of the three
 levels is echoed the same way, alongside the
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed) finding that names it.
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed) finding that names it.
 
 **A REFUSED `implementable` claim is never echoed here.** Where the engine
-returned `PROFILE_MALFORMED` findings it did not complete the assessment
+returned `HL7_PROFILE_MALFORMED` findings it did not complete the assessment
 the claim asserts, so the level in force falls back to `constrainable`
 rather than repeating a claim nothing verified.
 
@@ -5271,7 +5529,7 @@ CQ.2 Units (nested coded element).
 ### CustomSegmentDefinition
 
 Shape of a single segment field-name declaration used by profile authoring
-(`defineProfile()`). `fields` maps a caller-visible field NAME to its
+(`defineHl7Profile()`). `fields` maps a caller-visible field NAME to its
 1-indexed HL7 position within the segment. Declared here (alongside
 `Profile`) to keep the parser's type module the single source of truth;
 `src/profiles/define.ts` re-exports this type, so consumers can write
@@ -5566,29 +5824,24 @@ const mrn: CX = {
 
 ### DateParts
 
-The calendar components a datetime actually STATED, as a frozen plain
-object. A component the value did not state is ABSENT: the key is not
-present at all rather than present with `undefined`, so `Object.keys()` is
-exactly the set of stated components and the value's precision is
-recoverable from it. There is no `raw`, `valid` or `precision` key here:
-that fidelity metadata stays on [DtmParts](#dtmparts).
+The date-parts value every `@cosyte` parser hands back, field for field the
+`DateParts` that `@cosyte/dates` defines, so a value from
+[toDateParts](#todateparts) is accepted by `@cosyte/dates` as it is. It is declared
+here rather than imported so this package keeps no runtime or type
+dependency.
 
-`month` is SPEC-NATIVE 1 to 12, never the JS `Date` 0 to 11. Delete
-`offsetMinutes` and what is left is accepted as-is by
-`Temporal.PlainDateTime.from` and luxon's `DateTime.fromObject`, with no key
-rename and no value adjustment. That compatibility is the reason for the
-shape; neither library is a dependency here, and neither needs to be.
+Components are present from the most significant downward with no gaps,
+and the least significant present component is the value's precision.
+`month` is spec-native 1 to 12. An absent `offsetMinutes` means the offset is
+unknown, which is not UTC.
 
 #### Example
 
 ```ts
-import { parseDtm, toObject } from "@cosyte/hl7";
+import { parseDtm, toDateParts } from "@cosyte/hl7";
 
-toObject(parseDtm("19880705"));
+toDateParts(parseDtm("19880705"));
 // { year: 1988, month: 7, day: 5 }: three keys, no zero-fill
-
-Object.keys(toObject(parseDtm("1970")) ?? {});
-// ["year"]: a year-precision value states one component
 ```
 
 #### Properties
@@ -5597,61 +5850,56 @@ Object.keys(toObject(parseDtm("1970")) ?? {});
 
 > `readonly` `optional` **day?**: `number`
 
-Day of month, 1 to 31.
+1 to 31, and a day that exists in the given month of the given year.
+
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second precision as a fraction of one second: `0 <= fraction < 1`.
 
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
 
-Hour, 0 to 23.
-
-##### millisecond?
-
-> `readonly` `optional` **millisecond?**: `number`
-
-Milliseconds, derived from the stated fractional second by taking its
-first three digits VERBATIM and right-padding with zeroes (`"5"` is 500,
-`"0500"` is 50, `"123456"` is 123). Never computed by multiplying a
-floating-point fraction by 1000, which loses the last digit on values such
-as 0.123. Absent when the value stated no fraction.
+0 to 23.
 
 ##### minute?
 
 > `readonly` `optional` **minute?**: `number`
 
-Minute, 0 to 59.
+0 to 59.
 
 ##### month?
 
 > `readonly` `optional` **month?**: `number`
 
-Month, 1 to 12 (spec-native, NOT the JS `Date` 0 to 11).
+1 to 12, spec-native. January is 1.
 
 ##### offsetMinutes?
 
 > `readonly` `optional` **offsetMinutes?**: `number`
 
-Signed minutes east of UTC, present IF AND ONLY IF the value carried an
-explicit offset. A stated zero offset (including HL7's `-0000`) is present
-as `0`. Never synthesized from the host machine's zone.
+Signed minutes from UTC, -1439 to 1439. Absent means the offset is unknown.
+It never means zero, and it is never filled in from the host zone.
 
 ##### second?
 
 > `readonly` `optional` **second?**: `number`
 
-Second, 0 to 59.
+0 to 59. Leap seconds are not representable.
 
 ##### year?
 
 > `readonly` `optional` **year?**: `number`
 
-Four-digit year, exactly as stated. A year below 100 stays below 100.
+Four digits, 1000 to 9999. Two-digit years are never interpreted.
 
 ***
 
 ### DefinedProfile
 
-The profile [defineProfile](#defineprofile) produces for one options object: every
+The profile [defineHl7Profile](#definehl7profile) produces for one options object: every
 member of the general [Profile](#profile-4) interface, with `customSegments` at the
 declarations that options object actually carries (its own, merged with every
 parent's).
@@ -5664,8 +5912,8 @@ up rather than hitting a type error.
 #### Example
 
 ```ts
-import { defineProfile, type Profile } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, type Profile } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -5695,7 +5943,7 @@ The merged declarations, at the literal segment types and field names.
 
 > `readonly` `optional` **dateFormats?**: readonly `string`[]
 
-Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
+Date formats this vendor writes. Merged after `Hl7ParseOptions.dateFormats`
 and honored on every datetime the library returns, exactly as the option
 form is.
 
@@ -5770,22 +6018,22 @@ without it.
 
 ***
 
-### DefineProfileOptions
+### DefineHl7ProfileOptions
 
-Options accepted by `defineProfile()`. Mirrors the locked
+Options accepted by `defineHl7Profile()`. Mirrors the locked
 `Profile` shape plus the `extends` input key. Every field except
 `name` is optional.
 
 #### Example
 
 ```ts
-import { defineProfile, type DefineProfileOptions } from "@cosyte/hl7";
-const opts: DefineProfileOptions = {
+import { defineHl7Profile, type DefineHl7ProfileOptions } from "@cosyte/hl7";
+const opts: DefineHl7ProfileOptions = {
   name: "my-lab",
   dateFormats: ["MM/DD/YYYY"],
   customSegments: { ZLB: { fields: { noteText: 3 } } },
 };
-const profile = defineProfile(opts);
+const profile = defineHl7Profile(opts);
 ```
 
 #### Properties
@@ -5992,18 +6240,17 @@ DG1-6 diagnosis type (A=admitting, W=working, F=final).
 ### DotPath
 
 Parsed representation of a dot-path string. Produced by `parsePath`,
-consumed by `resolvePath`. All numeric indices are normalized to the
-internal convention (segmentIndex = 0-based occurrence, fieldIndex =
-1-based HL7 field number, repetitionIndex = 0-based rep, componentIndex
-and subcomponentIndex = 1-based HL7 positions).
+consumed by `resolvePath`. `segmentIndex` is a 0-based occurrence count;
+every number the standard assigns (field, repetition, component,
+subcomponent) is 1-based, as in `Hl7Position`.
 
 #### Example
 
 ```ts
 import { parsePath } from "@cosyte/hl7";
-parsePath("OBX[2].5.1");
+parsePath("OBX[2].5[1].1");
 // { segmentType: "OBX", segmentIndex: 2, fieldIndex: 5,
-//   repetitionIndex: 0, componentIndex: 1 }
+//   repetitionIndex: 1, componentIndex: 1 }
 ```
 
 #### Properties
@@ -6024,7 +6271,7 @@ parsePath("OBX[2].5.1");
 
 > `readonly` `optional` **repetitionIndex?**: `number`
 
-0-based repetition index; defaults to 0 when `[N]` is omitted.
+1-based repetition number, as `Hl7Position.repetitionIndex`; the first when `[N]` is omitted.
 
 ##### segmentIndex
 
@@ -6126,9 +6373,9 @@ disagree: a value whose readings coincide is resolved, not refused.
 
 ##### code
 
-> `readonly` **code**: `"AMBIGUOUS_DATE_ORDER"`
+> `readonly` **code**: `"HL7_AMBIGUOUS_DATE_ORDER"`
 
-Always [AMBIGUOUS\_DATE\_ORDER](#ambiguous_date_order): the stable identifier to compare on.
+Always [HL7\_AMBIGUOUS\_DATE\_ORDER](#hl7_ambiguous_date_order): the stable identifier to compare on.
 
 ##### message
 
@@ -6310,7 +6557,7 @@ Four-digit year.
 
 ***
 
-### DtmToDateOptions
+### ~~DtmToDateOptions~~
 
 Options controlling how [dtmToDate](#dtmtodate) resolves a missing timezone.
 
@@ -6324,9 +6571,14 @@ dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 });
 dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: -300 });
 ```
 
+#### Deprecated
+
+Use the `ZoneOptions` of `@cosyte/dates`. This type is removed in the
+next minor release.
+
 #### Properties
 
-##### assumeOffsetMinutes?
+##### ~~assumeOffsetMinutes?~~
 
 > `readonly` `optional` **assumeOffsetMinutes?**: `number`
 
@@ -6606,7 +6858,7 @@ IDENTITY, not by string equality: a feed sending `loinc`, `LOINC` or `LN`
 all match a binding of `LN`, because each resolves to the same registered
 acronym. A repetition whose coding-system component resolves to anything
 else, including nothing at all, is
-[FINDING\_CODES.PROFILE\_CODING\_SYSTEM\_MISMATCH](#profile_coding_system_mismatch).
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_CODING\_SYSTEM\_MISMATCH](#hl7_profile_coding_system_mismatch).
 
 **Opt-in and independent.** Omitting it leaves a `valueSet` rule behaving
 exactly as it always has. Declaring it adds a SECOND check rather than
@@ -6616,7 +6868,7 @@ wrong on both counts yields exactly one of each.
 
 **Recognition is this library's own frozen subset, not the whole
 registry.** An identifier it does not recognize is refused when the profile
-is defined ([FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed)), rather than silently
+is defined ([HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed)), rather than silently
 compared against a system that cannot be resolved: so a local or
 site-specific system cannot be bound, and a consumer with one keeps the
 bare `valueSet`. A binding declared without a `valueSet` is refused the
@@ -6664,7 +6916,7 @@ Per-component rules for this field: what its components ARE and what each
 one's usage is. Applied **per present repetition**.
 
 **Declaring them closes the field's component set**, which is what makes
-[FINDING\_CODES.PROFILE\_UNDECLARED\_CONTENT](#profile_undeclared_content) decidable: a present
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_UNDECLARED\_CONTENT](#hl7_profile_undeclared_content) decidable: a present
 repetition carrying a non-empty value at an index no rule here declares is
 content the profile never specified, and the HL7 conformance methodology
 counts that as a conformance violation rather than harmless extra content
@@ -6747,7 +6999,7 @@ PHI-free** and never carries a field value.
 
 A finding with no [field](#field-4) is **segment-level** (presence / cardinality
 of the segment itself); a finding with a `field` is **field-level**. For a
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed) diagnostic (a defect in the profile,
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed) diagnostic (a defect in the profile,
 not the message) `segment` may be the sentinel `"(profile)"`.
 
 #### Properties
@@ -6775,7 +7027,8 @@ value-set, a component rule's own usage, or undeclared content.
 
 > `readonly` `optional` **repetition?**: `number`
 
-0-indexed field repetition, when the finding is repetition-scoped.
+1-indexed field repetition, when the finding is repetition-scoped: the number HL7 gives it, as
+in `Hl7Position.repetitionIndex` and a dot-path's `[N]`.
 
 ##### segment
 
@@ -6820,6 +7073,121 @@ const authority: HD = { namespaceId: "EPIC", universalId: "1.2.840.114350", univ
 
 ***
 
+### Hl7ParseOptions
+
+Options accepted by `parseHL7` to tune lenient/strict behavior, inject a
+profile, and configure optional preprocessing steps. Every field is
+optional; `parseHL7(raw, {})` is valid and produces the library defaults.
+
+#### Remarks
+
+With `exactOptionalPropertyTypes: true`, callers cannot pass
+`{ strict: undefined }`: either omit the key or pass a boolean. The
+`profile: null` form is the explicit opt-out from the process-scoped
+default profile; `profile` omitted means "use the
+default if one is registered".
+
+#### Example
+
+```ts
+import { parseHL7, type Hl7ParseOptions } from "@cosyte/hl7";
+const opts: Hl7ParseOptions = {
+  strict: true,
+  onWarning: (w) => console.warn(w.code),
+  dateFormats: ["YYYY-MM-DD"],
+};
+parseHL7(raw, opts);
+```
+
+#### Extended by
+
+- [`ParseHl7XmlOptions`](#parsehl7xmloptions)
+
+#### Properties
+
+##### charset?
+
+> `readonly` `optional` **charset?**: `string`
+
+Override the character set used to decode `Buffer` input. When supplied
+this wins over MSH-18 auto-discovery. When both are supplied and they
+disagree (after alias normalization) the parser emits
+`HL7_ENCODING_MISMATCH` and honors this override. Ignored for `string`
+input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
+parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
+Windows characters, where `8859/1` keeps them as C1 controls.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+parseHL7(buf, { charset: "ISO-8859-1" });
+parseHL7(buf, { charset: "WINDOWS-1252" });
+```
+
+##### dateFormats?
+
+> `readonly` `optional` **dateFormats?**: readonly `string`[]
+
+Date formats your sender writes, tried in order after the canonical HL7
+shape fails. They reach **every** datetime the library returns, from
+`msg.meta.timestamp` to `patient.dateOfBirth` to an appointment's start
+time, and a `TS` that matched one names it on `matchedFormat`.
+
+These are tried ahead of an applied profile's own `dateFormats`, and they
+are the ONLY non-canonical formats a typed datetime field accepts: a value
+you have not described stays `valid: false` rather than being guessed at.
+Tokens come from `SUPPORTED_DATE_TOKENS`; an entry with no supported token
+matches nothing rather than throwing.
+
+##### lazy?
+
+> `readonly` `optional` **lazy?**: `boolean`
+
+Build each segment's tree the first time something reads it (the default, `true`), or every
+segment's tree during the parse (`false`).
+
+Either way the parse reads the whole message once and reports every warning before it
+returns: `warnings`, `strict` and `onWarning` behave the same in both modes, and a problem is
+never reported later, on first read. A lazy parse keeps the message text and where each
+segment starts, and builds a segment's tree when `segments()`, `part()`, `get()`, a helper or
+an edit first reads it, then keeps it on the message. Reading a few segments of a long
+message builds those few.
+
+Some reads build every segment: `rawSegments`, `toString()`, `toJSON()`, `prettyPrint()`,
+and a helper that reads every segment of a type (such as `observations()`, which reads each
+OBX). Pass `false` to build the whole tree during the parse instead, for example to keep the
+cost of the build inside the parse call.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const eager = parseHL7(raw, { lazy: false });
+```
+
+##### onWarning?
+
+> `readonly` `optional` **onWarning?**: [`OnWarningCallback`](#onwarningcallback)
+
+##### profile?
+
+> `readonly` `optional` **profile?**: [`Profile`](#profile-4) \| `null`
+
+##### strict?
+
+> `readonly` `optional` **strict?**: `boolean`
+
+##### stripMllpFraming?
+
+> `readonly` `optional` **stripMllpFraming?**: `boolean`
+
+##### trimFields?
+
+> `readonly` `optional` **trimFields?**: `boolean`
+
+***
+
 ### Hl7ParseWarning
 
 Data shape for every Tier-2 warning emitted by the parser. Warnings are
@@ -6832,7 +7200,7 @@ subclass) so they can be safely accumulated into
 ```ts
 import type { Hl7ParseWarning } from "@cosyte/hl7";
 const w: Hl7ParseWarning = {
-  code: "UNKNOWN_SEGMENT",
+  code: "HL7_UNKNOWN_SEGMENT",
   message: "Unknown segment: ZZZ",
   position: { segmentIndex: 4 },
 };
@@ -6842,7 +7210,7 @@ const w: Hl7ParseWarning = {
 
 ##### code
 
-> `readonly` **code**: [`WarningCode`](#warningcode)
+> `readonly` **code**: [`Hl7WarningCode`](#hl7warningcode)
 
 ##### message
 
@@ -6862,7 +7230,7 @@ Positional context attached to every warning and fatal error.
 `fieldIndex: 3` on MSH is MSH-3 and `repetitionIndex: 1` is the first
 repetition (see `RawSegment.fields` for the index 0 slot convention). All
 fields past `segmentIndex` are optional: for a top-level fatal like
-`EMPTY_INPUT` only `segmentIndex: 0` is populated; for a tokenizer warning
+`HL7_EMPTY_INPUT` only `segmentIndex: 0` is populated; for a tokenizer warning
 deep inside a subcomponent all five indices may be set.
 
 #### Remarks
@@ -6883,21 +7251,31 @@ const pos: Hl7Position = { segmentIndex: 2, fieldIndex: 5 };
 
 > `readonly` `optional` **componentIndex?**: `number`
 
+1-based component number within the repetition.
+
 ##### fieldIndex?
 
 > `readonly` `optional` **fieldIndex?**: `number`
+
+1-based HL7 field number: 3 on MSH is MSH-3.
 
 ##### repetitionIndex?
 
 > `readonly` `optional` **repetitionIndex?**: `number`
 
+1-based repetition number within the field, as a dot-path's `[N]` numbers it.
+
 ##### segmentIndex
 
 > `readonly` **segmentIndex**: `number`
 
+0-based index of the segment in the message, counting every segment: MSH is 0.
+
 ##### subcomponentIndex?
 
 > `readonly` `optional` **subcomponentIndex?**: `number`
+
+1-based subcomponent number within the component.
 
 ***
 
@@ -6914,7 +7292,7 @@ present in the message is dropped, including a nonconforming MRG in a
 link/add message (surfaced as a `prior`-role party).
 
 `warnings` carries the event's own fail-safe warnings (currently
-`MERGE_MISSING_PRIOR_OR_SURVIVOR`); they are scoped to the event and are
+`HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR`); they are scoped to the event and are
 NOT appended to `Hl7Message.warnings` (a read-side helper never mutates
 the message).
 
@@ -7997,7 +8375,7 @@ RXE-25 give strength numeric value (strict-parsed; never `NaN`).
 
 ### MessageProfileClaim
 
-One MSH-21 repetition that names something: its 0-indexed position and its `EI`.
+One MSH-21 repetition that names something: its 1-indexed position and its `EI`.
 
 #### Extended by
 
@@ -8016,7 +8394,7 @@ The repetition read as an `EI`, decoded, with absent components omitted.
 
 > `readonly` **repetition**: `number`
 
-0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
+1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
 
 ***
 
@@ -8146,7 +8524,7 @@ The repetition read as an `EI`, decoded, with absent components omitted.
 
 > `readonly` **repetition**: `number`
 
-0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
+1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
 
 ###### Inherited from
 
@@ -8191,7 +8569,7 @@ Why the repetition matched nothing.
 
 > `readonly` **repetition**: `number`
 
-0-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
+1-indexed MSH-21 repetition, counting empty repetitions, as `FindingLocus.repetition` does.
 
 ###### Inherited from
 
@@ -8334,7 +8712,7 @@ An empty list means "match on message code alone" (e.g. `ACK`).
 ### Meta
 
 MSH-derived message metadata. Always defined on
-`Hl7Message.meta` (MSH absence throws `NO_MSH_SEGMENT` at parse time);
+`Hl7Message.meta` (MSH absence throws `HL7_NO_MSH_SEGMENT` at parse time);
 individual fields are optional because vendor-quirky messages routinely
 omit pieces of MSH. `timestamp` is the fidelity `TS` (precision +
 timezone preserved), not an eager UTC-assuming `Date`.
@@ -9655,7 +10033,7 @@ const options: ParseHl7XmlOptions = { strict: true, limits: { maxDepth: 32 } };
 
 #### Extends
 
-- [`ParseOptions`](#parseoptions)
+- [`Hl7ParseOptions`](#hl7parseoptions)
 
 #### Properties
 
@@ -9666,7 +10044,7 @@ const options: ParseHl7XmlOptions = { strict: true, limits: { maxDepth: 32 } };
 Override the character set used to decode `Buffer` input. When supplied
 this wins over MSH-18 auto-discovery. When both are supplied and they
 disagree (after alias normalization) the parser emits
-`ENCODING_MISMATCH` and honors this override. Ignored for `string`
+`HL7_ENCODING_MISMATCH` and honors this override. Ignored for `string`
 input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
 parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
 Windows characters, where `8859/1` keeps them as C1 controls.
@@ -9681,7 +10059,7 @@ parseHL7(buf, { charset: "WINDOWS-1252" });
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`charset`](#charset-2)
+[`Hl7ParseOptions`](#hl7parseoptions).[`charset`](#charset-1)
 
 ##### dateFormats?
 
@@ -9700,7 +10078,7 @@ matches nothing rather than throwing.
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`dateFormats`](#dateformats-6)
+[`Hl7ParseOptions`](#hl7parseoptions).[`dateFormats`](#dateformats-5)
 
 ##### lazy?
 
@@ -9730,7 +10108,7 @@ const eager = parseHL7(raw, { lazy: false });
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`lazy`](#lazy-1)
+[`Hl7ParseOptions`](#hl7parseoptions).[`lazy`](#lazy)
 
 ##### limits?
 
@@ -9744,7 +10122,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`onWarning`](#onwarning-3)
+[`Hl7ParseOptions`](#hl7parseoptions).[`onWarning`](#onwarning-2)
 
 ##### profile?
 
@@ -9752,7 +10130,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`profile`](#profile-3)
+[`Hl7ParseOptions`](#hl7parseoptions).[`profile`](#profile-1)
 
 ##### strict?
 
@@ -9760,7 +10138,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`strict`](#strict-1)
+[`Hl7ParseOptions`](#hl7parseoptions).[`strict`](#strict)
 
 ##### stripMllpFraming?
 
@@ -9768,7 +10146,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`stripMllpFraming`](#stripmllpframing-1)
+[`Hl7ParseOptions`](#hl7parseoptions).[`stripMllpFraming`](#stripmllpframing)
 
 ##### trimFields?
 
@@ -9776,122 +10154,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`trimFields`](#trimfields-1)
-
-***
-
-### ParseOptions
-
-Options accepted by `parseHL7` to tune lenient/strict behavior, inject a
-profile, and configure optional preprocessing steps. Every field is
-optional; `parseHL7(raw, {})` is valid and produces the library defaults.
-
-#### Remarks
-
-With `exactOptionalPropertyTypes: true`, callers cannot pass
-`{ strict: undefined }`: either omit the key or pass a boolean. The
-`profile: null` form is the explicit opt-out from the process-scoped
-default profile; `profile` omitted means "use the
-default if one is registered".
-
-#### Example
-
-```ts
-import { parseHL7, type ParseOptions } from "@cosyte/hl7";
-const opts: ParseOptions = {
-  strict: true,
-  onWarning: (w) => console.warn(w.code),
-  dateFormats: ["YYYY-MM-DD"],
-};
-parseHL7(raw, opts);
-```
-
-#### Extended by
-
-- [`ParseHl7XmlOptions`](#parsehl7xmloptions)
-
-#### Properties
-
-##### charset?
-
-> `readonly` `optional` **charset?**: `string`
-
-Override the character set used to decode `Buffer` input. When supplied
-this wins over MSH-18 auto-discovery. When both are supplied and they
-disagree (after alias normalization) the parser emits
-`ENCODING_MISMATCH` and honors this override. Ignored for `string`
-input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
-parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
-Windows characters, where `8859/1` keeps them as C1 controls.
-
-###### Example
-
-```ts
-import { parseHL7 } from "@cosyte/hl7";
-parseHL7(buf, { charset: "ISO-8859-1" });
-parseHL7(buf, { charset: "WINDOWS-1252" });
-```
-
-##### dateFormats?
-
-> `readonly` `optional` **dateFormats?**: readonly `string`[]
-
-Date formats your sender writes, tried in order after the canonical HL7
-shape fails. They reach **every** datetime the library returns, from
-`msg.meta.timestamp` to `patient.dateOfBirth` to an appointment's start
-time, and a `TS` that matched one names it on `matchedFormat`.
-
-These are tried ahead of an applied profile's own `dateFormats`, and they
-are the ONLY non-canonical formats a typed datetime field accepts: a value
-you have not described stays `valid: false` rather than being guessed at.
-Tokens come from `SUPPORTED_DATE_TOKENS`; an entry with no supported token
-matches nothing rather than throwing.
-
-##### lazy?
-
-> `readonly` `optional` **lazy?**: `boolean`
-
-Build each segment's tree the first time something reads it (the default, `true`), or every
-segment's tree during the parse (`false`).
-
-Either way the parse reads the whole message once and reports every warning before it
-returns: `warnings`, `strict` and `onWarning` behave the same in both modes, and a problem is
-never reported later, on first read. A lazy parse keeps the message text and where each
-segment starts, and builds a segment's tree when `segments()`, `part()`, `get()`, a helper or
-an edit first reads it, then keeps it on the message. Reading a few segments of a long
-message builds those few.
-
-Some reads build every segment: `rawSegments`, `toString()`, `toJSON()`, `prettyPrint()`,
-and a helper that reads every segment of a type (such as `observations()`, which reads each
-OBX). Pass `false` to build the whole tree during the parse instead, for example to keep the
-cost of the build inside the parse call.
-
-###### Example
-
-```ts
-import { parseHL7 } from "@cosyte/hl7";
-const eager = parseHL7(raw, { lazy: false });
-```
-
-##### onWarning?
-
-> `readonly` `optional` **onWarning?**: [`OnWarningCallback`](#onwarningcallback)
-
-##### profile?
-
-> `readonly` `optional` **profile?**: [`Profile`](#profile-4) \| `null`
-
-##### strict?
-
-> `readonly` `optional` **strict?**: `boolean`
-
-##### stripMllpFraming?
-
-> `readonly` `optional` **stripMllpFraming?**: `boolean`
-
-##### trimFields?
-
-> `readonly` `optional` **trimFields?**: `boolean`
+[`Hl7ParseOptions`](#hl7parseoptions).[`trimFields`](#trimfields)
 
 ***
 
@@ -10049,7 +10312,7 @@ not repeat: when it does, this is the first repetition and `warnings` says so.
 
 > `readonly` `optional` **warnings?**: readonly [`Hl7ParseWarning`](#hl7parsewarning)[]
 
-The view's own warnings, in field order: a `NON_REPEATING_FIELD_REPEATED`
+The view's own warnings, in field order: a `HL7_NON_REPEATING_FIELD_REPEATED`
 for each of PID-35, PID-36 and PID-37 that holds more than one repetition,
 of which the view read only the first. OMITTED when there are none. They
 are not appended to `Hl7Message.warnings`, which a read-side view never
@@ -10150,12 +10413,12 @@ is inherently PHI-free and is safe to name in a finding.
 The coordinate narrows from the outside in: a `component` needs a `field`,
 and a `subcomponent` needs a `component`. A location that skips a level names
 no addressable element and is refused as
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed), as is a location whose `segment` is
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed), as is a location whose `segment` is
 not a valid segment name.
 
 **A comparison statement needs a `field`.** A segment on its own has no
 single content to compare, so a [ComparisonPredicate](#comparisonpredicate) whose location
-stops at the segment is also `PROFILE_MALFORMED`. A
+stops at the segment is also `HL7_PROFILE_MALFORMED`. A
 [PresencePredicate](#presencepredicate) may stop there: it asks whether the segment occurs.
 
 #### Example
@@ -10234,13 +10497,13 @@ Which of the two presence statements this is.
 
 Structural placeholder for HL7 profiles. A profile bundles vendor-specific
 tolerances, date formats, custom segment definitions, and optional
-callbacks. Profiles are built with the `defineProfile()` factory.
+callbacks. Profiles are built with the `defineHl7Profile()` factory.
 
 `customSegments` is narrowed to the locked `CustomSegmentDefinition` shape,
 and `Profile` carries an optional `describe?` method
-so `defineProfile()`-produced profiles can be introspected without
+so `defineHl7Profile()`-produced profiles can be introspected without
 consumers needing to narrow away from the `Profile` type. The `describe`
-method is only populated by `defineProfile()`: hand-authored `Profile`
+method is only populated by `defineHl7Profile()`: hand-authored `Profile`
 objects may omit it.
 
 #### Example
@@ -10270,7 +10533,7 @@ const epic: Profile = {
 
 > `readonly` `optional` **dateFormats?**: readonly `string`[]
 
-Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
+Date formats this vendor writes. Merged after `Hl7ParseOptions.dateFormats`
 and honored on every datetime the library returns, exactly as the option
 form is.
 
@@ -10332,8 +10595,8 @@ because the segment type is not knowable from a walk.
 #### Example
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   customSegments: { ZDP: { fields: { departmentCode: 3, departmentName: 4 } } },
 });
@@ -10440,7 +10703,7 @@ changes no parsing behavior.
 MSH-derived message metadata (type, controlId, timestamp, version, etc.).
 Plain object. Memoized: `msg.meta === msg.meta` across
 reads until mutation invalidates. Always defined (MSH absence
-throws `NO_MSH_SEGMENT` at parse time).
+throws `HL7_NO_MSH_SEGMENT` at parse time).
 
 ###### Example
 
@@ -10495,7 +10758,7 @@ misroute/truncation safety net, NOT a conformance validator.
 Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
 Required segment groups are present and which are entirely absent
 (`missingGroups`: the same set the parser flags as
-`MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
+`HL7_MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
 is `false` and `missingGroups` is empty. Memoized.
 
 ###### Example
@@ -10540,12 +10803,12 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 
 #### Methods
 
-##### addSegment()
+##### ~~addSegment()~~
 
 > **addSegment**(`name`, `fields`): `this`
 
 Append a new segment to the end of the message. `name` must match
-`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
 
 `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
 produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -10578,6 +10841,11 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 msg.addSegment("NTE", ["", "note text"]);
 msg.get("NTE.2"); // "note text"
 ```
+
+###### Deprecated
+
+Use [withSegment](#withsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -10753,10 +11021,10 @@ for (const doc of msg.documents()) {
 
 > **get**(`path`): `string` \| `undefined`
 
-Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
-resolve: never throws on missing path. Throws `TypeError`
+resolve: never throws on missing path. Throws `Hl7UsageError`
 on malformed path syntax (e.g. `"pid.5"`, empty string).
 
 ###### Parameters
@@ -10821,7 +11089,7 @@ Returns `[]` when the trigger event is not in the identity family. The
 recognized set is floored by the published message structures: every ADT
 trigger event whose structure requires MRG is recognized. Not
 memoized. Never throws; incomplete merge pairs surface a
-`MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
+`HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
 
 ###### Returns
 
@@ -11204,7 +11472,7 @@ const view = msg.prettyPrint(); // a debug view of patient data: never log it
 
 [`Hl7Message`](#hl7message).[`prettyPrint`](#prettyprint)
 
-##### removeSegment()
+##### ~~removeSegment()~~
 
 > **removeSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
 
@@ -11214,10 +11482,10 @@ Remove segments by type + occurrence or by type + all. Call shapes:
 - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
 - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
 
-`MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+`MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
 HL7 message must retain its MSH segment). Unknown segment types are a
 no-op (idempotent; no throw). Segment name must match the same shape
-regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
 
 Invalidates caches on return; warnings untouched.
 
@@ -11242,6 +11510,11 @@ msg.removeSegment("NTE");                // remove first NTE
 msg.removeSegment("OBX", 1);             // remove second OBX
 msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
 ```
+
+###### Deprecated
+
+Use [withoutSegment](#withoutsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -11273,7 +11546,7 @@ readonly [`Segment`](#segment)\<[`ProfileFieldName`](#profilefieldname)\<`P`, `S
 
 [`Hl7Message`](#hl7message).[`segments`](#segments)
 
-##### setComposite()
+##### ~~setComposite()~~
 
 > **setComposite**\<`K`\>(`path`, `kind`, `value`): `this`
 
@@ -11288,10 +11561,10 @@ forging a component boundary. No hand-assembly of `^`/`&`/`~`.
 
 The path must resolve to a **field** (`"PID.5"`) or a specific
 **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
-index 0 and other repetitions of the field are preserved.
+the first (`[1]`) and other repetitions of the field are preserved.
 
 Never fabricates: an omitted optional composite field encodes to an
 empty/absent component, never a defaulted value; an all-empty composite
@@ -11332,11 +11605,16 @@ msg.setComposite("PID.7", "TS", "19880705");
 msg.get("PID.5.1"); // "Smith"
 ```
 
+###### Deprecated
+
+Use [withComposite](#withcomposite), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`setComposite`](#setcomposite)
 
-##### setField()
+##### ~~setField()~~
 
 > **setField**(`path`, `value`): `this`
 
@@ -11344,7 +11622,7 @@ Set the string value at a dot-path. Mutates the underlying tree and
 returns `this` for chaining. Auto-creates missing repetitions,
 components, and subcomponents WITHIN an existing field, but does NOT
 auto-create segments: callers must `addSegment` first (throws
-`TypeError` with an actionable message otherwise).
+`Hl7UsageError` with an actionable message otherwise).
 
 The value is accepted verbatim: unescaped delimiter characters are NOT
 rejected on input. Re-escaping is the serializer's concern.
@@ -11374,8 +11652,13 @@ The frozen `warnings` array is never touched.
 ```ts
 msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
-msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
+
+###### Deprecated
+
+Use [withField](#withfield), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -11383,7 +11666,7 @@ msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
 
 ##### toBytes()
 
-> **toBytes**(`options?`): `Buffer`
+> **toBytes**(`options?`): `Uint8Array`
 
 Write this message as bytes in the character set it declares in MSH-18 (its first
 repetition), or in `options.charset`, the way `parseHL7` reads a `Buffer` in that set. The
@@ -11394,7 +11677,7 @@ written as UTF-8; a declared `ASCII` as 7-bit ASCII; `8859/1` one byte per chara
 
 A set the parser does not decode (`8859/9`, `8859/11`, the East Asian sets, an unrecognized
 label) has no table here either. When the parser kept a message's bytes as a latin1 reading
-(it raised `UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`), a segment not edited since the read is
+(it raised `HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`), a segment not edited since the read is
 written back as the bytes it was read from, as long as MSH-18 still names the set it named then
 (or `options.charset` names that same set). Every other segment, and a message from a string or
 a builder that declares such a set, must be ASCII. `UNICODE UTF-16` and `UNICODE UTF-32` are
@@ -11423,16 +11706,18 @@ never the character. No MLLP framing is added.
 
 ###### Returns
 
-`Buffer`
+`Uint8Array`
 
-the message bytes.
+the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+  Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+  with `Buffer.from` rather than rely on that.
 
 ###### Example
 
 ```ts
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
 ```
 
 ###### Inherited from
@@ -11499,6 +11784,179 @@ const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`toString`](#tostring)
+
+##### withComposite()
+
+> **withComposite**\<`K`\>(`path`, `kind`, `value`): `this`
+
+A copy of this message with a typed composite set at a field or field-repetition path: the
+same edit as [setComposite](#setcomposite), returned as a new message, so this one is never changed.
+Delimiters in a component value are escaped, never injected.
+
+###### Type Parameters
+
+###### K
+
+`K` *extends* [`CompositeKind`](#compositekind)
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### kind
+
+`K`
+
+###### value
+
+[`CompositeValueByKind`](#compositevaluebykind)\[`K`\]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed, names a component, or names a segment the
+message lacks.
+
+###### Example
+
+```ts
+import { buildMessage } from "@cosyte/hl7";
+const msg = buildMessage({ type: "ADT^A01" })
+  .withSegment("PID", [""])
+  .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+msg.get("PID.5.1"); // "Smith"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withComposite`](#withcomposite)
+
+##### withField()
+
+> **withField**(`path`, `value`): `this`
+
+A copy of this message with the string value at a dot-path set: the same edit as
+[setField](#setfield), returned as a new message, so this one is never changed. Repetitions,
+components and subcomponents missing WITHIN an existing field are created; a missing segment
+is not, and throws [Hl7UsageError](#hl7usageerror) with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+[withSegment](#withsegment)).
+
+The new message shares every segment the edit does not touch with this one; both are frozen.
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed or names a segment the message lacks.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const next = msg.withField("PID.8", "F");
+next.get("PID.8"); // "F"
+msg.get("PID.8");  // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withField`](#withfield)
+
+##### withoutSegment()
+
+> **withoutSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
+
+A copy of this message with segments removed by type and occurrence, or by type and all: the
+same edit as [removeSegment](#removesegment), returned as a new message, so this one is never changed.
+An absent segment type or occurrence removes nothing.
+
+###### Parameters
+
+###### segmentType
+
+`string`
+
+###### occurrenceOrOptions?
+
+`number` \| \{ `all?`: `boolean`; \}
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `segmentType` is not a segment name, or is `MSH`.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const fewer = msg.withoutSegment("OBX", { all: true });
+fewer.segments("OBX").length; // 0
+msg.segments("OBX").length;   // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withoutSegment`](#withoutsegment)
+
+##### withSegment()
+
+> **withSegment**(`name`, `fields`): `this`
+
+A copy of this message with a segment appended: the same edit as [addSegment](#addsegment),
+returned as a new message, so this one is never changed. A `RawField` passed in is copied
+before the copy is frozen, so the caller's object is left as it was.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### fields
+
+readonly (`string` \| [`RawField`](#rawfield))[]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `name` is not a segment name.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+next.get("NTE.2"); // "note text"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withSegment`](#withsegment)
 
 ***
 
@@ -12281,7 +12739,7 @@ value read out of the message.
 ```ts
 import type { StructureFinding } from "@cosyte/hl7";
 const f: StructureFinding = {
-  code: "STRUCTURE_SEGMENT_CARDINALITY",
+  code: "HL7_STRUCTURE_SEGMENT_CARDINALITY",
   severity: "error",
   locus: { segment: "EVN", structureId: "ADT_A01-A" },
   message: 'Segment "EVN" occurs 0 times; published structure ADT_A01-A requires at least 1.',
@@ -12780,7 +13238,7 @@ message back as the bytes it was read from. MSH-18 itself is written as it is.
 A message the parser kept as a latin1 byte reading cannot be moved to another set: its
 segments are bytes in the set they were read in. Under an option naming another set, or when
 that set is not known (the read followed a `charset` option that disagreed with MSH-18, or
-MSH-18 was blank), a non-ASCII byte is refused with `UNENCODABLE_CHARACTER`; call `toBytes()`
+MSH-18 was blank), a non-ASCII byte is refused with `HL7_ENCODE_UNENCODABLE_CHARACTER`; call `toBytes()`
 with no option to get the bytes back as they were read.
 
 ***
@@ -12815,7 +13273,7 @@ ones from a sample document.
 A field or component with a composite type is written with child elements, even when it
 holds one value, as the encoding requires. One with a primitive type (`ST`, `TX`, `FT`, `NM`,
 `ID`, `IS`, `SI`, `DT`, `DTM`, `TM`, `GTS`, `SNM`) or none is written as text when it holds
-one value, and refused with `DATA_TYPE_UNKNOWN` when it holds more, because its child
+one value, and refused with `HL7_XML_DATA_TYPE_UNKNOWN` when it holds more, because its child
 elements cannot be named. Only a value typed `TX` or `FT` may carry formatting escapes.
 
 ##### groups?
@@ -12825,7 +13283,7 @@ elements cannot be named. Only a value typed `TX` or `FT` may carry formatting e
 The message structure whose groups the segments are placed in, as your partner's schema gives
 it, or `"none"` to write every segment directly under the root, for a structure with no groups
 or a receiver that asks for none. We ship no group table, so without it the writer refuses
-every message with `GROUPS_UNKNOWN`.
+every message with `HL7_XML_GROUPS_UNKNOWN`.
 
 ##### namespace?
 
@@ -13048,7 +13506,7 @@ misroute/truncation safety net, NOT a conformance validator.
 Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
 Required segment groups are present and which are entirely absent
 (`missingGroups`: the same set the parser flags as
-`MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
+`HL7_MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
 is `false` and `missingGroups` is empty. Memoized.
 
 ###### Example
@@ -13093,12 +13551,12 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 
 #### Methods
 
-##### addSegment()
+##### ~~addSegment()~~
 
 > **addSegment**(`name`, `fields`): `this`
 
 Append a new segment to the end of the message. `name` must match
-`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `TypeError` otherwise.
+`/^(?:[A-Z]{3}|Z[A-Z0-9]{2})$/u`: throws `Hl7UsageError` otherwise.
 
 `fields` is interpreted in HL7 1-indexed terms: `addSegment("NTE", [a, b, c])`
 produces a segment whose `NTE-1 = a`, `NTE-2 = b`, `NTE-3 = c`. The
@@ -13131,6 +13589,11 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 msg.addSegment("NTE", ["", "note text"]);
 msg.get("NTE.2"); // "note text"
 ```
+
+###### Deprecated
+
+Use [withSegment](#withsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -13306,10 +13769,10 @@ for (const doc of msg.documents()) {
 
 > **get**(`path`): `string` \| `undefined`
 
-Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[0].1`) to its
+Resolve a dot-path (e.g. `PID.5.1`, `OBX[2].5`, `PID.3[1].1`) to its
 decoded leaf string (unescaped once at parse: never re-unescaped on
 read). Returns `undefined` when the path doesn't
-resolve: never throws on missing path. Throws `TypeError`
+resolve: never throws on missing path. Throws `Hl7UsageError`
 on malformed path syntax (e.g. `"pid.5"`, empty string).
 
 ###### Parameters
@@ -13377,7 +13840,7 @@ Returns `[]` when the trigger event is not in the identity family. The
 recognized set is floored by the published message structures: every ADT
 trigger event whose structure requires MRG is recognized. Not
 memoized. Never throws; incomplete merge pairs surface a
-`MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
+`HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
 
 ###### Returns
 
@@ -13748,7 +14211,7 @@ const view = msg.prettyPrint(); // a debug view of patient data: never log it
 
 [`Hl7Message`](#hl7message).[`prettyPrint`](#prettyprint)
 
-##### removeSegment()
+##### ~~removeSegment()~~
 
 > **removeSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
 
@@ -13758,10 +14221,10 @@ Remove segments by type + occurrence or by type + all. Call shapes:
 - `removeSegment("OBX", 1)`: remove the SECOND OBX (0-indexed).
 - `removeSegment("OBX", { all: true })`: remove ALL OBX segments.
 
-`MSH` is protected: `removeSegment("MSH")` throws `TypeError` (every
+`MSH` is protected: `removeSegment("MSH")` throws `Hl7UsageError` (every
 HL7 message must retain its MSH segment). Unknown segment types are a
 no-op (idempotent; no throw). Segment name must match the same shape
-regex: invalid shapes throw `TypeError` for symmetry with `addSegment`.
+regex: invalid shapes throw `Hl7UsageError` for symmetry with `addSegment`.
 
 Invalidates caches on return; warnings untouched.
 
@@ -13787,6 +14250,11 @@ msg.removeSegment("OBX", 1);             // remove second OBX
 msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
 ```
 
+###### Deprecated
+
+Use [withoutSegment](#withoutsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`removeSegment`](#removesegment)
@@ -13803,7 +14271,7 @@ by the mutation methods.
 **Segment names are matched ignoring ASCII case, on both sides.** A sender
 that ships `obx` is returned by `segments("OBX")`, and `segments("obx")`
 returns the same array (one cache entry, so the instance-identity guarantee
-does not split across spellings). A `SEGMENT_CASE` warning records the
+does not split across spellings). A `HL7_SEGMENT_CASE` warning records the
 sender's deviation; `Segment.raw.name` is the spelling that arrived.
 
 ###### Parameters
@@ -13827,7 +14295,7 @@ const name = pid?.field(5).value; // "Smith^Jane", synthetic
 
 [`Hl7Message`](#hl7message).[`segments`](#segments)
 
-##### setComposite()
+##### ~~setComposite()~~
 
 > **setComposite**\<`K`\>(`path`, `kind`, `value`): `this`
 
@@ -13842,10 +14310,10 @@ forging a component boundary. No hand-assembly of `^`/`&`/`~`.
 
 The path must resolve to a **field** (`"PID.5"`) or a specific
 **repetition** of a field (`"PID.11[1]"`). A component/subcomponent-level
-path (`"PID.5.1"`) is rejected with `TypeError`: a composite occupies a
+path (`"PID.5.1"`) is rejected with `Hl7UsageError`: a composite occupies a
 whole field, not a single component. Like [setField](#setfield), the target
 segment must already exist (`addSegment` first); the repetition defaults to
-index 0 and other repetitions of the field are preserved.
+the first (`[1]`) and other repetitions of the field are preserved.
 
 Never fabricates: an omitted optional composite field encodes to an
 empty/absent component, never a defaulted value; an all-empty composite
@@ -13886,11 +14354,16 @@ msg.setComposite("PID.7", "TS", "19880705");
 msg.get("PID.5.1"); // "Smith"
 ```
 
+###### Deprecated
+
+Use [withComposite](#withcomposite), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`setComposite`](#setcomposite)
 
-##### setField()
+##### ~~setField()~~
 
 > **setField**(`path`, `value`): `this`
 
@@ -13898,7 +14371,7 @@ Set the string value at a dot-path. Mutates the underlying tree and
 returns `this` for chaining. Auto-creates missing repetitions,
 components, and subcomponents WITHIN an existing field, but does NOT
 auto-create segments: callers must `addSegment` first (throws
-`TypeError` with an actionable message otherwise).
+`Hl7UsageError` with an actionable message otherwise).
 
 The value is accepted verbatim: unescaped delimiter characters are NOT
 rejected on input. Re-escaping is the serializer's concern.
@@ -13928,8 +14401,13 @@ The frozen `warnings` array is never touched.
 ```ts
 msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
-msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
+msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
+
+###### Deprecated
+
+Use [withField](#withfield), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -13937,7 +14415,7 @@ msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
 
 ##### toBytes()
 
-> **toBytes**(`options?`): `Buffer`
+> **toBytes**(`options?`): `Uint8Array`
 
 Write this message as bytes in the character set it declares in MSH-18 (its first
 repetition), or in `options.charset`, the way `parseHL7` reads a `Buffer` in that set. The
@@ -13948,7 +14426,7 @@ written as UTF-8; a declared `ASCII` as 7-bit ASCII; `8859/1` one byte per chara
 
 A set the parser does not decode (`8859/9`, `8859/11`, the East Asian sets, an unrecognized
 label) has no table here either. When the parser kept a message's bytes as a latin1 reading
-(it raised `UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`), a segment not edited since the read is
+(it raised `HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`), a segment not edited since the read is
 written back as the bytes it was read from, as long as MSH-18 still names the set it named then
 (or `options.charset` names that same set). Every other segment, and a message from a string or
 a builder that declares such a set, must be ASCII. `UNICODE UTF-16` and `UNICODE UTF-32` are
@@ -13977,16 +14455,18 @@ never the character. No MLLP framing is added.
 
 ###### Returns
 
-`Buffer`
+`Uint8Array`
 
-the message bytes.
+the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+  Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+  with `Buffer.from` rather than rely on that.
 
 ###### Example
 
 ```ts
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
 ```
 
 ###### Inherited from
@@ -14054,6 +14534,179 @@ const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log
 
 [`Hl7Message`](#hl7message).[`toString`](#tostring)
 
+##### withComposite()
+
+> **withComposite**\<`K`\>(`path`, `kind`, `value`): `this`
+
+A copy of this message with a typed composite set at a field or field-repetition path: the
+same edit as [setComposite](#setcomposite), returned as a new message, so this one is never changed.
+Delimiters in a component value are escaped, never injected.
+
+###### Type Parameters
+
+###### K
+
+`K` *extends* [`CompositeKind`](#compositekind)
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### kind
+
+`K`
+
+###### value
+
+[`CompositeValueByKind`](#compositevaluebykind)\[`K`\]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed, names a component, or names a segment the
+message lacks.
+
+###### Example
+
+```ts
+import { buildMessage } from "@cosyte/hl7";
+const msg = buildMessage({ type: "ADT^A01" })
+  .withSegment("PID", [""])
+  .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+msg.get("PID.5.1"); // "Smith"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withComposite`](#withcomposite)
+
+##### withField()
+
+> **withField**(`path`, `value`): `this`
+
+A copy of this message with the string value at a dot-path set: the same edit as
+[setField](#setfield), returned as a new message, so this one is never changed. Repetitions,
+components and subcomponents missing WITHIN an existing field are created; a missing segment
+is not, and throws [Hl7UsageError](#hl7usageerror) with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+[withSegment](#withsegment)).
+
+The new message shares every segment the edit does not touch with this one; both are frozen.
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed or names a segment the message lacks.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const next = msg.withField("PID.8", "F");
+next.get("PID.8"); // "F"
+msg.get("PID.8");  // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withField`](#withfield)
+
+##### withoutSegment()
+
+> **withoutSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
+
+A copy of this message with segments removed by type and occurrence, or by type and all: the
+same edit as [removeSegment](#removesegment), returned as a new message, so this one is never changed.
+An absent segment type or occurrence removes nothing.
+
+###### Parameters
+
+###### segmentType
+
+`string`
+
+###### occurrenceOrOptions?
+
+`number` \| \{ `all?`: `boolean`; \}
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `segmentType` is not a segment name, or is `MSH`.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const fewer = msg.withoutSegment("OBX", { all: true });
+fewer.segments("OBX").length; // 0
+msg.segments("OBX").length;   // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withoutSegment`](#withoutsegment)
+
+##### withSegment()
+
+> **withSegment**(`name`, `fields`): `this`
+
+A copy of this message with a segment appended: the same edit as [addSegment](#addsegment),
+returned as a new message, so this one is never changed. A `RawField` passed in is copied
+before the copy is frozen, so the caller's object is left as it was.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### fields
+
+readonly (`string` \| [`RawField`](#rawfield))[]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `name` is not a segment name.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+next.get("NTE.2"); // "note text"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withSegment`](#withsegment)
+
 ***
 
 ### UsageOutcomes
@@ -14099,7 +14752,7 @@ of the field: there is no per-occurrence resolution.
 
 A resolution whose locus matches no declared rule, matches more than one, or
 matches a rule whose usage is not a declared conditional is a profile defect
-([FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed)), never a silent no-op.
+([HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed)), never a silent no-op.
 
 #### Example
 
@@ -14619,7 +15272,7 @@ The group's segments and groups, in order.
 
 Caps on what the XML reader accepts. Each is optional and falls back to
 [DEFAULT\_XML\_LIMITS](#default_xml_limits). A cap that is given must be a number: NaN or a value of another
-type is refused with `INVALID_OPTIONS`, and `Infinity` lifts the cap.
+type is refused with `HL7_XML_INVALID_OPTIONS`, and `Infinity` lifts the cap.
 
 #### Example
 
@@ -14948,6 +15601,102 @@ for (const entry of splitBatch(raw).messages) {
 
 ***
 
+### ~~BuildAdtInit~~
+
+> **BuildAdtInit** = [`BuildAdtInput`](#buildadtinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildAdtInput](#buildadtinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildDftInit~~
+
+> **BuildDftInit** = [`BuildDftInput`](#builddftinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildDftInput](#builddftinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildMdmInit~~
+
+> **BuildMdmInit** = [`BuildMdmInput`](#buildmdminput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildMdmInput](#buildmdminput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildMessageInit~~
+
+> **BuildMessageInit** = [`BuildMessageInput`](#buildmessageinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildMessageInput](#buildmessageinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildOrmInit~~
+
+> **BuildOrmInit** = [`BuildOrmInput`](#buildorminput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildOrmInput](#buildorminput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildOruInit~~
+
+> **BuildOruInit** = [`BuildOruInput`](#buildoruinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildOruInput](#buildoruinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildSiuInit~~
+
+> **BuildSiuInit** = [`BuildSiuInput`](#buildsiuinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildSiuInput](#buildsiuinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildVxuInit~~
+
+> **BuildVxuInit** = [`BuildVxuInput`](#buildvxuinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildVxuInput](#buildvxuinput). This alias is removed in the next minor release.
+
+***
+
 ### CharsetTreatment
 
 > **CharsetTreatment** = `"decode"` \| `"verbatim"`
@@ -14983,9 +15732,9 @@ connector.
 A rule declares one on its `condition`, and only a rule whose usage is
 conditional (`C`, `CE`, or a declared conditional such as `C(RE/X)`) may
 carry one: there is nothing for a predicate to decide anywhere else, so a
-predicate on any other rule is `PROFILE_MALFORMED` rather than a silent
+predicate on any other rule is `HL7_PROFILE_MALFORMED` rather than a silent
 no-op. A rule may not declare a predicate AND take a caller-supplied
-resolution: that too is `PROFILE_MALFORMED`, so neither source is silently
+resolution: that too is `HL7_PROFILE_MALFORMED`, so neither source is silently
 preferred over the other.
 
 **The predicate reads the message only.** It never makes a network call and
@@ -14996,7 +15745,7 @@ profile author wrote down.
 others.** A key set to `undefined` still declares it, so a statement
 assembled from an options bag has to leave out the keys it does not use
 rather than pass them through empty. A statement declaring two of them is
-`PROFILE_MALFORMED`: the engine will not guess which question was meant,
+`HL7_PROFILE_MALFORMED`: the engine will not guess which question was meant,
 because deciding a conditional element's usage from the wrong question turns
 a required element into a permitted absence.
 
@@ -15031,7 +15780,7 @@ Not-permitted when it does not. Two sources can decide that, and a rule uses
 exactly one of them: the [ConditionPredicate](#conditionpredicate) on its `condition`, which
 the engine evaluates against the message, or a caller-supplied
 [UsageResolution](#usageresolution). Declaring both at one locus is
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed), never a silent preference.
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed), never a silent preference.
 
 With neither supplied, the rule is evaluated exactly as a `C` rule with no
 predicate is: presence not evaluated, every other constraint applied as
@@ -15043,6 +15792,18 @@ usual.
 import type { DeclaredConditionalUsage } from "@cosyte/hl7";
 const usage: DeclaredConditionalUsage = "C(RE/X)";
 ```
+
+***
+
+### ~~DefineProfileOptions~~
+
+> **DefineProfileOptions** = [`DefineHl7ProfileOptions`](#definehl7profileoptions)
+
+The name this type had before the `Hl7` prefix.
+
+#### Deprecated
+
+Use [DefineHl7ProfileOptions](#definehl7profileoptions). This alias is removed in the next minor release.
 
 ***
 
@@ -15091,43 +15852,21 @@ Error-severity union (HL7 Table 0516, ERR-4).
 
 ***
 
-### FatalCode
+### ~~FatalCode~~
 
-> **FatalCode** = *typeof* [`FATAL_CODES`](#fatal_codes)\[keyof *typeof* [`FATAL_CODES`](#fatal_codes)\]
+> **FatalCode** = [`Hl7FatalCode`](#hl7fatalcode)
 
-The four Tier-3 fatal codes, the type over the `FATAL_CODES` registry.
-`FATAL_CODES` is locked at four, so an exhaustive `switch` over a
-`FatalCode` value stays exhaustive.
+The name this type had before the `Hl7` prefix.
 
-**It is not the whole type of `Hl7ParseError.code`.** Under
-`{ strict: true }` a Tier-2 warning is thrown as an `Hl7ParseError` whose
-`code` is that warning's [WarningCode](#warningcode), so `Hl7ParseError.code` is
-`FatalCode | WarningCode`. A `switch` over a caught error's `code` needs a
-`default` branch for the escalated warnings; see [Hl7ParseError](#hl7parseerror).
+#### Deprecated
 
-#### Example
-
-```ts
-import type { FatalCode } from "@cosyte/hl7";
-function describe(code: FatalCode): string {
-  switch (code) {
-    case "EMPTY_INPUT":
-      return "input was empty";
-    case "NO_MSH_SEGMENT":
-      return "missing MSH";
-    case "MSH_TOO_SHORT":
-      return "MSH truncated";
-    case "INVALID_ENCODING_CHARACTERS":
-      return "bad MSH-1/MSH-2";
-  }
-}
-```
+Use [Hl7FatalCode](#hl7fatalcode). This alias is removed in the next minor release.
 
 ***
 
 ### FindingCode
 
-> **FindingCode** = *typeof* [`FINDING_CODES`](#finding_codes)\[keyof *typeof* [`FINDING_CODES`](#finding_codes)\]
+> **FindingCode** = *typeof* [`HL7_FINDING_CODES`](#hl7_finding_codes)\[keyof *typeof* [`HL7_FINDING_CODES`](#hl7_finding_codes)\]
 
 Discriminant union of every [ConformanceFinding](#conformancefinding) code. Enables
 exhaustive `switch` narrowing (the `switch-exhaustiveness-check` lint rule).
@@ -15140,17 +15879,64 @@ exhaustive `switch` narrowing (the `switch-exhaustiveness-check` lint rule).
 
 Severity of a [ConformanceFinding](#conformancefinding). `error` is a constraint violation;
 `warning` / `info` are author-downgraded advisories (via a rule's
-`severity`). [FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed) is always `error`.
+`severity`). [HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed) is always `error`.
 
 ***
 
 ### Hl7EncodeErrorCode
 
-> **Hl7EncodeErrorCode** = `"UNENCODABLE_CHARACTER"` \| `"UNSUPPORTED_CHARSET"`
+> **Hl7EncodeErrorCode** = *typeof* [`HL7_ENCODE_ERROR_CODES`](#hl7_encode_error_codes)\[keyof *typeof* [`HL7_ENCODE_ERROR_CODES`](#hl7_encode_error_codes)\]
 
-Why `toBytes` refused: `UNENCODABLE_CHARACTER` for a character the set cannot hold,
-`UNSUPPORTED_CHARSET` for a set the writer has no encoder for (a table this runtime lacks, or
-UTF-16 and UTF-32, which it writes only as the bytes a message was read from).
+Why `toBytes` refused: one code of [HL7\_ENCODE\_ERROR\_CODES](#hl7_encode_error_codes).
+
+***
+
+### Hl7FatalCode
+
+> **Hl7FatalCode** = *typeof* [`HL7_FATAL_CODES`](#hl7_fatal_codes)\[keyof *typeof* [`HL7_FATAL_CODES`](#hl7_fatal_codes)\]
+
+The four Tier-3 fatal codes, the type over the `HL7_FATAL_CODES` registry.
+`HL7_FATAL_CODES` is locked at four, so an exhaustive `switch` over a
+`Hl7FatalCode` value stays exhaustive.
+
+**It is not the whole type of `Hl7ParseError.code`.** Under
+`{ strict: true }` a Tier-2 warning is thrown as an `Hl7ParseError` whose
+`code` is that warning's [Hl7WarningCode](#hl7warningcode), so `Hl7ParseError.code` is
+`Hl7FatalCode | Hl7WarningCode`. A `switch` over a caught error's `code` needs a
+`default` branch for the escalated warnings; see [Hl7ParseError](#hl7parseerror).
+
+#### Example
+
+```ts
+import type { Hl7FatalCode } from "@cosyte/hl7";
+function describe(code: Hl7FatalCode): string {
+  switch (code) {
+    case "HL7_EMPTY_INPUT":
+      return "input was empty";
+    case "HL7_NO_MSH_SEGMENT":
+      return "missing MSH";
+    case "HL7_MSH_TOO_SHORT":
+      return "MSH truncated";
+    case "HL7_INVALID_ENCODING_CHARACTERS":
+      return "bad MSH-1/MSH-2";
+  }
+}
+```
+
+***
+
+### Hl7ProfileDefinitionErrorCode
+
+> **Hl7ProfileDefinitionErrorCode** = *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\[keyof *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\]
+
+One code of [HL7\_PROFILE\_DEFINITION\_ERROR\_CODES](#hl7_profile_definition_error_codes).
+
+#### Example
+
+```ts
+import type { Hl7ProfileDefinitionErrorCode } from "@cosyte/hl7";
+const code: Hl7ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
+```
 
 ***
 
@@ -15178,7 +15964,7 @@ const fromText: Hl7ReadSource = "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|1|P|2.5\r";
 
 ### Hl7StreamSource
 
-> **Hl7StreamSource** = `AsyncIterable`\<`string` \| `Buffer` \| `Uint8Array`\> \| `Iterable`\<`string` \| `Buffer` \| `Uint8Array`\>
+> **Hl7StreamSource** = `AsyncIterable`\<`string` \| `Uint8Array`\> \| `Iterable`\<`string` \| `Uint8Array`\>
 
 A chunked source `parseStream` can consume: a Node `Readable`, any
 async-iterable, or any plain iterable of chunks. Chunks are `string`
@@ -15199,6 +15985,47 @@ const src: Hl7StreamSource = createReadStream("feed.hl7");
 for await (const entry of parseStream(src)) {
   if (entry.ok) handle(entry.message);
   else quarantine(entry.raw, entry.error.code);
+}
+```
+
+***
+
+### Hl7UsageErrorCode
+
+> **Hl7UsageErrorCode** = *typeof* [`HL7_USAGE_ERROR_CODES`](#hl7_usage_error_codes)\[keyof *typeof* [`HL7_USAGE_ERROR_CODES`](#hl7_usage_error_codes)\]
+
+One code of [HL7\_USAGE\_ERROR\_CODES](#hl7_usage_error_codes).
+
+#### Example
+
+```ts
+import type { Hl7UsageErrorCode } from "@cosyte/hl7";
+const code: Hl7UsageErrorCode = "HL7_INVALID_PATH";
+```
+
+***
+
+### Hl7WarningCode
+
+> **Hl7WarningCode** = *typeof* [`HL7_WARNING_CODES`](#hl7_warning_codes)\[keyof *typeof* [`HL7_WARNING_CODES`](#hl7_warning_codes)\]
+
+Discriminant type for `Hl7ParseWarning.code`. Narrowing a warning by this
+code lets consumers write exhaustive `switch` blocks (enabled by the
+`switch-exhaustiveness-check` lint rule) and guarantees a typo-free
+comparison against the `HL7_WARNING_CODES` registry.
+
+#### Example
+
+```ts
+import type { Hl7ParseWarning, Hl7WarningCode } from "@cosyte/hl7";
+function describe(w: Hl7ParseWarning): string {
+  const code: Hl7WarningCode = w.code;
+  switch (code) {
+    case "HL7_MLLP_FRAMING_STRIPPED":
+      return "stripped MLLP framing";
+    default:
+      return `warning: ${code}`;
+  }
 }
 ```
 
@@ -15665,6 +16492,18 @@ type None = OverlayTriggerEvent<"ACK">;      // never: MSH-9.2 is unconstrained
 
 ***
 
+### ~~ParseOptions~~
+
+> **ParseOptions** = [`Hl7ParseOptions`](#hl7parseoptions)
+
+The name this type had before the `Hl7` prefix.
+
+#### Deprecated
+
+Use [Hl7ParseOptions](#hl7parseoptions). This alias is removed in the next minor release.
+
+***
+
 ### PredicateConnector
 
 > **PredicateConnector** = `"AND"` \| `"OR"` \| `"XOR"`
@@ -15748,6 +16587,31 @@ const verb: PredicateVerb = "contains";
 
 ***
 
+### ~~ProfileDefinitionError~~
+
+> **ProfileDefinitionError** = [`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror)
+
+The instance type under the old class name.
+
+#### Deprecated
+
+Use [Hl7ProfileDefinitionError](#hl7profiledefinitionerror). This alias is removed in the next minor
+release.
+
+***
+
+### ~~ProfileDefinitionErrorCode~~
+
+> **ProfileDefinitionErrorCode** = [`Hl7ProfileDefinitionErrorCode`](#hl7profiledefinitionerrorcode-1)
+
+The name this type had before the `Hl7` prefix.
+
+#### Deprecated
+
+Use [Hl7ProfileDefinitionErrorCode](#hl7profiledefinitionerrorcode-1). This alias is removed in the next minor release.
+
+***
+
 ### ProfileFieldName
 
 > **ProfileFieldName**\<`P`, `S`\> = `P` *extends* `object` ? `DeclaredFieldName`\<`C`, `S`\> : `string`
@@ -15775,8 +16639,8 @@ never a flat union of every name the profile declares.
 #### Example
 
 ```ts
-import { defineProfile, type ProfileFieldName } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, type ProfileFieldName } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   customSegments: { ZDP: { fields: { departmentCode: 3, departmentName: 4 } } },
 });
@@ -15815,7 +16679,7 @@ different things at two different levels, and
 **The level is the author's CLAIM, checked for internal consistency.** hl7
 verifies that a profile claiming `implementable` has actually removed the
 optionality the level asserts is gone, and refuses the claim as
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed) when it has not. Nothing here is an
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed) when it has not. Nothing here is an
 external or accredited attestation, and zero findings at `implementable`
 level is still not one: see [ConformanceResult](#conformanceresult).
 
@@ -15844,7 +16708,7 @@ first read unless `{ lazy: false }` was given. A failed item carries the `Hl7Par
 aside: it may hold patient data.
 
 `streamWarnings` is empty but on a last message whose last segment has no terminator, where it
-holds `UNTERMINATED_STREAM_MESSAGE`: the source may have been cut off.
+holds `HL7_UNTERMINATED_STREAM_MESSAGE`: the source may have been cut off.
 
 #### Type Parameters
 
@@ -15931,6 +16795,21 @@ emitMessageSchema(target).startsWith("{");
 
 ***
 
+### SchemaErrorCode
+
+> **SchemaErrorCode** = *typeof* [`HL7_SCHEMA_ERROR_CODES`](#hl7_schema_error_codes)\[keyof *typeof* [`HL7_SCHEMA_ERROR_CODES`](#hl7_schema_error_codes)\]
+
+One code of [HL7\_SCHEMA\_ERROR\_CODES](#hl7_schema_error_codes).
+
+#### Example
+
+```ts
+import type { SchemaErrorCode } from "@cosyte/hl7";
+const code: SchemaErrorCode = "HL7_UNSUPPORTED_SCHEMA_TARGET";
+```
+
+***
+
 ### SimpleUsageCode
 
 > **SimpleUsageCode** = `"R"` \| `"RE"` \| `"C"` \| `"CE"` \| `"O"` \| `"X"` \| `"B"`
@@ -15940,7 +16819,7 @@ Methodology, Message Profiles; IHE ITI TF Vol.2 Appendix C). They constrain
 whether an element must, may, or must not appear:
 
 - **`R`**: Required. The element SHALL be present (with a value). Absent →
-  [FINDING\_CODES.PROFILE\_REQUIRED\_ABSENT](#profile_required_absent).
+  [HL7\_FINDING\_CODES.HL7\_PROFILE\_REQUIRED\_ABSENT](#hl7_profile_required_absent).
 - **`RE`**: Required but may be Empty. The element is supported and SHALL be
   sent when the sender has the data; its **absence is never a violation**
   (this engine cannot know whether the sender had the data).
@@ -15955,7 +16834,7 @@ whether an element must, may, or must not appear:
   outcomes. With no predicate, the same non-evaluation as `C`.
 - **`O`**: Optional. No presence constraint.
 - **`X`**: Not supported / not permitted. The element SHALL NOT be present.
-  Present → [FINDING\_CODES.PROFILE\_NOT\_PERMITTED](#profile_not_permitted).
+  Present → [HL7\_FINDING\_CODES.HL7\_PROFILE\_NOT\_PERMITTED](#hl7_profile_not_permitted).
 - **`B`**: Backward Compatible. Presence is **not evaluated**, exactly as for
   `C`; the element's length / value-set / cardinality rules still apply when
   it IS present. See the note below on where that behavior comes from.
@@ -15981,7 +16860,7 @@ likewise. A profile that declares [ConformanceProfile.level](#level)
 `implementable` is held to exactly that: `C`, `CE`, `O`, `B`, a conditional
 whose outcomes are not all drawn from `R` / `RE` / `X`, and a rule that
 declares no usage at all are each
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed) there, and none of them is refused at
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed) there, and none of them is refused at
 any other level.
 
 #### Example
@@ -16060,10 +16939,10 @@ the message type an `ok` entry carries.
 #### Example
 
 ```ts
-import { parseStream, WARNING_CODES } from "@cosyte/hl7";
+import { parseStream, HL7_WARNING_CODES } from "@cosyte/hl7";
 for await (const entry of parseStream(source)) {
   for (const w of entry.streamWarnings) {
-    if (w.code === WARNING_CODES.UNTERMINATED_STREAM_MESSAGE) {
+    if (w.code === HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE) {
       // the feed may have been cut off mid-message
     }
   }
@@ -16087,7 +16966,7 @@ was kept rather than dropped; such an entry always carries the reason.
 
 ### StructureFindingCode
 
-> **StructureFindingCode** = *typeof* [`STRUCTURE_FINDING_CODES`](#structure_finding_codes)\[keyof *typeof* [`STRUCTURE_FINDING_CODES`](#structure_finding_codes)\]
+> **StructureFindingCode** = *typeof* [`HL7_STRUCTURE_FINDING_CODES`](#hl7_structure_finding_codes)\[keyof *typeof* [`HL7_STRUCTURE_FINDING_CODES`](#hl7_structure_finding_codes)\]
 
 Discriminant union of every [StructureFinding](#structurefinding) code. Enables exhaustive
 `switch` narrowing.
@@ -16096,7 +16975,7 @@ Discriminant union of every [StructureFinding](#structurefinding) code. Enables 
 
 ```ts
 import type { StructureFindingCode } from "@cosyte/hl7";
-const code: StructureFindingCode = "STRUCTURE_SEGMENT_UNEXPECTED";
+const code: StructureFindingCode = "HL7_STRUCTURE_SEGMENT_UNEXPECTED";
 ```
 
 ***
@@ -16116,7 +16995,7 @@ const reason: StructureNotValidatedReason = "RETAINED_TRANSCRIPTION";
 
 ***
 
-### ToDateOptions
+### ~~ToDateOptions~~
 
 > **ToDateOptions** = [`DtmToDateOptions`](#dtmtodateoptions)
 
@@ -16140,6 +17019,11 @@ const assumeUtc: ToDateOptions = { assumeOffsetMinutes: 0 };
 toDate(parseDtm("20250102"), assumeUtc)?.toISOString();
 // "2025-01-02T00:00:00.000Z"
 ```
+
+#### Deprecated
+
+Pass `toDateParts(value)` to `toInstant` from `@cosyte/dates`, with its
+`ZoneOptions`. This alias is removed in the next minor release.
 
 ***
 
@@ -16288,43 +17172,29 @@ const patient: VxuPatient = {
 
 ***
 
-### WarningCode
+### ~~WarningCode~~
 
-> **WarningCode** = *typeof* [`WARNING_CODES`](#warning_codes)\[keyof *typeof* [`WARNING_CODES`](#warning_codes)\]
+> **WarningCode** = [`Hl7WarningCode`](#hl7warningcode)
 
-Discriminant type for `Hl7ParseWarning.code`. Narrowing a warning by this
-code lets consumers write exhaustive `switch` blocks (enabled by the
-`switch-exhaustiveness-check` lint rule) and guarantees a typo-free
-comparison against the `WARNING_CODES` registry.
+The name this type had before the `Hl7` prefix.
 
-#### Example
+#### Deprecated
 
-```ts
-import type { Hl7ParseWarning, WarningCode } from "@cosyte/hl7";
-function describe(w: Hl7ParseWarning): string {
-  const code: WarningCode = w.code;
-  switch (code) {
-    case "MLLP_FRAMING_STRIPPED":
-      return "stripped MLLP framing";
-    default:
-      return `warning: ${code}`;
-  }
-}
-```
+Use [Hl7WarningCode](#hl7warningcode). This alias is removed in the next minor release.
 
 ***
 
 ### XmlErrorCode
 
-> **XmlErrorCode** = *typeof* [`XML_ERROR_CODES`](#xml_error_codes)\[keyof *typeof* [`XML_ERROR_CODES`](#xml_error_codes)\]
+> **XmlErrorCode** = *typeof* [`HL7_XML_ERROR_CODES`](#hl7_xml_error_codes)\[keyof *typeof* [`HL7_XML_ERROR_CODES`](#hl7_xml_error_codes)\]
 
-One code of [XML\_ERROR\_CODES](#xml_error_codes).
+One code of [HL7\_XML\_ERROR\_CODES](#hl7_xml_error_codes).
 
 #### Example
 
 ```ts
 import type { XmlErrorCode } from "@cosyte/hl7";
-const code: XmlErrorCode = "DTD_NOT_ALLOWED";
+const code: XmlErrorCode = "HL7_XML_DTD_NOT_ALLOWED";
 ```
 
 ***
@@ -16429,26 +17299,17 @@ ACK_CONDITIONS.AL; // "AL" (Always)
 
 ***
 
-### AMBIGUOUS\_DATE\_ORDER
+### ~~AMBIGUOUS\_DATE\_ORDER~~
 
-> `const` **AMBIGUOUS\_DATE\_ORDER**: `"AMBIGUOUS_DATE_ORDER"` = `"AMBIGUOUS_DATE_ORDER"`
+> `const` **AMBIGUOUS\_DATE\_ORDER**: `"HL7_AMBIGUOUS_DATE_ORDER"` = `HL7_AMBIGUOUS_DATE_ORDER`
 
-Stable identifier reported on [DtmParts.ambiguity](#ambiguity) when a slash date's
-field order cannot be established. Compare against it to tell "ambiguous,
-refused" apart from "malformed" (no timestamp at all) and from "resolved via
-a fallback" (`valid: true` with a `matchedFormat`). Distinct from the
-`TIMESTAMP_FALLBACK_FORMAT` warning code, which reports the opposite
-outcome: a value that DID resolve.
+The ambiguity code under its name from before the `HL7_` prefix. Its value is the prefixed code,
+so a comparison written against this constant keeps working.
 
-#### Example
+#### Deprecated
 
-```ts
-import { parseHL7, AMBIGUOUS_DATE_ORDER } from "@cosyte/hl7";
-const ts = parseHL7(raw).meta.timestamp;
-if (ts?.ambiguity?.code === AMBIGUOUS_DATE_ORDER) {
-  console.log(ts.ambiguity.message);
-}
-```
+Use [HL7\_AMBIGUOUS\_DATE\_ORDER](#hl7_ambiguous_date_order). This constant is removed in the next minor
+release.
 
 ***
 
@@ -16510,6 +17371,25 @@ depth of 64 leaves room for deep group nesting and still stops pathological inpu
 ```ts
 import { DEFAULT_XML_LIMITS } from "@cosyte/hl7";
 console.log(DEFAULT_XML_LIMITS.maxDepth); // 64
+```
+
+***
+
+### ~~defineProfile~~
+
+> `const` **defineProfile**: *typeof* [`defineHl7Profile`](#definehl7profile) = `defineHl7Profile`
+
+The name this function had before the `Hl7` prefix: the same function.
+
+#### Deprecated
+
+Use [defineHl7Profile](#definehl7profile). This alias is removed in the next minor release.
+
+#### Example
+
+```ts
+import { defineHl7Profile } from "@cosyte/hl7";
+const p = defineHl7Profile({ name: "mine" });
 ```
 
 ***
@@ -16582,9 +17462,151 @@ ERR_SEVERITIES.E; // "E" (Error)
 
 ***
 
-### FATAL\_CODES
+### ~~FATAL\_CODES~~
 
 > `const` **FATAL\_CODES**: `object`
+
+The fatal codes under their names from before the `HL7_` prefix. Each key is an old name and each
+value the prefixed code it became, so a comparison written through this object keeps working.
+
+#### Type Declaration
+
+##### ~~EMPTY\_INPUT~~
+
+> `readonly` **EMPTY\_INPUT**: `"HL7_EMPTY_INPUT"` = `HL7_FATAL_CODES.HL7_EMPTY_INPUT`
+
+##### ~~INVALID\_ENCODING\_CHARACTERS~~
+
+> `readonly` **INVALID\_ENCODING\_CHARACTERS**: `"HL7_INVALID_ENCODING_CHARACTERS"` = `HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS`
+
+##### ~~MSH\_TOO\_SHORT~~
+
+> `readonly` **MSH\_TOO\_SHORT**: `"HL7_MSH_TOO_SHORT"` = `HL7_FATAL_CODES.HL7_MSH_TOO_SHORT`
+
+##### ~~NO\_MSH\_SEGMENT~~
+
+> `readonly` **NO\_MSH\_SEGMENT**: `"HL7_NO_MSH_SEGMENT"` = `HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT`
+
+#### Deprecated
+
+Use [HL7\_FATAL\_CODES](#hl7_fatal_codes). This object is removed in the next minor release.
+
+***
+
+### ~~FINDING\_CODES~~
+
+> `const` **FINDING\_CODES**: `object`
+
+The conformance finding codes under their names from before the `HL7_` prefix. Each key is an old name and each
+value the prefixed code it became, so a comparison written through this object keeps working.
+
+#### Type Declaration
+
+##### ~~PROFILE\_CARDINALITY~~
+
+> `readonly` **PROFILE\_CARDINALITY**: `"HL7_PROFILE_CARDINALITY"` = `HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY`
+
+##### ~~PROFILE\_CODING\_SYSTEM\_MISMATCH~~
+
+> `readonly` **PROFILE\_CODING\_SYSTEM\_MISMATCH**: `"HL7_PROFILE_CODING_SYSTEM_MISMATCH"` = `HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH`
+
+##### ~~PROFILE\_CONDITION\_UNEVALUATABLE~~
+
+> `readonly` **PROFILE\_CONDITION\_UNEVALUATABLE**: `"HL7_PROFILE_CONDITION_UNEVALUATABLE"` = `HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE`
+
+##### ~~PROFILE\_LENGTH~~
+
+> `readonly` **PROFILE\_LENGTH**: `"HL7_PROFILE_LENGTH"` = `HL7_FINDING_CODES.HL7_PROFILE_LENGTH`
+
+##### ~~PROFILE\_MALFORMED~~
+
+> `readonly` **PROFILE\_MALFORMED**: `"HL7_PROFILE_MALFORMED"` = `HL7_FINDING_CODES.HL7_PROFILE_MALFORMED`
+
+##### ~~PROFILE\_NOT\_PERMITTED~~
+
+> `readonly` **PROFILE\_NOT\_PERMITTED**: `"HL7_PROFILE_NOT_PERMITTED"` = `HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED`
+
+##### ~~PROFILE\_REQUIRED\_ABSENT~~
+
+> `readonly` **PROFILE\_REQUIRED\_ABSENT**: `"HL7_PROFILE_REQUIRED_ABSENT"` = `HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT`
+
+##### ~~PROFILE\_UNDECLARED\_CONTENT~~
+
+> `readonly` **PROFILE\_UNDECLARED\_CONTENT**: `"HL7_PROFILE_UNDECLARED_CONTENT"` = `HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT`
+
+##### ~~PROFILE\_VALUE\_NOT\_IN\_SET~~
+
+> `readonly` **PROFILE\_VALUE\_NOT\_IN\_SET**: `"HL7_PROFILE_VALUE_NOT_IN_SET"` = `HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET`
+
+#### Deprecated
+
+Use [HL7\_FINDING\_CODES](#hl7_finding_codes). This object is removed in the next minor release.
+
+***
+
+### HL7\_AMBIGUOUS\_DATE\_ORDER
+
+> `const` **HL7\_AMBIGUOUS\_DATE\_ORDER**: `"HL7_AMBIGUOUS_DATE_ORDER"` = `"HL7_AMBIGUOUS_DATE_ORDER"`
+
+Stable identifier reported on [DtmParts.ambiguity](#ambiguity) when a slash date's
+field order cannot be established. Compare against it to tell "ambiguous,
+refused" apart from "malformed" (no timestamp at all) and from "resolved via
+a fallback" (`valid: true` with a `matchedFormat`). Distinct from the
+`HL7_TIMESTAMP_FALLBACK_FORMAT` warning code, which reports the opposite
+outcome: a value that DID resolve.
+
+#### Example
+
+```ts
+import { parseHL7, HL7_AMBIGUOUS_DATE_ORDER } from "@cosyte/hl7";
+const ts = parseHL7(raw).meta.timestamp;
+if (ts?.ambiguity?.code === HL7_AMBIGUOUS_DATE_ORDER) {
+  console.log(ts.ambiguity.message);
+}
+```
+
+***
+
+### HL7\_ENCODE\_ERROR\_CODES
+
+> `const` **HL7\_ENCODE\_ERROR\_CODES**: `object`
+
+Every code an [Hl7EncodeError](#hl7encodeerror) carries: `HL7_ENCODE_UNENCODABLE_CHARACTER` for a
+character the set cannot hold, `HL7_ENCODE_UNSUPPORTED_CHARSET` for a set the writer has no
+encoder for (a table this runtime lacks, or UTF-16 and UTF-32, which it writes only as the bytes
+a message was read from).
+
+#### Type Declaration
+
+##### HL7\_ENCODE\_UNENCODABLE\_CHARACTER
+
+> `readonly` **HL7\_ENCODE\_UNENCODABLE\_CHARACTER**: `"HL7_ENCODE_UNENCODABLE_CHARACTER"` = `"HL7_ENCODE_UNENCODABLE_CHARACTER"`
+
+##### HL7\_ENCODE\_UNSUPPORTED\_CHARSET
+
+> `readonly` **HL7\_ENCODE\_UNSUPPORTED\_CHARSET**: `"HL7_ENCODE_UNSUPPORTED_CHARSET"` = `"HL7_ENCODE_UNSUPPORTED_CHARSET"`
+
+#### Example
+
+```ts
+import { HL7_ENCODE_ERROR_CODES, Hl7EncodeError } from "@cosyte/hl7";
+try {
+  msg.toBytes();
+} catch (err) {
+  if (
+    err instanceof Hl7EncodeError &&
+    err.code === HL7_ENCODE_ERROR_CODES.HL7_ENCODE_UNSUPPORTED_CHARSET
+  ) {
+    // fall back to another character set
+  }
+}
+```
+
+***
+
+### HL7\_FATAL\_CODES
+
+> `const` **HL7\_FATAL\_CODES**: `object`
 
 Stable string codes for every Tier-3 fatal the parser may throw. Locked
 at four codes: anything else MUST be a Tier-2 warning. Consumers narrow
@@ -16592,30 +17614,30 @@ on `err.code` to react to specific structural failures.
 
 #### Type Declaration
 
-##### EMPTY\_INPUT
+##### HL7\_EMPTY\_INPUT
 
-> `readonly` **EMPTY\_INPUT**: `"EMPTY_INPUT"` = `"EMPTY_INPUT"`
+> `readonly` **HL7\_EMPTY\_INPUT**: `"HL7_EMPTY_INPUT"` = `"HL7_EMPTY_INPUT"`
 
-##### INVALID\_ENCODING\_CHARACTERS
+##### HL7\_INVALID\_ENCODING\_CHARACTERS
 
-> `readonly` **INVALID\_ENCODING\_CHARACTERS**: `"INVALID_ENCODING_CHARACTERS"` = `"INVALID_ENCODING_CHARACTERS"`
+> `readonly` **HL7\_INVALID\_ENCODING\_CHARACTERS**: `"HL7_INVALID_ENCODING_CHARACTERS"` = `"HL7_INVALID_ENCODING_CHARACTERS"`
 
-##### MSH\_TOO\_SHORT
+##### HL7\_MSH\_TOO\_SHORT
 
-> `readonly` **MSH\_TOO\_SHORT**: `"MSH_TOO_SHORT"` = `"MSH_TOO_SHORT"`
+> `readonly` **HL7\_MSH\_TOO\_SHORT**: `"HL7_MSH_TOO_SHORT"` = `"HL7_MSH_TOO_SHORT"`
 
-##### NO\_MSH\_SEGMENT
+##### HL7\_NO\_MSH\_SEGMENT
 
-> `readonly` **NO\_MSH\_SEGMENT**: `"NO_MSH_SEGMENT"` = `"NO_MSH_SEGMENT"`
+> `readonly` **HL7\_NO\_MSH\_SEGMENT**: `"HL7_NO_MSH_SEGMENT"` = `"HL7_NO_MSH_SEGMENT"`
 
 #### Example
 
 ```ts
-import { parseHL7, FATAL_CODES, Hl7ParseError } from "@cosyte/hl7";
+import { parseHL7, HL7_FATAL_CODES, Hl7ParseError } from "@cosyte/hl7";
 try {
   parseHL7("");
 } catch (err) {
-  if (err instanceof Hl7ParseError && err.code === FATAL_CODES.EMPTY_INPUT) {
+  if (err instanceof Hl7ParseError && err.code === HL7_FATAL_CODES.HL7_EMPTY_INPUT) {
     // handle empty input
   }
 }
@@ -16623,74 +17645,74 @@ try {
 
 ***
 
-### FINDING\_CODES
+### HL7\_FINDING\_CODES
 
-> `const` **FINDING\_CODES**: `object`
+> `const` **HL7\_FINDING\_CODES**: `object`
 
 The frozen registry of finding codes. Stable, additive string codes: a
-consumer compares `finding.code === FINDING_CODES.PROFILE_REQUIRED_ABSENT`.
+consumer compares `finding.code === HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT`.
 Segment-level vs field-level is disambiguated by whether the finding's
 [FindingLocus.field](#field-4) is present, not by separate codes.
 
 #### Type Declaration
 
-##### PROFILE\_CARDINALITY
+##### HL7\_PROFILE\_CARDINALITY
 
-> `readonly` **PROFILE\_CARDINALITY**: `"PROFILE_CARDINALITY"` = `"PROFILE_CARDINALITY"`
+> `readonly` **HL7\_PROFILE\_CARDINALITY**: `"HL7_PROFILE_CARDINALITY"` = `"HL7_PROFILE_CARDINALITY"`
 
 A segment-occurrence or field-repetition count is outside its cardinality.
 
-##### PROFILE\_CODING\_SYSTEM\_MISMATCH
+##### HL7\_PROFILE\_CODING\_SYSTEM\_MISMATCH
 
-> `readonly` **PROFILE\_CODING\_SYSTEM\_MISMATCH**: `"PROFILE_CODING_SYSTEM_MISMATCH"` = `"PROFILE_CODING_SYSTEM_MISMATCH"`
+> `readonly` **HL7\_PROFILE\_CODING\_SYSTEM\_MISMATCH**: `"HL7_PROFILE_CODING_SYSTEM_MISMATCH"` = `"HL7_PROFILE_CODING_SYSTEM_MISMATCH"`
 
 A present repetition does not carry the coding system the rule binds its
 value set to: its coding-system component resolves to a different system,
 to none this library recognizes, or is blank or absent altogether.
 
 A distinct code on purpose, because it is a different answer from
-[FINDING\_CODES.PROFILE\_VALUE\_NOT\_IN\_SET](#profile_value_not_in_set): "a code we do not accept"
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_VALUE\_NOT\_IN\_SET](#hl7_profile_value_not_in_set): "a code we do not accept"
 and "a code that looks right but claims the wrong system" are two problems
 with two remedies, and one code for both would hide the second inside the
 first. A rule that declares no [FieldRule.codingSystem](#codingsystem) never emits
 it.
 
-##### PROFILE\_CONDITION\_UNEVALUATABLE
+##### HL7\_PROFILE\_CONDITION\_UNEVALUATABLE
 
-> `readonly` **PROFILE\_CONDITION\_UNEVALUATABLE**: `"PROFILE_CONDITION_UNEVALUATABLE"` = `"PROFILE_CONDITION_UNEVALUATABLE"`
+> `readonly` **HL7\_PROFILE\_CONDITION\_UNEVALUATABLE**: `"HL7_PROFILE_CONDITION_UNEVALUATABLE"` = `"HL7_PROFILE_CONDITION_UNEVALUATABLE"`
 
 A rule's declared [ConditionPredicate](#conditionpredicate) could not be decided against
 this message, so the rule's usage was never selected and the element's
 presence was NOT assessed. A distinct code on purpose: an unassessed
 conditional is filterable by code, without matching a message string.
 
-##### PROFILE\_LENGTH
+##### HL7\_PROFILE\_LENGTH
 
-> `readonly` **PROFILE\_LENGTH**: `"PROFILE_LENGTH"` = `"PROFILE_LENGTH"`
+> `readonly` **HL7\_PROFILE\_LENGTH**: `"HL7_PROFILE_LENGTH"` = `"HL7_PROFILE_LENGTH"`
 
 A checked component value exceeds the declared maximum length.
 
-##### PROFILE\_MALFORMED
+##### HL7\_PROFILE\_MALFORMED
 
-> `readonly` **PROFILE\_MALFORMED**: `"PROFILE_MALFORMED"` = `"PROFILE_MALFORMED"`
+> `readonly` **HL7\_PROFILE\_MALFORMED**: `"HL7_PROFILE_MALFORMED"` = `"HL7_PROFILE_MALFORMED"`
 
 The profile ITSELF is structurally malformed (a diagnostic, not a message finding).
 
-##### PROFILE\_NOT\_PERMITTED
+##### HL7\_PROFILE\_NOT\_PERMITTED
 
-> `readonly` **PROFILE\_NOT\_PERMITTED**: `"PROFILE_NOT_PERMITTED"` = `"PROFILE_NOT_PERMITTED"`
+> `readonly` **HL7\_PROFILE\_NOT\_PERMITTED**: `"HL7_PROFILE_NOT_PERMITTED"` = `"HL7_PROFILE_NOT_PERMITTED"`
 
 A Not-permitted (`X`) segment or field is present.
 
-##### PROFILE\_REQUIRED\_ABSENT
+##### HL7\_PROFILE\_REQUIRED\_ABSENT
 
-> `readonly` **PROFILE\_REQUIRED\_ABSENT**: `"PROFILE_REQUIRED_ABSENT"` = `"PROFILE_REQUIRED_ABSENT"`
+> `readonly` **HL7\_PROFILE\_REQUIRED\_ABSENT**: `"HL7_PROFILE_REQUIRED_ABSENT"` = `"HL7_PROFILE_REQUIRED_ABSENT"`
 
 A Required (`R`) segment or field is absent (or present-but-empty).
 
-##### PROFILE\_UNDECLARED\_CONTENT
+##### HL7\_PROFILE\_UNDECLARED\_CONTENT
 
-> `readonly` **PROFILE\_UNDECLARED\_CONTENT**: `"PROFILE_UNDECLARED_CONTENT"` = `"PROFILE_UNDECLARED_CONTENT"`
+> `readonly` **HL7\_PROFILE\_UNDECLARED\_CONTENT**: `"HL7_PROFILE_UNDECLARED_CONTENT"` = `"HL7_PROFILE_UNDECLARED_CONTENT"`
 
 A present repetition carries a non-empty value at a component index the
 field rule does not declare.
@@ -16703,18 +17725,547 @@ fires only for a field rule carrying at least one
 what closes the component set; a rule that declares none (the member
 omitted, or an empty list) can never emit it.
 
-##### PROFILE\_VALUE\_NOT\_IN\_SET
+##### HL7\_PROFILE\_VALUE\_NOT\_IN\_SET
 
-> `readonly` **PROFILE\_VALUE\_NOT\_IN\_SET**: `"PROFILE_VALUE_NOT_IN_SET"` = `"PROFILE_VALUE_NOT_IN_SET"`
+> `readonly` **HL7\_PROFILE\_VALUE\_NOT\_IN\_SET**: `"HL7_PROFILE_VALUE_NOT_IN_SET"` = `"HL7_PROFILE_VALUE_NOT_IN_SET"`
 
 A checked component value is not a member of the consumer-supplied value set.
 
 #### Example
 
 ```ts
-import { validateAgainstProfile, FINDING_CODES } from "@cosyte/hl7";
+import { validateAgainstProfile, HL7_FINDING_CODES } from "@cosyte/hl7";
 const { findings } = validateAgainstProfile(msg, profile);
-const missing = findings.filter((f) => f.code === FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+const missing = findings.filter((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
+```
+
+***
+
+### HL7\_PROFILE\_DEFINITION\_ERROR\_CODES
+
+> `const` **HL7\_PROFILE\_DEFINITION\_ERROR\_CODES**: `object`
+
+Every code a [Hl7ProfileDefinitionError](#hl7profiledefinitionerror) carries: which part of a parse profile or a
+conformance profile was refused when it was defined.
+
+#### Type Declaration
+
+##### HL7\_CONFORMANCE\_PROFILE\_INVALID
+
+> `readonly` **HL7\_CONFORMANCE\_PROFILE\_INVALID**: `"HL7_CONFORMANCE_PROFILE_INVALID"` = `"HL7_CONFORMANCE_PROFILE_INVALID"`
+
+A conformance profile has one or more defects; the message lists them.
+
+##### HL7\_PROFILE\_INVALID\_DATE\_FORMAT
+
+> `readonly` **HL7\_PROFILE\_INVALID\_DATE\_FORMAT**: `"HL7_PROFILE_INVALID_DATE_FORMAT"` = `"HL7_PROFILE_INVALID_DATE_FORMAT"`
+
+A date format uses a token the grammar does not have, or is malformed.
+
+##### HL7\_PROFILE\_INVALID\_FIELDS
+
+> `readonly` **HL7\_PROFILE\_INVALID\_FIELDS**: `"HL7_PROFILE_INVALID_FIELDS"` = `"HL7_PROFILE_INVALID_FIELDS"`
+
+A segment's field map is malformed, or maps one name to two positions.
+
+##### HL7\_PROFILE\_INVALID\_NAME
+
+> `readonly` **HL7\_PROFILE\_INVALID\_NAME**: `"HL7_PROFILE_INVALID_NAME"` = `"HL7_PROFILE_INVALID_NAME"`
+
+The profile has no name, or a name that is not a non-empty string.
+
+##### HL7\_PROFILE\_INVALID\_OPTIONS
+
+> `readonly` **HL7\_PROFILE\_INVALID\_OPTIONS**: `"HL7_PROFILE_INVALID_OPTIONS"` = `"HL7_PROFILE_INVALID_OPTIONS"`
+
+The options are not an object, or carry a key a profile does not have.
+
+##### HL7\_PROFILE\_INVALID\_SEGMENT
+
+> `readonly` **HL7\_PROFILE\_INVALID\_SEGMENT**: `"HL7_PROFILE_INVALID_SEGMENT"` = `"HL7_PROFILE_INVALID_SEGMENT"`
+
+A custom segment is not a Z-segment, or a segment override names one that is not standard.
+
+#### Example
+
+```ts
+import { HL7_PROFILE_DEFINITION_ERROR_CODES, Hl7ProfileDefinitionError, defineHl7Profile } from "@cosyte/hl7";
+try {
+  defineHl7Profile({ name: "" });
+} catch (err) {
+  if (
+    err instanceof Hl7ProfileDefinitionError &&
+    err.code === HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME
+  ) {
+    // name the profile
+  }
+}
+```
+
+***
+
+### HL7\_SCHEMA\_ERROR\_CODES
+
+> `const` **HL7\_SCHEMA\_ERROR\_CODES**: `object`
+
+Every code a [SchemaTargetError](#schematargeterror) carries.
+
+#### Type Declaration
+
+##### HL7\_UNSUPPORTED\_SCHEMA\_TARGET
+
+> `readonly` **HL7\_UNSUPPORTED\_SCHEMA\_TARGET**: `"HL7_UNSUPPORTED_SCHEMA_TARGET"` = `"HL7_UNSUPPORTED_SCHEMA_TARGET"`
+
+The requested target is not one of [SCHEMA\_EMIT\_TARGETS](#schema_emit_targets).
+
+#### Example
+
+```ts
+import { HL7_SCHEMA_ERROR_CODES } from "@cosyte/hl7";
+HL7_SCHEMA_ERROR_CODES.HL7_UNSUPPORTED_SCHEMA_TARGET; // "HL7_UNSUPPORTED_SCHEMA_TARGET"
+```
+
+***
+
+### HL7\_STRUCTURE\_FINDING\_CODES
+
+> `const` **HL7\_STRUCTURE\_FINDING\_CODES**: `object`
+
+The frozen registry of published-structure finding codes. Stable, additive
+string codes: a consumer compares
+`finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY`.
+
+Deliberately separate from the conformance engine's `HL7_FINDING_CODES`. Those
+report a violation of a profile the CALLER wrote; these report a divergence
+from the publication itself, and a consumer routing the two to the same place
+is making a decision rather than inheriting one.
+
+#### Type Declaration
+
+##### HL7\_STRUCTURE\_SEGMENT\_CARDINALITY
+
+> `readonly` **HL7\_STRUCTURE\_SEGMENT\_CARDINALITY**: `"HL7_STRUCTURE_SEGMENT_CARDINALITY"` = `"HL7_STRUCTURE_SEGMENT_CARDINALITY"`
+
+A segment occurs fewer times than the published structure's minimum along
+the path from the structure root, or more times than its maximum.
+
+##### HL7\_STRUCTURE\_SEGMENT\_OUT\_OF\_ORDER
+
+> `readonly` **HL7\_STRUCTURE\_SEGMENT\_OUT\_OF\_ORDER**: `"HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER"` = `"HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER"`
+
+A segment appears where the published structure does not allow it: the
+message's segment sequence stops being a beginning the published order
+allows.
+
+The order is read against the publication's own bounds, at every locus: a
+node may occur as few and as many times as the publication says there, so a
+group's required leading segment cannot be skipped on one occurrence and
+consumed on the next, whether or not that group repeats. The one bound
+dropped for a segment name is the one the cardinality check already
+reported for it, so that too few or too many occurrences is one finding
+rather than two.
+
+Where two segments arrive in an order the publication does not allow, the
+finding names the one that arrived late: the segment the published order
+puts first and the message delivered second, at the occurrence the message
+carries it. That is not always where the reading stopped, because the
+publication is often free to skip past the segment a message delayed, so an
+adjacent pair whose exchange the publication derives is what identifies the
+two. Every adjacent pair is asked, not a shortlist near the stop: in a
+message that repeats a group the pair can sit well in front of it. Where
+more than one pair would do, the earliest is named. Where no exchange
+derives, the defect is not two segments in the wrong order: the finding then
+names the segment that belonged where the reading stopped, and failing that
+the one that could not be placed.
+
+##### HL7\_STRUCTURE\_SEGMENT\_UNEXPECTED
+
+> `readonly` **HL7\_STRUCTURE\_SEGMENT\_UNEXPECTED**: `"HL7_STRUCTURE_SEGMENT_UNEXPECTED"` = `"HL7_STRUCTURE_SEGMENT_UNEXPECTED"`
+
+A segment the published structure does not name anywhere, a `Z` segment
+included. Distinct from the other two on purpose: a segment the publication
+never mentions has no position to be out of and no count to exceed.
+
+A line carrying no segment name at all is not one of these. A message
+ending with a segment terminator parses as a trailing segment whose type is
+the empty string, and the publication names segments rather than blank
+lines; the parse reports that line, under `HL7_UNKNOWN_SEGMENT`.
+
+#### Example
+
+```ts
+import { validateMessageStructure, HL7_STRUCTURE_FINDING_CODES } from "@cosyte/hl7";
+const { findings } = validateMessageStructure(msg);
+const misordered = findings.filter(
+  (f) => f.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
+);
+```
+
+***
+
+### HL7\_USAGE\_ERROR\_CODES
+
+> `const` **HL7\_USAGE\_ERROR\_CODES**: `object`
+
+Every code an [Hl7UsageError](#hl7usageerror) carries: a call the library refuses because of how it was
+made, never because of what a message holds.
+
+#### Type Declaration
+
+##### HL7\_INTERNAL\_INVARIANT
+
+> `readonly` **HL7\_INTERNAL\_INVARIANT**: `"HL7_INTERNAL_INVARIANT"` = `"HL7_INTERNAL_INVARIANT"`
+
+An internal step was called in a way the library itself never calls it.
+
+##### HL7\_INVALID\_BUILD\_INPUT
+
+> `readonly` **HL7\_INVALID\_BUILD\_INPUT**: `"HL7_INVALID_BUILD_INPUT"` = `"HL7_INVALID_BUILD_INPUT"`
+
+A builder's input is malformed or lacks a part the message requires: no patient, no
+observation, an empty message type, an unknown acknowledgment code, and the like.
+
+##### HL7\_INVALID\_OPTIONS
+
+> `readonly` **HL7\_INVALID\_OPTIONS**: `"HL7_INVALID_OPTIONS"` = `"HL7_INVALID_OPTIONS"`
+
+An option has the wrong type, such as a `dateFormats` that is not an array.
+
+##### HL7\_INVALID\_PATH
+
+> `readonly` **HL7\_INVALID\_PATH**: `"HL7_INVALID_PATH"` = `"HL7_INVALID_PATH"`
+
+A dot-path is malformed, or names a component where a whole field is needed.
+
+##### HL7\_INVALID\_SEGMENT\_NAME
+
+> `readonly` **HL7\_INVALID\_SEGMENT\_NAME**: `"HL7_INVALID_SEGMENT_NAME"` = `"HL7_INVALID_SEGMENT_NAME"`
+
+A segment name does not have the three-character shape HL7 gives one.
+
+##### HL7\_INVALID\_SOURCE
+
+> `readonly` **HL7\_INVALID\_SOURCE**: `"HL7_INVALID_SOURCE"` = `"HL7_INVALID_SOURCE"`
+
+A streaming reader was handed something that is not a source of chunks, or a bad chunk.
+
+##### HL7\_MSH\_NOT\_REMOVABLE
+
+> `readonly` **HL7\_MSH\_NOT\_REMOVABLE**: `"HL7_MSH_NOT_REMOVABLE"` = `"HL7_MSH_NOT_REMOVABLE"`
+
+An edit would remove the MSH segment, which every message keeps.
+
+##### HL7\_NO\_SEGMENTS
+
+> `readonly` **HL7\_NO\_SEGMENTS**: `"HL7_NO_SEGMENTS"` = `"HL7_NO_SEGMENTS"`
+
+A message with no segment at all was asked to serialize.
+
+##### HL7\_SEGMENT\_NOT\_FOUND
+
+> `readonly` **HL7\_SEGMENT\_NOT\_FOUND**: `"HL7_SEGMENT_NOT_FOUND"` = `"HL7_SEGMENT_NOT_FOUND"`
+
+An edit names a segment occurrence the message does not hold.
+
+#### Example
+
+```ts
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError, parseHL7 } from "@cosyte/hl7";
+try {
+  parseHL7("MSH|^~\\&|A|B\r").get("pid.5");
+} catch (err) {
+  if (err instanceof Hl7UsageError && err.code === HL7_USAGE_ERROR_CODES.HL7_INVALID_PATH) {
+    // the dot-path is malformed
+  }
+}
+```
+
+***
+
+### HL7\_WARNING\_CODES
+
+> `const` **HL7\_WARNING\_CODES**: `object`
+
+Stable string codes for every Tier-2 warning the parser may emit. The
+registry is frozen via `as const` so TypeScript infers the exact string
+literal union for `Hl7WarningCode`: there is zero runtime cost and no
+magic-string comparisons for consumers.
+
+#### Type Declaration
+
+##### HL7\_ACK\_NO\_CORRELATION\_ID
+
+> `readonly` **HL7\_ACK\_NO\_CORRELATION\_ID**: `"HL7_ACK_NO_CORRELATION_ID"` = `"HL7_ACK_NO_CORRELATION_ID"`
+
+##### HL7\_BATCH\_COUNT\_MISMATCH
+
+> `readonly` **HL7\_BATCH\_COUNT\_MISMATCH**: `"HL7_BATCH_COUNT_MISMATCH"` = `"HL7_BATCH_COUNT_MISMATCH"`
+
+##### HL7\_BATCH\_MISSING\_TRAILER
+
+> `readonly` **HL7\_BATCH\_MISSING\_TRAILER**: `"HL7_BATCH_MISSING_TRAILER"` = `"HL7_BATCH_MISSING_TRAILER"`
+
+##### HL7\_ENCODING\_MISMATCH
+
+> `readonly` **HL7\_ENCODING\_MISMATCH**: `"HL7_ENCODING_MISMATCH"` = `"HL7_ENCODING_MISMATCH"`
+
+##### HL7\_FIELD\_WHITESPACE\_TRIMMED
+
+> `readonly` **HL7\_FIELD\_WHITESPACE\_TRIMMED**: `"HL7_FIELD_WHITESPACE_TRIMMED"` = `"HL7_FIELD_WHITESPACE_TRIMMED"`
+
+##### HL7\_MERGE\_MISSING\_PRIOR\_OR\_SURVIVOR
+
+> `readonly` **HL7\_MERGE\_MISSING\_PRIOR\_OR\_SURVIVOR**: `"HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR"` = `"HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR"`
+
+##### HL7\_MISSING\_EXPECTED\_GROUP
+
+> `readonly` **HL7\_MISSING\_EXPECTED\_GROUP**: `"HL7_MISSING_EXPECTED_GROUP"` = `"HL7_MISSING_EXPECTED_GROUP"`
+
+##### HL7\_MLLP\_FRAMING\_STRIPPED
+
+> `readonly` **HL7\_MLLP\_FRAMING\_STRIPPED**: `"HL7_MLLP_FRAMING_STRIPPED"` = `"HL7_MLLP_FRAMING_STRIPPED"`
+
+##### HL7\_NON\_REPEATING\_FIELD\_REPEATED
+
+> `readonly` **HL7\_NON\_REPEATING\_FIELD\_REPEATED**: `"HL7_NON_REPEATING_FIELD_REPEATED"` = `"HL7_NON_REPEATING_FIELD_REPEATED"`
+
+##### HL7\_SEGMENT\_CASE
+
+> `readonly` **HL7\_SEGMENT\_CASE**: `"HL7_SEGMENT_CASE"` = `"HL7_SEGMENT_CASE"`
+
+##### HL7\_TIMESTAMP\_FALLBACK\_FORMAT
+
+> `readonly` **HL7\_TIMESTAMP\_FALLBACK\_FORMAT**: `"HL7_TIMESTAMP_FALLBACK_FORMAT"` = `"HL7_TIMESTAMP_FALLBACK_FORMAT"`
+
+##### HL7\_UNKNOWN\_CHARSET
+
+> `readonly` **HL7\_UNKNOWN\_CHARSET**: `"HL7_UNKNOWN_CHARSET"` = `"HL7_UNKNOWN_CHARSET"`
+
+##### HL7\_UNKNOWN\_ESCAPE\_SEQUENCE
+
+> `readonly` **HL7\_UNKNOWN\_ESCAPE\_SEQUENCE**: `"HL7_UNKNOWN_ESCAPE_SEQUENCE"` = `"HL7_UNKNOWN_ESCAPE_SEQUENCE"`
+
+##### HL7\_UNKNOWN\_SEGMENT
+
+> `readonly` **HL7\_UNKNOWN\_SEGMENT**: `"HL7_UNKNOWN_SEGMENT"` = `"HL7_UNKNOWN_SEGMENT"`
+
+##### HL7\_UNSUPPORTED\_CHARSET
+
+> `readonly` **HL7\_UNSUPPORTED\_CHARSET**: `"HL7_UNSUPPORTED_CHARSET"` = `"HL7_UNSUPPORTED_CHARSET"`
+
+##### HL7\_UNTERMINATED\_STREAM\_MESSAGE
+
+> `readonly` **HL7\_UNTERMINATED\_STREAM\_MESSAGE**: `"HL7_UNTERMINATED_STREAM_MESSAGE"` = `"HL7_UNTERMINATED_STREAM_MESSAGE"`
+
+#### Example
+
+```ts
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+if (msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED)) {
+  // handle MLLP-wrapped input
+}
+```
+
+***
+
+### HL7\_XML\_ERROR\_CODES
+
+> `const` **HL7\_XML\_ERROR\_CODES**: `object`
+
+Every code an [Hl7XmlError](#hl7xmlerror) carries. The XML reader and writer refuse with one of these
+rather than guess: a hostile document (a DTD, an entity, too large, too deep, too many
+elements), a document that is not the HL7 v2 XML shape, and the cases the published rules
+leave open (the escape character in text, a composite whose data type the writer was not told,
+a message structure whose groups it does not know).
+
+#### Type Declaration
+
+##### HL7\_XML\_DATA\_TYPE\_UNKNOWN
+
+> `readonly` **HL7\_XML\_DATA\_TYPE\_UNKNOWN**: `"HL7_XML_DATA_TYPE_UNKNOWN"` = `"HL7_XML_DATA_TYPE_UNKNOWN"`
+
+The writer needs the data type of a composite to name its elements and was not given it.
+
+##### HL7\_XML\_DEPTH\_LIMIT\_EXCEEDED
+
+> `readonly` **HL7\_XML\_DEPTH\_LIMIT\_EXCEEDED**: `"HL7_XML_DEPTH_LIMIT_EXCEEDED"` = `"HL7_XML_DEPTH_LIMIT_EXCEEDED"`
+
+Elements are nested deeper than `limits.maxDepth`.
+
+##### HL7\_XML\_DTD\_NOT\_ALLOWED
+
+> `readonly` **HL7\_XML\_DTD\_NOT\_ALLOWED**: `"HL7_XML_DTD_NOT_ALLOWED"` = `"HL7_XML_DTD_NOT_ALLOWED"`
+
+The document declares a DTD or an entity (`<!DOCTYPE`, `<!ENTITY`).
+
+##### HL7\_XML\_ELEMENT\_LIMIT\_EXCEEDED
+
+> `readonly` **HL7\_XML\_ELEMENT\_LIMIT\_EXCEEDED**: `"HL7_XML_ELEMENT_LIMIT_EXCEEDED"` = `"HL7_XML_ELEMENT_LIMIT_EXCEEDED"`
+
+The document has more elements, empty positions counted, than `limits.maxElements`.
+
+##### HL7\_XML\_ENTITY\_NOT\_ALLOWED
+
+> `readonly` **HL7\_XML\_ENTITY\_NOT\_ALLOWED**: `"HL7_XML_ENTITY_NOT_ALLOWED"` = `"HL7_XML_ENTITY_NOT_ALLOWED"`
+
+The document references an entity other than the five XML predefines.
+
+##### HL7\_XML\_ESCAPE\_NOT\_SUPPORTED
+
+> `readonly` **HL7\_XML\_ESCAPE\_NOT\_SUPPORTED**: `"HL7_XML_ESCAPE_NOT_SUPPORTED"` = `"HL7_XML_ESCAPE_NOT_SUPPORTED"`
+
+The message's escape character in text, for which no published rule exists; an `escape`
+element whose `V` is not a formatting escape, or that holds text or elements; or a value
+whose escape sequence the writer cannot express: a formatting escape in a value whose data
+type is not TX or FT, a hex escape the message's character set cannot decode (a byte
+Windows-1252 assigns no character among them), or a character set or vendor escape.
+
+##### HL7\_XML\_FORBIDDEN\_CHARACTER
+
+> `readonly` **HL7\_XML\_FORBIDDEN\_CHARACTER**: `"HL7_XML_FORBIDDEN_CHARACTER"` = `"HL7_XML_FORBIDDEN_CHARACTER"`
+
+The document or a value holds a character XML 1.0 does not allow.
+
+##### HL7\_XML\_GROUPS\_UNKNOWN
+
+> `readonly` **HL7\_XML\_GROUPS\_UNKNOWN**: `"HL7_XML_GROUPS_UNKNOWN"` = `"HL7_XML_GROUPS_UNKNOWN"`
+
+The writer was not given the message structure's groups in `groups`. We ship no group table,
+so it takes every structure's groups from its caller.
+
+##### HL7\_XML\_INPUT\_TOO\_LARGE
+
+> `readonly` **HL7\_XML\_INPUT\_TOO\_LARGE**: `"HL7_XML_INPUT_TOO_LARGE"` = `"HL7_XML_INPUT_TOO_LARGE"`
+
+The document is larger than `limits.maxInputBytes`.
+
+##### HL7\_XML\_INVALID\_ENCODING\_CHARACTERS
+
+> `readonly` **HL7\_XML\_INVALID\_ENCODING\_CHARACTERS**: `"HL7_XML_INVALID_ENCODING_CHARACTERS"` = `"HL7_XML_INVALID_ENCODING_CHARACTERS"`
+
+The first segment is not an `MSH` that opens with `MSH.1` and `MSH.2`, or they are malformed.
+
+##### HL7\_XML\_INVALID\_OPTIONS
+
+> `readonly` **HL7\_XML\_INVALID\_OPTIONS**: `"HL7_XML_INVALID_OPTIONS"` = `"HL7_XML_INVALID_OPTIONS"`
+
+An option is malformed: a reader limit that is not a number (NaN included), a writer's data
+type or structure name that is not an XML name, a data type named for a segment, or a
+`groups` structure that is malformed or names another root than `structure`.
+
+##### HL7\_XML\_MIXED\_CONTENT
+
+> `readonly` **HL7\_XML\_MIXED\_CONTENT**: `"HL7_XML_MIXED_CONTENT"` = `"HL7_XML_MIXED_CONTENT"`
+
+An element holds both text and child elements.
+
+##### HL7\_XML\_NAMESPACE\_NOT\_SUPPORTED
+
+> `readonly` **HL7\_XML\_NAMESPACE\_NOT\_SUPPORTED**: `"HL7_XML_NAMESPACE_NOT_SUPPORTED"` = `"HL7_XML_NAMESPACE_NOT_SUPPORTED"`
+
+An element is in a namespace other than `urn:hl7-org:v2xml` or none: a default namespace
+declared as another, or a prefix bound to another or to none.
+
+##### HL7\_XML\_NOT\_WELL\_FORMED
+
+> `readonly` **HL7\_XML\_NOT\_WELL\_FORMED**: `"HL7_XML_NOT_WELL_FORMED"` = `"HL7_XML_NOT_WELL_FORMED"`
+
+The document is not well-formed XML, an element that repeats an attribute among them.
+
+##### HL7\_XML\_OUT\_OF\_ORDER
+
+> `readonly` **HL7\_XML\_OUT\_OF\_ORDER**: `"HL7_XML_OUT_OF_ORDER"` = `"HL7_XML_OUT_OF_ORDER"`
+
+A field, component or subcomponent comes before one it should follow, or repeats where it cannot.
+
+##### HL7\_XML\_STRUCTURE\_MISMATCH
+
+> `readonly` **HL7\_XML\_STRUCTURE\_MISMATCH**: `"HL7_XML_STRUCTURE_MISMATCH"` = `"HL7_XML_STRUCTURE_MISMATCH"`
+
+The message's segments do not fit the message structure the writer places them in: a
+required segment or group is missing, or a segment has no place in it.
+
+##### HL7\_XML\_STRUCTURE\_UNKNOWN
+
+> `readonly` **HL7\_XML\_STRUCTURE\_UNKNOWN**: `"HL7_XML_STRUCTURE_UNKNOWN"` = `"HL7_XML_STRUCTURE_UNKNOWN"`
+
+The writer cannot name the root element: no `structure` option, no MSH-9.3, and no message
+structure our registry maps MSH-9.1 and MSH-9.2 to.
+
+##### HL7\_XML\_UNEXPECTED\_ELEMENT
+
+> `readonly` **HL7\_XML\_UNEXPECTED\_ELEMENT**: `"HL7_XML_UNEXPECTED_ELEMENT"` = `"HL7_XML_UNEXPECTED_ELEMENT"`
+
+An element is not a segment, group, field, component or subcomponent where it stands: a
+second MSH, a component named for a segment rather than a data type, or the components of
+one value named for two data types among them.
+
+#### Example
+
+```ts
+import { parseHL7Xml, Hl7XmlError, HL7_XML_ERROR_CODES } from "@cosyte/hl7";
+try {
+  parseHL7Xml("<!DOCTYPE x><x/>");
+} catch (err) {
+  if (err instanceof Hl7XmlError && err.code === HL7_XML_ERROR_CODES.HL7_XML_DTD_NOT_ALLOWED) {
+    // refuse the document
+  }
+}
+```
+
+***
+
+### hl7Profiles
+
+> `const` **hl7Profiles**: `object`
+
+Namespace object exposing the 8 shipped built-in vendor profiles (epic,
+cerner, meditech, athena, genericLab, visage, philips, va). Each is authored
+via the public `defineHl7Profile()` API, and built the first time it is read
+rather than when the package is imported: a read returns the same frozen
+profile every time.
+
+#### Type Declaration
+
+##### athena
+
+> `readonly` **athena**: `ReturnType`\<*typeof* `athena`\>
+
+##### cerner
+
+> `readonly` **cerner**: `ReturnType`\<*typeof* `cerner`\>
+
+##### epic
+
+> `readonly` **epic**: `ReturnType`\<*typeof* `epic`\>
+
+##### genericLab
+
+> `readonly` **genericLab**: `ReturnType`\<*typeof* `genericLab`\>
+
+##### meditech
+
+> `readonly` **meditech**: `ReturnType`\<*typeof* `meditech`\>
+
+##### philips
+
+> `readonly` **philips**: `ReturnType`\<*typeof* `philips`\>
+
+##### va
+
+> `readonly` **va**: `ReturnType`\<*typeof* `va`\>
+
+##### visage
+
+> `readonly` **visage**: `ReturnType`\<*typeof* `visage`\>
+
+#### Example
+
+```ts
+import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+const msg = parseHL7(raw, hl7Profiles.epic);
+console.log(msg.profile?.name); // "epic"
 ```
 
 ***
@@ -16765,7 +18316,7 @@ console.log(KNOWN_CODING_SYSTEMS.find((s) => s.id === "LN")?.name); // "LOINC"
 
 Frozen set of every standard HL7 v2 segment name the library recognizes.
 Consumers parsing any segment whose name is neither in this set nor
-declared by the active profile will see `UNKNOWN_SEGMENT` in
+declared by the active profile will see `HL7_UNKNOWN_SEGMENT` in
 `msg.warnings`.
 
 #### Example
@@ -16828,7 +18379,7 @@ use: `is`, `is not`, `contains`, `does not contain`, `matches`,
 `does not match`.
 
 Unlike [USAGE\_CODES](#usage_codes), this listing IS the accept-set: a verb outside it
-is `PROFILE_MALFORMED`, and the [PredicateVerb](#predicateverb) type refuses it at
+is `HL7_PROFILE_MALFORMED`, and the [PredicateVerb](#predicateverb) type refuses it at
 compile time where the author writes TypeScript.
 
 #### Example
@@ -16850,7 +18401,7 @@ constrained to the most: `standard`, `constrainable`, `implementable`.
 
 Unlike [USAGE\_CODES](#usage_codes) this listing IS the accept-set: a
 [ConformanceProfile.level](#level) outside it is
-[FINDING\_CODES.PROFILE\_MALFORMED](#profile_malformed), and the [ProfileLevel](#profilelevel) type
+[HL7\_FINDING\_CODES.HL7\_PROFILE\_MALFORMED](#hl7_profile_malformed), and the [ProfileLevel](#profilelevel) type
 refuses it at compile time where the author writes TypeScript.
 
 #### Example
@@ -16863,57 +18414,29 @@ PROFILE_LEVELS[0]; // "standard"
 
 ***
 
-### profiles
+### ~~ProfileDefinitionError~~
 
-> `const` **profiles**: `object`
+> `const` **ProfileDefinitionError**: *typeof* [`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror) = `Hl7ProfileDefinitionError`
 
-Namespace object exposing the 8 shipped built-in vendor profiles (epic,
-cerner, meditech, athena, genericLab, visage, philips, va). Each is authored
-via the public `defineProfile()` API, and built the first time it is read
-rather than when the package is imported: a read returns the same frozen
-profile every time.
+The name this class had before the `Hl7` prefix: the same class, so `instanceof` against either
+name matches the same errors. The error's `name` is now `"Hl7ProfileDefinitionError"`.
 
-#### Type Declaration
+#### Deprecated
 
-##### athena
+Use [Hl7ProfileDefinitionError](#hl7profiledefinitionerror). This alias is removed in the next minor
+release.
 
-> `readonly` **athena**: `ReturnType`\<*typeof* `athena`\>
+***
 
-##### cerner
+### ~~profiles~~
 
-> `readonly` **cerner**: `ReturnType`\<*typeof* `cerner`\>
+> `const` **profiles**: *typeof* [`hl7Profiles`](#hl7profiles) = `hl7Profiles`
 
-##### epic
+The name this object had before the `hl7` prefix: the same object.
 
-> `readonly` **epic**: `ReturnType`\<*typeof* `epic`\>
+#### Deprecated
 
-##### genericLab
-
-> `readonly` **genericLab**: `ReturnType`\<*typeof* `genericLab`\>
-
-##### meditech
-
-> `readonly` **meditech**: `ReturnType`\<*typeof* `meditech`\>
-
-##### philips
-
-> `readonly` **philips**: `ReturnType`\<*typeof* `philips`\>
-
-##### va
-
-> `readonly` **va**: `ReturnType`\<*typeof* `va`\>
-
-##### visage
-
-> `readonly` **visage**: `ReturnType`\<*typeof* `visage`\>
-
-#### Example
-
-```ts
-import { parseHL7, profiles } from "@cosyte/hl7";
-const msg = parseHL7(raw, profiles.epic);
-console.log(msg.profile?.name); // "epic"
-```
+Use [hl7Profiles](#hl7profiles). This alias is removed in the next minor release.
 
 ***
 
@@ -16932,79 +18455,30 @@ SCHEMA_EMIT_TARGETS.includes("zod"); // true
 
 ***
 
-### STRUCTURE\_FINDING\_CODES
+### ~~STRUCTURE\_FINDING\_CODES~~
 
 > `const` **STRUCTURE\_FINDING\_CODES**: `object`
 
-The frozen registry of published-structure finding codes. Stable, additive
-string codes: a consumer compares
-`finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY`.
-
-Deliberately separate from the conformance engine's `FINDING_CODES`. Those
-report a violation of a profile the CALLER wrote; these report a divergence
-from the publication itself, and a consumer routing the two to the same place
-is making a decision rather than inheriting one.
+The published-structure finding codes under their names from before the `HL7_` prefix. Each key is an old name and each
+value the prefixed code it became, so a comparison written through this object keeps working.
 
 #### Type Declaration
 
-##### STRUCTURE\_SEGMENT\_CARDINALITY
+##### ~~STRUCTURE\_SEGMENT\_CARDINALITY~~
 
-> `readonly` **STRUCTURE\_SEGMENT\_CARDINALITY**: `"STRUCTURE_SEGMENT_CARDINALITY"` = `"STRUCTURE_SEGMENT_CARDINALITY"`
+> `readonly` **STRUCTURE\_SEGMENT\_CARDINALITY**: `"HL7_STRUCTURE_SEGMENT_CARDINALITY"` = `HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY`
 
-A segment occurs fewer times than the published structure's minimum along
-the path from the structure root, or more times than its maximum.
+##### ~~STRUCTURE\_SEGMENT\_OUT\_OF\_ORDER~~
 
-##### STRUCTURE\_SEGMENT\_OUT\_OF\_ORDER
+> `readonly` **STRUCTURE\_SEGMENT\_OUT\_OF\_ORDER**: `"HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER"` = `HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER`
 
-> `readonly` **STRUCTURE\_SEGMENT\_OUT\_OF\_ORDER**: `"STRUCTURE_SEGMENT_OUT_OF_ORDER"` = `"STRUCTURE_SEGMENT_OUT_OF_ORDER"`
+##### ~~STRUCTURE\_SEGMENT\_UNEXPECTED~~
 
-A segment appears where the published structure does not allow it: the
-message's segment sequence stops being a beginning the published order
-allows.
+> `readonly` **STRUCTURE\_SEGMENT\_UNEXPECTED**: `"HL7_STRUCTURE_SEGMENT_UNEXPECTED"` = `HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED`
 
-The order is read against the publication's own bounds, at every locus: a
-node may occur as few and as many times as the publication says there, so a
-group's required leading segment cannot be skipped on one occurrence and
-consumed on the next, whether or not that group repeats. The one bound
-dropped for a segment name is the one the cardinality check already
-reported for it, so that too few or too many occurrences is one finding
-rather than two.
+#### Deprecated
 
-Where two segments arrive in an order the publication does not allow, the
-finding names the one that arrived late: the segment the published order
-puts first and the message delivered second, at the occurrence the message
-carries it. That is not always where the reading stopped, because the
-publication is often free to skip past the segment a message delayed, so an
-adjacent pair whose exchange the publication derives is what identifies the
-two. Every adjacent pair is asked, not a shortlist near the stop: in a
-message that repeats a group the pair can sit well in front of it. Where
-more than one pair would do, the earliest is named. Where no exchange
-derives, the defect is not two segments in the wrong order: the finding then
-names the segment that belonged where the reading stopped, and failing that
-the one that could not be placed.
-
-##### STRUCTURE\_SEGMENT\_UNEXPECTED
-
-> `readonly` **STRUCTURE\_SEGMENT\_UNEXPECTED**: `"STRUCTURE_SEGMENT_UNEXPECTED"` = `"STRUCTURE_SEGMENT_UNEXPECTED"`
-
-A segment the published structure does not name anywhere, a `Z` segment
-included. Distinct from the other two on purpose: a segment the publication
-never mentions has no position to be out of and no count to exceed.
-
-A line carrying no segment name at all is not one of these. A message
-ending with a segment terminator parses as a trailing segment whose type is
-the empty string, and the publication names segments rather than blank
-lines; the parse reports that line, under `UNKNOWN_SEGMENT`.
-
-#### Example
-
-```ts
-import { validateMessageStructure, STRUCTURE_FINDING_CODES } from "@cosyte/hl7";
-const { findings } = validateMessageStructure(msg);
-const misordered = findings.filter(
-  (f) => f.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
-);
-```
+Use [HL7\_STRUCTURE\_FINDING\_CODES](#hl7_structure_finding_codes). This object is removed in the next minor release.
 
 ***
 
@@ -17107,7 +18581,7 @@ for (const m of SUPPORTED_BUILDER_MESSAGES) {
 > `const` **SUPPORTED\_DATE\_TOKENS**: readonly `string`[] = `TOKEN_ORDER`
 
 Every date-format token the library's format matcher and the
-`defineProfile()` `dateFormats` validator recognize. Re-exported so profile
+`defineHl7Profile()` `dateFormats` validator recognize. Re-exported so profile
 authors can introspect the valid token set.
 
 Every token listed here is honored by the matcher: none is silently
@@ -17142,6 +18616,28 @@ does not recognize.
 import { SUPPORTED_OVERLAY_MESSAGES } from "@cosyte/hl7";
 console.log(SUPPORTED_OVERLAY_MESSAGES.length); // one entry per published key
 for (const m of SUPPORTED_OVERLAY_MESSAGES) console.log(m.key, m.requiredSegments);
+```
+
+***
+
+### ~~toObject~~
+
+> `const` **toObject**: *typeof* [`toDateParts`](#todateparts) = `toDateParts`
+
+[toDateParts](#todateparts) under its name from before the shared `DateParts` shape.
+It returns the new shape: `fraction` in place of `millisecond`, and
+`undefined` for a year below 1000.
+
+#### Deprecated
+
+Use [toDateParts](#todateparts). This alias is removed in the next minor
+release.
+
+#### Example
+
+```ts
+import { parseDtm, toDateParts } from "@cosyte/hl7";
+toDateParts(parseDtm("1970")); // { year: 1970 }
 ```
 
 ***
@@ -17229,257 +18725,169 @@ console.log(VERSION);
 
 ***
 
-### WARNING\_CODES
+### ~~WARNING\_CODES~~
 
 > `const` **WARNING\_CODES**: `object`
 
-Stable string codes for every Tier-2 warning the parser may emit. The
-registry is frozen via `as const` so TypeScript infers the exact string
-literal union for `WarningCode`: there is zero runtime cost and no
-magic-string comparisons for consumers.
+The warning codes under their names from before the `HL7_` prefix. Each key is an old name and each
+value the prefixed code it became, so a comparison written through this object keeps working.
 
 #### Type Declaration
 
-##### ACK\_NO\_CORRELATION\_ID
+##### ~~ACK\_NO\_CORRELATION\_ID~~
 
-> `readonly` **ACK\_NO\_CORRELATION\_ID**: `"ACK_NO_CORRELATION_ID"` = `"ACK_NO_CORRELATION_ID"`
+> `readonly` **ACK\_NO\_CORRELATION\_ID**: `"HL7_ACK_NO_CORRELATION_ID"` = `HL7_WARNING_CODES.HL7_ACK_NO_CORRELATION_ID`
 
-##### BATCH\_COUNT\_MISMATCH
+##### ~~BATCH\_COUNT\_MISMATCH~~
 
-> `readonly` **BATCH\_COUNT\_MISMATCH**: `"BATCH_COUNT_MISMATCH"` = `"BATCH_COUNT_MISMATCH"`
+> `readonly` **BATCH\_COUNT\_MISMATCH**: `"HL7_BATCH_COUNT_MISMATCH"` = `HL7_WARNING_CODES.HL7_BATCH_COUNT_MISMATCH`
 
-##### BATCH\_MISSING\_TRAILER
+##### ~~BATCH\_MISSING\_TRAILER~~
 
-> `readonly` **BATCH\_MISSING\_TRAILER**: `"BATCH_MISSING_TRAILER"` = `"BATCH_MISSING_TRAILER"`
+> `readonly` **BATCH\_MISSING\_TRAILER**: `"HL7_BATCH_MISSING_TRAILER"` = `HL7_WARNING_CODES.HL7_BATCH_MISSING_TRAILER`
 
-##### DUPLICATE\_REQUIRED\_SEGMENT
+##### ~~ENCODING\_MISMATCH~~
 
-> `readonly` **DUPLICATE\_REQUIRED\_SEGMENT**: `"DUPLICATE_REQUIRED_SEGMENT"` = `"DUPLICATE_REQUIRED_SEGMENT"`
+> `readonly` **ENCODING\_MISMATCH**: `"HL7_ENCODING_MISMATCH"` = `HL7_WARNING_CODES.HL7_ENCODING_MISMATCH`
 
-##### ENCODING\_MISMATCH
+##### ~~FIELD\_WHITESPACE\_TRIMMED~~
 
-> `readonly` **ENCODING\_MISMATCH**: `"ENCODING_MISMATCH"` = `"ENCODING_MISMATCH"`
+> `readonly` **FIELD\_WHITESPACE\_TRIMMED**: `"HL7_FIELD_WHITESPACE_TRIMMED"` = `HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED`
 
-##### EXTRA\_FIELDS
+##### ~~MERGE\_MISSING\_PRIOR\_OR\_SURVIVOR~~
 
-> `readonly` **EXTRA\_FIELDS**: `"EXTRA_FIELDS"` = `"EXTRA_FIELDS"`
+> `readonly` **MERGE\_MISSING\_PRIOR\_OR\_SURVIVOR**: `"HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR"` = `HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR`
 
-##### FIELD\_WHITESPACE\_TRIMMED
+##### ~~MISSING\_EXPECTED\_GROUP~~
 
-> `readonly` **FIELD\_WHITESPACE\_TRIMMED**: `"FIELD_WHITESPACE_TRIMMED"` = `"FIELD_WHITESPACE_TRIMMED"`
+> `readonly` **MISSING\_EXPECTED\_GROUP**: `"HL7_MISSING_EXPECTED_GROUP"` = `HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP`
 
-##### MERGE\_MISSING\_PRIOR\_OR\_SURVIVOR
+##### ~~MLLP\_FRAMING\_STRIPPED~~
 
-> `readonly` **MERGE\_MISSING\_PRIOR\_OR\_SURVIVOR**: `"MERGE_MISSING_PRIOR_OR_SURVIVOR"` = `"MERGE_MISSING_PRIOR_OR_SURVIVOR"`
+> `readonly` **MLLP\_FRAMING\_STRIPPED**: `"HL7_MLLP_FRAMING_STRIPPED"` = `HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED`
 
-##### MISSING\_EXPECTED\_GROUP
+##### ~~NON\_REPEATING\_FIELD\_REPEATED~~
 
-> `readonly` **MISSING\_EXPECTED\_GROUP**: `"MISSING_EXPECTED_GROUP"` = `"MISSING_EXPECTED_GROUP"`
+> `readonly` **NON\_REPEATING\_FIELD\_REPEATED**: `"HL7_NON_REPEATING_FIELD_REPEATED"` = `HL7_WARNING_CODES.HL7_NON_REPEATING_FIELD_REPEATED`
 
-##### MISSING\_REQUIRED\_FIELD
+##### ~~SEGMENT\_CASE~~
 
-> `readonly` **MISSING\_REQUIRED\_FIELD**: `"MISSING_REQUIRED_FIELD"` = `"MISSING_REQUIRED_FIELD"`
+> `readonly` **SEGMENT\_CASE**: `"HL7_SEGMENT_CASE"` = `HL7_WARNING_CODES.HL7_SEGMENT_CASE`
 
-##### MLLP\_FRAMING\_STRIPPED
+##### ~~TIMESTAMP\_FALLBACK\_FORMAT~~
 
-> `readonly` **MLLP\_FRAMING\_STRIPPED**: `"MLLP_FRAMING_STRIPPED"` = `"MLLP_FRAMING_STRIPPED"`
+> `readonly` **TIMESTAMP\_FALLBACK\_FORMAT**: `"HL7_TIMESTAMP_FALLBACK_FORMAT"` = `HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT`
 
-##### NON\_REPEATING\_FIELD\_REPEATED
+##### ~~UNKNOWN\_CHARSET~~
 
-> `readonly` **NON\_REPEATING\_FIELD\_REPEATED**: `"NON_REPEATING_FIELD_REPEATED"` = `"NON_REPEATING_FIELD_REPEATED"`
+> `readonly` **UNKNOWN\_CHARSET**: `"HL7_UNKNOWN_CHARSET"` = `HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET`
 
-##### OUT\_OF\_ORDER\_SEGMENT
+##### ~~UNKNOWN\_ESCAPE\_SEQUENCE~~
 
-> `readonly` **OUT\_OF\_ORDER\_SEGMENT**: `"OUT_OF_ORDER_SEGMENT"` = `"OUT_OF_ORDER_SEGMENT"`
+> `readonly` **UNKNOWN\_ESCAPE\_SEQUENCE**: `"HL7_UNKNOWN_ESCAPE_SEQUENCE"` = `HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE`
 
-##### SEGMENT\_CASE
+##### ~~UNKNOWN\_SEGMENT~~
 
-> `readonly` **SEGMENT\_CASE**: `"SEGMENT_CASE"` = `"SEGMENT_CASE"`
+> `readonly` **UNKNOWN\_SEGMENT**: `"HL7_UNKNOWN_SEGMENT"` = `HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT`
 
-##### TIMESTAMP\_FALLBACK\_FORMAT
+##### ~~UNSUPPORTED\_CHARSET~~
 
-> `readonly` **TIMESTAMP\_FALLBACK\_FORMAT**: `"TIMESTAMP_FALLBACK_FORMAT"` = `"TIMESTAMP_FALLBACK_FORMAT"`
+> `readonly` **UNSUPPORTED\_CHARSET**: `"HL7_UNSUPPORTED_CHARSET"` = `HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET`
 
-##### UNKNOWN\_CHARSET
+##### ~~UNTERMINATED\_STREAM\_MESSAGE~~
 
-> `readonly` **UNKNOWN\_CHARSET**: `"UNKNOWN_CHARSET"` = `"UNKNOWN_CHARSET"`
+> `readonly` **UNTERMINATED\_STREAM\_MESSAGE**: `"HL7_UNTERMINATED_STREAM_MESSAGE"` = `HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE`
 
-##### UNKNOWN\_ESCAPE\_SEQUENCE
+#### Deprecated
 
-> `readonly` **UNKNOWN\_ESCAPE\_SEQUENCE**: `"UNKNOWN_ESCAPE_SEQUENCE"` = `"UNKNOWN_ESCAPE_SEQUENCE"`
-
-##### UNKNOWN\_SEGMENT
-
-> `readonly` **UNKNOWN\_SEGMENT**: `"UNKNOWN_SEGMENT"` = `"UNKNOWN_SEGMENT"`
-
-##### UNSUPPORTED\_CHARSET
-
-> `readonly` **UNSUPPORTED\_CHARSET**: `"UNSUPPORTED_CHARSET"` = `"UNSUPPORTED_CHARSET"`
-
-##### UNTERMINATED\_STREAM\_MESSAGE
-
-> `readonly` **UNTERMINATED\_STREAM\_MESSAGE**: `"UNTERMINATED_STREAM_MESSAGE"` = `"UNTERMINATED_STREAM_MESSAGE"`
-
-##### VERSION\_MISMATCH
-
-> `readonly` **VERSION\_MISMATCH**: `"VERSION_MISMATCH"` = `"VERSION_MISMATCH"`
-
-#### Example
-
-```ts
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
-const msg = parseHL7(raw);
-if (msg.warnings.some((w) => w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED)) {
-  // handle MLLP-wrapped input
-}
-```
+Use [HL7\_WARNING\_CODES](#hl7_warning_codes). This object is removed in the next minor release.
 
 ***
 
-### XML\_ERROR\_CODES
+### ~~XML\_ERROR\_CODES~~
 
 > `const` **XML\_ERROR\_CODES**: `object`
 
-Every code an [Hl7XmlError](#hl7xmlerror) carries. The XML reader and writer refuse with one of these
-rather than guess: a hostile document (a DTD, an entity, too large, too deep, too many
-elements), a document that is not the HL7 v2 XML shape, and the cases the published rules
-leave open (the escape character in text, a composite whose data type the writer was not told,
-a message structure whose groups it does not know).
+The XML error codes under their names from before the `HL7_` prefix. Each key is an old name and each
+value the prefixed code it became, so a comparison written through this object keeps working.
 
 #### Type Declaration
 
-##### DATA\_TYPE\_UNKNOWN
+##### ~~DATA\_TYPE\_UNKNOWN~~
 
-> `readonly` **DATA\_TYPE\_UNKNOWN**: `"DATA_TYPE_UNKNOWN"` = `"DATA_TYPE_UNKNOWN"`
+> `readonly` **DATA\_TYPE\_UNKNOWN**: `"HL7_XML_DATA_TYPE_UNKNOWN"` = `HL7_XML_ERROR_CODES.HL7_XML_DATA_TYPE_UNKNOWN`
 
-The writer needs the data type of a composite to name its elements and was not given it.
+##### ~~DEPTH\_LIMIT\_EXCEEDED~~
 
-##### DEPTH\_LIMIT\_EXCEEDED
+> `readonly` **DEPTH\_LIMIT\_EXCEEDED**: `"HL7_XML_DEPTH_LIMIT_EXCEEDED"` = `HL7_XML_ERROR_CODES.HL7_XML_DEPTH_LIMIT_EXCEEDED`
 
-> `readonly` **DEPTH\_LIMIT\_EXCEEDED**: `"DEPTH_LIMIT_EXCEEDED"` = `"DEPTH_LIMIT_EXCEEDED"`
+##### ~~DTD\_NOT\_ALLOWED~~
 
-Elements are nested deeper than `limits.maxDepth`.
+> `readonly` **DTD\_NOT\_ALLOWED**: `"HL7_XML_DTD_NOT_ALLOWED"` = `HL7_XML_ERROR_CODES.HL7_XML_DTD_NOT_ALLOWED`
 
-##### DTD\_NOT\_ALLOWED
+##### ~~ELEMENT\_LIMIT\_EXCEEDED~~
 
-> `readonly` **DTD\_NOT\_ALLOWED**: `"DTD_NOT_ALLOWED"` = `"DTD_NOT_ALLOWED"`
+> `readonly` **ELEMENT\_LIMIT\_EXCEEDED**: `"HL7_XML_ELEMENT_LIMIT_EXCEEDED"` = `HL7_XML_ERROR_CODES.HL7_XML_ELEMENT_LIMIT_EXCEEDED`
 
-The document declares a DTD or an entity (`<!DOCTYPE`, `<!ENTITY`).
+##### ~~ENTITY\_NOT\_ALLOWED~~
 
-##### ELEMENT\_LIMIT\_EXCEEDED
+> `readonly` **ENTITY\_NOT\_ALLOWED**: `"HL7_XML_ENTITY_NOT_ALLOWED"` = `HL7_XML_ERROR_CODES.HL7_XML_ENTITY_NOT_ALLOWED`
 
-> `readonly` **ELEMENT\_LIMIT\_EXCEEDED**: `"ELEMENT_LIMIT_EXCEEDED"` = `"ELEMENT_LIMIT_EXCEEDED"`
+##### ~~ESCAPE\_NOT\_SUPPORTED~~
 
-The document has more elements, empty positions counted, than `limits.maxElements`.
+> `readonly` **ESCAPE\_NOT\_SUPPORTED**: `"HL7_XML_ESCAPE_NOT_SUPPORTED"` = `HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED`
 
-##### ENTITY\_NOT\_ALLOWED
+##### ~~FORBIDDEN\_CHARACTER~~
 
-> `readonly` **ENTITY\_NOT\_ALLOWED**: `"ENTITY_NOT_ALLOWED"` = `"ENTITY_NOT_ALLOWED"`
+> `readonly` **FORBIDDEN\_CHARACTER**: `"HL7_XML_FORBIDDEN_CHARACTER"` = `HL7_XML_ERROR_CODES.HL7_XML_FORBIDDEN_CHARACTER`
 
-The document references an entity other than the five XML predefines.
+##### ~~GROUPS\_UNKNOWN~~
 
-##### ESCAPE\_NOT\_SUPPORTED
+> `readonly` **GROUPS\_UNKNOWN**: `"HL7_XML_GROUPS_UNKNOWN"` = `HL7_XML_ERROR_CODES.HL7_XML_GROUPS_UNKNOWN`
 
-> `readonly` **ESCAPE\_NOT\_SUPPORTED**: `"ESCAPE_NOT_SUPPORTED"` = `"ESCAPE_NOT_SUPPORTED"`
+##### ~~INPUT\_TOO\_LARGE~~
 
-The message's escape character in text, for which no published rule exists; an `escape`
-element whose `V` is not a formatting escape, or that holds text or elements; or a value
-whose escape sequence the writer cannot express: a formatting escape in a value whose data
-type is not TX or FT, a hex escape the message's character set cannot decode (a byte
-Windows-1252 assigns no character among them), or a character set or vendor escape.
+> `readonly` **INPUT\_TOO\_LARGE**: `"HL7_XML_INPUT_TOO_LARGE"` = `HL7_XML_ERROR_CODES.HL7_XML_INPUT_TOO_LARGE`
 
-##### FORBIDDEN\_CHARACTER
+##### ~~INVALID\_ENCODING\_CHARACTERS~~
 
-> `readonly` **FORBIDDEN\_CHARACTER**: `"FORBIDDEN_CHARACTER"` = `"FORBIDDEN_CHARACTER"`
+> `readonly` **INVALID\_ENCODING\_CHARACTERS**: `"HL7_XML_INVALID_ENCODING_CHARACTERS"` = `HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS`
 
-The document or a value holds a character XML 1.0 does not allow.
+##### ~~INVALID\_OPTIONS~~
 
-##### GROUPS\_UNKNOWN
+> `readonly` **INVALID\_OPTIONS**: `"HL7_XML_INVALID_OPTIONS"` = `HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS`
 
-> `readonly` **GROUPS\_UNKNOWN**: `"GROUPS_UNKNOWN"` = `"GROUPS_UNKNOWN"`
+##### ~~MIXED\_CONTENT~~
 
-The writer was not given the message structure's groups in `groups`. We ship no group table,
-so it takes every structure's groups from its caller.
+> `readonly` **MIXED\_CONTENT**: `"HL7_XML_MIXED_CONTENT"` = `HL7_XML_ERROR_CODES.HL7_XML_MIXED_CONTENT`
 
-##### INPUT\_TOO\_LARGE
+##### ~~NAMESPACE\_NOT\_SUPPORTED~~
 
-> `readonly` **INPUT\_TOO\_LARGE**: `"INPUT_TOO_LARGE"` = `"INPUT_TOO_LARGE"`
+> `readonly` **NAMESPACE\_NOT\_SUPPORTED**: `"HL7_XML_NAMESPACE_NOT_SUPPORTED"` = `HL7_XML_ERROR_CODES.HL7_XML_NAMESPACE_NOT_SUPPORTED`
 
-The document is larger than `limits.maxInputBytes`.
+##### ~~NOT\_WELL\_FORMED~~
 
-##### INVALID\_ENCODING\_CHARACTERS
+> `readonly` **NOT\_WELL\_FORMED**: `"HL7_XML_NOT_WELL_FORMED"` = `HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED`
 
-> `readonly` **INVALID\_ENCODING\_CHARACTERS**: `"INVALID_ENCODING_CHARACTERS"` = `"INVALID_ENCODING_CHARACTERS"`
+##### ~~OUT\_OF\_ORDER~~
 
-The first segment is not an `MSH` that opens with `MSH.1` and `MSH.2`, or they are malformed.
+> `readonly` **OUT\_OF\_ORDER**: `"HL7_XML_OUT_OF_ORDER"` = `HL7_XML_ERROR_CODES.HL7_XML_OUT_OF_ORDER`
 
-##### INVALID\_OPTIONS
+##### ~~STRUCTURE\_MISMATCH~~
 
-> `readonly` **INVALID\_OPTIONS**: `"INVALID_OPTIONS"` = `"INVALID_OPTIONS"`
+> `readonly` **STRUCTURE\_MISMATCH**: `"HL7_XML_STRUCTURE_MISMATCH"` = `HL7_XML_ERROR_CODES.HL7_XML_STRUCTURE_MISMATCH`
 
-An option is malformed: a reader limit that is not a number (NaN included), a writer's data
-type or structure name that is not an XML name, a data type named for a segment, or a
-`groups` structure that is malformed or names another root than `structure`.
+##### ~~STRUCTURE\_UNKNOWN~~
 
-##### MIXED\_CONTENT
+> `readonly` **STRUCTURE\_UNKNOWN**: `"HL7_XML_STRUCTURE_UNKNOWN"` = `HL7_XML_ERROR_CODES.HL7_XML_STRUCTURE_UNKNOWN`
 
-> `readonly` **MIXED\_CONTENT**: `"MIXED_CONTENT"` = `"MIXED_CONTENT"`
+##### ~~UNEXPECTED\_ELEMENT~~
 
-An element holds both text and child elements.
+> `readonly` **UNEXPECTED\_ELEMENT**: `"HL7_XML_UNEXPECTED_ELEMENT"` = `HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT`
 
-##### NAMESPACE\_NOT\_SUPPORTED
+#### Deprecated
 
-> `readonly` **NAMESPACE\_NOT\_SUPPORTED**: `"NAMESPACE_NOT_SUPPORTED"` = `"NAMESPACE_NOT_SUPPORTED"`
-
-An element is in a namespace other than `urn:hl7-org:v2xml` or none: a default namespace
-declared as another, or a prefix bound to another or to none.
-
-##### NOT\_WELL\_FORMED
-
-> `readonly` **NOT\_WELL\_FORMED**: `"NOT_WELL_FORMED"` = `"NOT_WELL_FORMED"`
-
-The document is not well-formed XML, an element that repeats an attribute among them.
-
-##### OUT\_OF\_ORDER
-
-> `readonly` **OUT\_OF\_ORDER**: `"OUT_OF_ORDER"` = `"OUT_OF_ORDER"`
-
-A field, component or subcomponent comes before one it should follow, or repeats where it cannot.
-
-##### STRUCTURE\_MISMATCH
-
-> `readonly` **STRUCTURE\_MISMATCH**: `"STRUCTURE_MISMATCH"` = `"STRUCTURE_MISMATCH"`
-
-The message's segments do not fit the message structure the writer places them in: a
-required segment or group is missing, or a segment has no place in it.
-
-##### STRUCTURE\_UNKNOWN
-
-> `readonly` **STRUCTURE\_UNKNOWN**: `"STRUCTURE_UNKNOWN"` = `"STRUCTURE_UNKNOWN"`
-
-The writer cannot name the root element: no `structure` option, no MSH-9.3, and no message
-structure our registry maps MSH-9.1 and MSH-9.2 to.
-
-##### UNEXPECTED\_ELEMENT
-
-> `readonly` **UNEXPECTED\_ELEMENT**: `"UNEXPECTED_ELEMENT"` = `"UNEXPECTED_ELEMENT"`
-
-An element is not a segment, group, field, component or subcomponent where it stands: a
-second MSH, a component named for a segment rather than a data type, or the components of
-one value named for two data types among them.
-
-#### Example
-
-```ts
-import { parseHL7Xml, Hl7XmlError, XML_ERROR_CODES } from "@cosyte/hl7";
-try {
-  parseHL7Xml("<!DOCTYPE x><x/>");
-} catch (err) {
-  if (err instanceof Hl7XmlError && err.code === XML_ERROR_CODES.DTD_NOT_ALLOWED) {
-    // refuse the document
-  }
-}
-```
+Use [HL7\_XML\_ERROR\_CODES](#hl7_xml_error_codes). This object is removed in the next minor release.
 
 ***
 
@@ -17489,7 +18897,7 @@ try {
 
 The message structures whose groups the v2 XML writer knows, by HL7 version (MSH-12) and then
 by structure id. It is empty: we ship no group table, so `toHl7Xml` refuses every structure with
-`GROUPS_UNKNOWN` unless it is given one in `groups`. The ORU_R01 table it once held for v2.5 was
+`HL7_XML_GROUPS_UNKNOWN` unless it is given one in `groups`. The ORU_R01 table it once held for v2.5 was
 taken from an HL7 schema whose license is unsettled, and was removed until that is settled.
 
 #### Example
@@ -17505,7 +18913,7 @@ console.log(Object.keys(XML_GROUP_TABLES)); // []
 
 > **ackNoCorrelationId**(`position`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `ACK_NO_CORRELATION_ID` warning. Emitted by `buildAck`,
+Build an `HL7_ACK_NO_CORRELATION_ID` warning. Emitted by `buildAck`,
 not by the parser: the inbound message carried no MSH-10 message control ID,
 so the generated ACK leaves MSA-2 empty and, when a positive accept was
 requested, downgrades it to an error code rather than fabricating an
@@ -17525,9 +18933,9 @@ The message NEVER echoes a PHI value: only the structural fact.
 #### Example
 
 ```ts
-import { buildAck, WARNING_CODES } from "@cosyte/hl7";
+import { buildAck, HL7_WARNING_CODES } from "@cosyte/hl7";
 const ack = buildAck(inbound, { code: "AA" }); // inbound has no MSH-10
-ack.warnings.some((w) => w.code === WARNING_CODES.ACK_NO_CORRELATION_ID); // true
+ack.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ACK_NO_CORRELATION_ID); // true
 ```
 
 ***
@@ -17569,7 +18977,7 @@ Analyze a parsed message's structure against the derived expected-segment
 registry. Pure: it takes the message code, trigger event, and the set of
 segment names actually present, and returns a `MessageStructure` summary. It
 decides nothing about whether to warn: the caller (parser) emits one
-`MISSING_EXPECTED_GROUP` warning per name in `missingSegments`.
+`HL7_MISSING_EXPECTED_GROUP` warning per name in `missingSegments`.
 
 #### Parameters
 
@@ -17610,7 +19018,7 @@ console.log(s.missingSegments);   // ["OBR"]  (the published minimum of one)
 
 > **batchCountMismatch**(`position`, `unit`, `declared`, `actual`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `BATCH_COUNT_MISMATCH` warning. Emitted by
+Build a `HL7_BATCH_COUNT_MISMATCH` warning. Emitted by
 `splitBatch()`: attached to the returned `BatchSplitResult.warnings`, never
 to `Hl7Message.warnings`: when a declared envelope count does not equal the
 count actually split out: a **BTS-1** batch message count that differs from
@@ -17661,7 +19069,7 @@ const w = batchCountMismatch({ segmentIndex: 4 }, "message", 3, 2);
 
 > **batchMissingTrailer**(`position`, `header`, `expectedTrailer`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `BATCH_MISSING_TRAILER` warning. Emitted by
+Build a `HL7_BATCH_MISSING_TRAILER` warning. Emitted by
 `splitBatch()` (attached to `BatchSplitResult.warnings`) when an envelope
 header opens a scope that is never closed: a **BHS** batch header with no
 matching **BTS** trailer, or an **FHS** file header with no matching **FTS**
@@ -17735,7 +19143,7 @@ Behavior:
 ACK cannot be correlated. `buildAck` then leaves MSA-2 empty and, if a
 positive accept (`AA`/`CA`) was requested, **downgrades it** to the matching
 error code (`AE`/`CE`): it never fabricates an unverifiable positive ACK.
-The returned message carries an `ACK_NO_CORRELATION_ID` warning. (This is the
+The returned message carries an `HL7_ACK_NO_CORRELATION_ID` warning. (This is the
 inbound-side complement to `@cosyte/mllp`'s "no commit ⇒ never AA".)
 
 Pure aside from the generated control id + timestamp; never throws except on
@@ -17788,7 +19196,7 @@ the ADT trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildAdtInit`](#buildadtinit)
+[`BuildAdtInput`](#buildadtinput)
 
 the MSH envelope + typed PID/PV1/EVN content (`patient`
   required), plus `priorIdentity` for a merge, move or identifier-change
@@ -17861,7 +19269,7 @@ the DFT trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildDftInit`](#builddftinit)
+[`BuildDftInput`](#builddftinput)
 
 the MSH envelope + typed PID/FT1 content. `patient` and a
   non-empty `charges` list are required.
@@ -17925,7 +19333,7 @@ the MDM trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildMdmInit`](#buildmdminit)
+[`BuildMdmInput`](#buildmdminput)
 
 the MSH envelope + typed PID/PV1/TXA content. `patient` and
   `document` are required; `document.body` is required for the content events.
@@ -17995,13 +19403,13 @@ msg.setField("MSH.3", '""');  // sets RawField.isNull = true
 // msg.toString() now emits MSH-3 as `""` (2 chars), not as absent.
 ```
 
-`BuildMessageInit` carries the same note on the input shape.
+`BuildMessageInput` carries the same note on the input shape.
 
 #### Parameters
 
 ##### init
 
-[`BuildMessageInit`](#buildmessageinit)
+[`BuildMessageInput`](#buildmessageinput)
 
 #### Returns
 
@@ -18040,7 +19448,7 @@ reads back the orders supplied, in the order supplied.
 
 ##### init
 
-[`BuildOrmInit`](#buildorminit)
+[`BuildOrmInput`](#buildorminput)
 
 the MSH envelope + typed PID/ORC/OBR content. `patient` and a
   non-empty `orders` list are required.
@@ -18094,7 +19502,7 @@ The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 
 ##### init
 
-[`BuildOruInit`](#buildoruinit)
+[`BuildOruInput`](#buildoruinput)
 
 the MSH envelope + typed PID/OBR/OBX content. `patient` and a
   non-empty `observations` list are required.
@@ -18154,7 +19562,7 @@ the SIU trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildSiuInit`](#buildsiuinit)
+[`BuildSiuInput`](#buildsiuinput)
 
 the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
   a non-empty `resourceGroups` list are required.
@@ -18215,7 +19623,7 @@ The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 
 ##### init
 
-[`BuildVxuInit`](#buildvxuinit)
+[`BuildVxuInput`](#buildvxuinput)
 
 the MSH envelope + typed PID/RXA content. `patient` and a
   non-empty `immunizations` list are required.
@@ -18265,7 +19673,7 @@ round.immunizations()[0]?.vaccineCode?.identifier;  // "115"
 > **canonicalCharset**(`raw`): `string`
 
 The canonical Table-0211 code for a label, for equality comparison (e.g. the
-MSH-18-vs-`options.charset` `ENCODING_MISMATCH` check). Synonyms collapse to
+MSH-18-vs-`options.charset` `HL7_ENCODING_MISMATCH` check). Synonyms collapse to
 one canonical string (`"UNICODE UTF-8"` and `"UTF-8"` → `"UTF-8"`), so a
 synonym pair does not raise a false mismatch; an unrecognized label returns
 its normalized form so two genuinely different labels still differ.
@@ -18404,9 +19812,9 @@ decodeText("line1\\.br\\line2"); // "line1\nline2"
 > **defineConformanceProfile**(`profile`): [`ConformanceProfile`](#conformanceprofile)
 
 The **fail-fast authoring** gate for a conformance profile: a malformed
-profile raises a typed `ProfileDefinitionError` at build time, before any
+profile raises a typed `Hl7ProfileDefinitionError` at build time, before any
 validation runs. Runs [collectProfileDefects](namespaces/conformance.md#collectprofiledefects); on any defect, throws a
-single [ProfileDefinitionError](#profiledefinitionerror) listing every defect. On success,
+single [Hl7ProfileDefinitionError](#hl7profiledefinitionerror) listing every defect. On success,
 returns the profile typed as [ConformanceProfile](#conformanceprofile).
 
 This is **optional**: [validateAgainstProfile](#validateagainstprofile) tolerates a raw profile
@@ -18437,17 +19845,17 @@ const profile = defineConformanceProfile({
 });
 // A typo throws at authoring time:
 // defineConformanceProfile({ name: "x", segments: [{ segment: "pid" }] });
-//   → ProfileDefinitionError: segments[0].segment must be a valid segment name…
+//   → Hl7ProfileDefinitionError: segments[0].segment must be a valid segment name…
 ```
 
 ***
 
-### defineProfile()
+### defineHl7Profile()
 
-> **defineProfile**\<`O`\>(`opts`): [`DefinedProfile`](#definedprofile)\<`O`\>
+> **defineHl7Profile**\<`O`\>(`opts`): [`DefinedProfile`](#definedprofile)\<`O`\>
 
 Build a readonly `Profile` from a validated options object. Invalid
-input throws `ProfileDefinitionError` with an actionable message:
+input throws `Hl7ProfileDefinitionError` with an actionable message:
 bad Z-segment names, malformed date formats,
 unknown top-level keys with typo hints, and missing/empty
 name.
@@ -18470,13 +19878,13 @@ silently reading `undefined`. That is additive, and the value stays
 assignable to the general `Profile` interface with no cast; a caller who
 annotates the variable `Profile` gives the narrowing up rather than hitting
 an error, and one who passes an options object typed as
-`DefineProfileOptions` never had it in the first place.
+`DefineHl7ProfileOptions` never had it in the first place.
 
 #### Type Parameters
 
 ##### O
 
-`O` *extends* [`DefineProfileOptions`](#defineprofileoptions)
+`O` *extends* [`DefineHl7ProfileOptions`](#definehl7profileoptions)
 
 #### Parameters
 
@@ -18491,8 +19899,8 @@ an error, and one who passes an options object typed as
 #### Example
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   description: "Epic-specific quirks and ADT date formats",
   dateFormats: ["MM/DD/YYYY HH:mm:ss", "MM/DD/YYYY"],
@@ -18575,7 +19983,7 @@ downgradePositiveAck("AR"); // "AR" (unchanged)
 
 ***
 
-### dtmToDate()
+### ~~dtmToDate()~~
 
 > **dtmToDate**(`parts`, `options?`): `Date` \| `undefined`
 
@@ -18619,37 +20027,10 @@ dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 })?.toISOString();
 // "2025-01-02T00:00:00.000Z": caller explicitly assumed UTC
 ```
 
-***
+#### Deprecated
 
-### duplicateRequiredSegment()
-
-> **duplicateRequiredSegment**(`position`, `segmentName`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build a `DUPLICATE_REQUIRED_SEGMENT` warning. Emitted when a segment the
-profile marks as singleton appears more than once (e.g. two `MSH`
-segments). The parser keeps both; the warning alerts the consumer to
-potential sender bugs.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { duplicateRequiredSegment } from "@cosyte/hl7";
-const w = duplicateRequiredSegment({ segmentIndex: 1 }, "MSH");
-```
+Use `toInstant(toDateParts(parts), { offsetMinutes })` from
+`@cosyte/dates`. This function is removed in the next minor release.
 
 ***
 
@@ -19408,7 +20789,7 @@ encodeXtn({ telephoneNumber: "555-0134", telecommunicationUseCode: "PRN" });
 
 > **encodingMismatch**(`position`, `detail`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `ENCODING_MISMATCH` warning. Emitted when the MSH-2 encoding
+Build an `HL7_ENCODING_MISMATCH` warning. Emitted when the MSH-2 encoding
 characters declared by the sender do not match what the parser observed
 downstream (e.g. the sender declares `^~\&` but uses `!@#$` as actual
 separators in later segments).
@@ -19436,46 +20817,11 @@ const w = encodingMismatch({ segmentIndex: 0 }, "MSH-2 declares ^~\\& but segmen
 
 ***
 
-### extraFields()
-
-> **extraFields**(`position`, `segmentName`, `extraCount`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build an `EXTRA_FIELDS` warning. Emitted when a segment contains more
-fields than the profile definition (or HL7 spec) declares: the extras
-are preserved on `RawSegment.fields` but flagged for consumers.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-##### extraCount
-
-`number`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { extraFields } from "@cosyte/hl7";
-const w = extraFields({ segmentIndex: 4 }, "PID", 3);
-```
-
-***
-
 ### fieldWhitespaceTrimmed()
 
 > **fieldWhitespaceTrimmed**(`position`, `leadingCount`, `trailingCount`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `FIELD_WHITESPACE_TRIMMED` warning. Emitted when the parser trims
+Build a `HL7_FIELD_WHITESPACE_TRIMMED` warning. Emitted when the parser trims
 leading or trailing whitespace from a field value (the `trimFields`
 option, on by default). The message carries only the leading/trailing
 character **counts**: NEVER the field value itself (before or after
@@ -19734,7 +21080,7 @@ isSchemaEmitTarget("json-schema"); // false
 
 > **mergeMissingPriorOrSurvivor**(`position`, `eventType`, `missing`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning. Emitted
+Build a `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning. Emitted
 by `identityEvents()` (a read-side helper: it attaches to the returned
 `IdentityEvent.warnings`, never to `Hl7Message.warnings`) when a merge/move
 trigger event (A18/A34/A35/A36/A39/A40/A41/A42/A43/A44) is missing one side
@@ -19841,7 +21187,7 @@ source.includes("export const SerializedMessageSchema");
 
 > **missingExpectedGroup**(`position`, `messageType`, `groupName`, `anchorSegments`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `MISSING_EXPECTED_GROUP` warning. Emitted once per
+Build a `HL7_MISSING_EXPECTED_GROUP` warning. Emitted once per
 absent Required segment group when the message's (MSH-9.1, MSH-9.2) type is
 one the structure safety net recognizes and an expected group is entirely
 missing: e.g. an `ORU^R01` carrying no `OBR`/`OBX` result group, the
@@ -19887,46 +21233,11 @@ const w = missingExpectedGroup(
 
 ***
 
-### missingRequiredField()
-
-> **missingRequiredField**(`position`, `segmentName`, `fieldIndex`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build a `MISSING_REQUIRED_FIELD` warning. Emitted when a field the active
-profile marks as required is empty or missing. Distinct from the
-`NO_MSH_SEGMENT` fatal, which escalates a missing MSH altogether.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-##### fieldIndex
-
-`number`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { missingRequiredField } from "@cosyte/hl7";
-const w = missingRequiredField({ segmentIndex: 0, fieldIndex: 3 }, "MSH", 3);
-```
-
-***
-
 ### missingRequiredSegment()
 
 > **missingRequiredSegment**(`position`, `messageType`, `segmentName`, `structureId`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `MISSING_EXPECTED_GROUP` warning naming one absent required SEGMENT.
+Build a `HL7_MISSING_EXPECTED_GROUP` warning naming one absent required SEGMENT.
 
 This is what the parser emits: once per segment the published structure
 definition gives a minimum of one and the message does not carry, e.g. an
@@ -19982,7 +21293,7 @@ const w = missingRequiredSegment(
 
 > **mllpFramingStripped**(`position`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `MLLP_FRAMING_STRIPPED` warning. Emitted once per parse when the
+Build a `HL7_MLLP_FRAMING_STRIPPED` warning. Emitted once per parse when the
 preprocessor detects and removes MLLP framing bytes (`0x0B` / `0x1C` /
 trailing `0x0D`) from the input.
 
@@ -20009,7 +21320,7 @@ const w = mllpFramingStripped({ segmentIndex: 0 });
 
 > **nonRepeatingFieldRepeated**(`position`, `segmentName`, `fieldIndex`, `repetitions`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `NON_REPEATING_FIELD_REPEATED` warning. Emitted by `msg.patient` (a read-side view: it
+Build a `HL7_NON_REPEATING_FIELD_REPEATED` warning. Emitted by `msg.patient` (a read-side view: it
 attaches to `Patient.warnings`, never to `Hl7Message.warnings`) when PID-35 Species Code, PID-36
 Breed Code or PID-37 Strain, none of which the standard lets repeat, holds more than one
 repetition. The view reads the first and says so, rather than drop the rest unseen.
@@ -20043,37 +21354,6 @@ The message carries only the segment id, the field number and the count, never a
 ```ts
 import { nonRepeatingFieldRepeated } from "@cosyte/hl7";
 const w = nonRepeatingFieldRepeated({ segmentIndex: 1, fieldIndex: 35 }, "PID", 35, 2);
-```
-
-***
-
-### outOfOrderSegment()
-
-> **outOfOrderSegment**(`position`, `segmentName`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build an `OUT_OF_ORDER_SEGMENT` warning. Emitted when a segment appears
-outside the order the active profile declares (e.g. `EVN` appearing
-before `MSH` in a typical ADT message).
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { outOfOrderSegment } from "@cosyte/hl7";
-const w = outOfOrderSegment({ segmentIndex: 2 }, "EVN");
 ```
 
 ***
@@ -20526,8 +21806,8 @@ Parse a raw HL7 v2 message (string or `Buffer`) into an `Hl7Message`.
 The parser is lenient by default: recoverable deviations from the HL7
 spec are reported via `msg.warnings` and (optionally)
 `options.onWarning` but do not throw. Four unrecoverable structural
-errors throw `Hl7ParseError`: `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
-`INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`. Opt into strict mode
+errors throw `Hl7ParseError`: `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+`HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`. Opt into strict mode
 with `{ strict: true }` to escalate every Tier-2 warning into an
 `Hl7ParseError`.
 
@@ -20535,7 +21815,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### Returns
 
@@ -20544,7 +21824,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 ##### Examples
 
 ```ts
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const msg = parseHL7(
   "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||123",
@@ -20552,15 +21832,15 @@ const msg = parseHL7(
 console.log(msg.version); // "2.5"
 console.log(msg.warnings.length); // 0
 for (const w of msg.warnings) {
-  if (w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED) {
+  if (w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED) {
     // handle MLLP-framed sender
   }
 }
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -20578,8 +21858,8 @@ Parse a raw HL7 v2 message (string or `Buffer`) into an `Hl7Message`.
 The parser is lenient by default: recoverable deviations from the HL7
 spec are reported via `msg.warnings` and (optionally)
 `options.onWarning` but do not throw. Four unrecoverable structural
-errors throw `Hl7ParseError`: `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
-`INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`. Opt into strict mode
+errors throw `Hl7ParseError`: `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+`HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`. Opt into strict mode
 with `{ strict: true }` to escalate every Tier-2 warning into an
 `Hl7ParseError`.
 
@@ -20593,7 +21873,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### profile
 
@@ -20606,7 +21886,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 ##### Examples
 
 ```ts
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const msg = parseHL7(
   "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||123",
@@ -20614,15 +21894,15 @@ const msg = parseHL7(
 console.log(msg.version); // "2.5"
 console.log(msg.warnings.length); // 0
 for (const w of msg.warnings) {
-  if (w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED) {
+  if (w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED) {
     // handle MLLP-framed sender
   }
 }
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -20640,8 +21920,8 @@ Parse a raw HL7 v2 message (string or `Buffer`) into an `Hl7Message`.
 The parser is lenient by default: recoverable deviations from the HL7
 spec are reported via `msg.warnings` and (optionally)
 `options.onWarning` but do not throw. Four unrecoverable structural
-errors throw `Hl7ParseError`: `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
-`INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`. Opt into strict mode
+errors throw `Hl7ParseError`: `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+`HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`. Opt into strict mode
 with `{ strict: true }` to escalate every Tier-2 warning into an
 `Hl7ParseError`.
 
@@ -20655,11 +21935,11 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -20668,7 +21948,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 ##### Examples
 
 ```ts
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const msg = parseHL7(
   "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||123",
@@ -20676,15 +21956,15 @@ const msg = parseHL7(
 console.log(msg.version); // "2.5"
 console.log(msg.warnings.length); // 0
 for (const w of msg.warnings) {
-  if (w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED) {
+  if (w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED) {
     // handle MLLP-framed sender
   }
 }
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -20702,8 +21982,8 @@ Parse a raw HL7 v2 message (string or `Buffer`) into an `Hl7Message`.
 The parser is lenient by default: recoverable deviations from the HL7
 spec are reported via `msg.warnings` and (optionally)
 `options.onWarning` but do not throw. Four unrecoverable structural
-errors throw `Hl7ParseError`: `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
-`INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`. Opt into strict mode
+errors throw `Hl7ParseError`: `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+`HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`. Opt into strict mode
 with `{ strict: true }` to escalate every Tier-2 warning into an
 `Hl7ParseError`.
 
@@ -20711,11 +21991,11 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -20724,7 +22004,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 ##### Examples
 
 ```ts
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const msg = parseHL7(
   "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||123",
@@ -20732,15 +22012,15 @@ const msg = parseHL7(
 console.log(msg.version); // "2.5"
 console.log(msg.warnings.length); // 0
 for (const w of msg.warnings) {
-  if (w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED) {
+  if (w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED) {
     // handle MLLP-framed sender
   }
 }
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -20773,11 +22053,11 @@ prefix, or in none.
 
 The reader is hardened: it refuses a DTD or entity declaration, any entity beyond the five XML
 predefines, a character XML 1.0 forbids, and a document past the size, depth or element caps
-of `limits` (a limit that is not a number, NaN included, is refused with `INVALID_OPTIONS`;
+of `limits` (a limit that is not a number, NaN included, is refused with `HL7_XML_INVALID_OPTIONS`;
 `Infinity` lifts a cap). It refuses, rather than guess, what the published rules leave open:
 the message's escape character (MSH.2's third character) in text, and an `escape` element
 whose `V` is not a formatting escape. Every refusal is an [Hl7XmlError](#hl7xmlerror) with a code from
-`XML_ERROR_CODES`; errors from reading the pipe form are `parseHL7`'s own.
+`HL7_XML_ERROR_CODES`; errors from reading the pipe form are `parseHL7`'s own.
 
 #### Parameters
 
@@ -20925,7 +22205,7 @@ console.log(nm.value); // 120.5
 
 Parse an HL7 dot-path string into a `DotPath` descriptor. Accepts shapes
 like `SEG`, `SEG[n]`, `SEG.N`, `SEG.N[r]`, `SEG.N.C`, `SEG.N.C.S`, and all
-combinations up to `SEG[n].N[r].C.S`. Throws `TypeError` with the offending
+combinations up to `SEG[n].N[r].C.S`. Throws `Hl7UsageError` with the offending
 path string on any malformed input.
 
 #### Parameters
@@ -20944,7 +22224,7 @@ path string on any malformed input.
 import { parsePath } from "@cosyte/hl7";
 parsePath("PID.5.1");       // { segmentType: "PID", segmentIndex: 0, fieldIndex: 5, componentIndex: 1 }
 parsePath("OBX[2].5");      // { segmentType: "OBX", segmentIndex: 2, fieldIndex: 5 }
-parsePath("PID.3[1].1");    // { segmentType: "PID", segmentIndex: 0, fieldIndex: 3, repetitionIndex: 1, componentIndex: 1 }
+parsePath("PID.3[2].1");    // { segmentType: "PID", segmentIndex: 0, fieldIndex: 3, repetitionIndex: 2, componentIndex: 1 }
 ```
 
 ***
@@ -21122,8 +22402,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21199,8 +22479,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21253,7 +22533,7 @@ The second argument, when given, is forwarded verbatim to [parseHL7](#parsehl7) 
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -21276,8 +22556,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21324,7 +22604,7 @@ The second argument, when given, is forwarded verbatim to [parseHL7](#parsehl7) 
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -21347,8 +22627,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21373,7 +22653,7 @@ on a date of birth a vendor wrote day-first produces a plausible wrong date
 rather than a visible failure.
 
 `dateFormats` reaches this parser from `Hl7Message.dateFormats`, which is
-`ParseOptions.dateFormats` followed by the applied profile's, deduplicated
+`Hl7ParseOptions.dateFormats` followed by the applied profile's, deduplicated
 first-occurrence-wins. Omit it (or pass an empty list) and the parse is
 exactly the strict HL7 one.
 
@@ -21832,7 +23112,7 @@ last item: reading stops there and the source is released.
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -21895,7 +23175,7 @@ last item: reading stops there and the source is released.
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -21944,12 +23224,12 @@ Each segment and its warnings are the ones `parseHL7` gives for the whole messag
 chunks were cut: the same values, the same warnings, and the same `toString()`. The warnings
 about the message's bytes come with the first segment, and those that need the whole message
 (a segment its structure requires that never came) with the last. A message `parseHL7` refuses
-(`NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`) throws the
+(`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`) throws the
 same `Hl7ParseError` before the first segment. With `{ strict: true }` the first warning throws,
 as `parseHL7` does, though in reading order: the segments before it have been yielded, and when
 a message has more than one problem the one thrown can differ from the one `parseHL7`, which
 reads the whole message first, would throw. Bytes in a character set the parser decodes strictly
-(UTF-8, for one) that turn out not to be valid in it throw `UNSUPPORTED_CHARSET` where they are
+(UTF-8, for one) that turn out not to be valid in it throw `HL7_UNSUPPORTED_CHARSET` where they are
 met: `parseHL7` reads such a message verbatim instead, which a reader that has handed out
 earlier segments cannot do.
 
@@ -21961,7 +23241,7 @@ earlier segments cannot do.
 
 ##### optionsOrProfile?
 
-[`Profile`](#profile-4) \| [`ParseOptions`](#parseoptions)
+[`Profile`](#profile-4) \| [`Hl7ParseOptions`](#hl7parseoptions)
 
 #### Returns
 
@@ -22113,7 +23393,7 @@ Resolve an MSH-18 label (or an `options.charset` override) to a
 [CharsetResolution](#charsetresolution). A blank / `undefined` label resolves to the ASCII
 default. A recognized Table-0211 code returns its registry entry. An
 unrecognized label resolves to a `verbatim`, `recognized: false` outcome so
-the caller preserves bytes and emits `UNKNOWN_CHARSET`.
+the caller preserves bytes and emits `HL7_UNKNOWN_CHARSET`.
 
 #### Parameters
 
@@ -22144,7 +23424,7 @@ resolveCharset("CP850");         // { canonical: "CP850", treatment: "verbatim",
 Resolve a dot-path string against a raw segment tree to its decoded
 leaf value. Returns `undefined` whenever the path does not resolve (missing
 segment, out-of-range field/component/subcomponent/repetition), and never
-throws on a missing value. Throws `TypeError` only when `path` itself is
+throws on a missing value. Throws `Hl7UsageError` only when `path` itself is
 malformed: callers relying on "never throws" should pre-validate or wrap
 in try/catch.
 
@@ -22181,7 +23461,7 @@ resolvePath("NOT.9", msg.rawSegments, msg.encodingCharacters);    // undefined
 
 > **segmentCase**(`position`, `observed`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `SEGMENT_CASE` warning. Emitted when a segment identifier carries an
+Build a `HL7_SEGMENT_CASE` warning. Emitted when a segment identifier carries an
 ASCII lowercase letter (e.g. `pid` instead of `PID`, or `Obx` instead of
 `OBX`), which no segment identifier in the HL7 v2 standard does. The parser accepts the
 segment and resolves it as the segment it names, so `msg.segments("PID")`,
@@ -22250,12 +23530,12 @@ infect subsequent tests.
 #### Example
 
 ```ts
-import { setDefaultProfile, profiles, parseHL7 } from "@cosyte/hl7";
+import { setDefaultProfile, hl7Profiles, parseHL7 } from "@cosyte/hl7";
 
 // Set once at app startup
-setDefaultProfile(profiles.epic);
+setDefaultProfile(hl7Profiles.epic);
 
-// Every parseHL7 call in the app now uses profiles.epic unless
+// Every parseHL7 call in the app now uses hl7Profiles.epic unless
 // another profile is passed explicitly.
 const msg = parseHL7(raw);
 console.log(msg.profile?.name); // "epic"
@@ -22295,7 +23575,7 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### Returns
 
@@ -22321,8 +23601,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22365,7 +23645,7 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### profile
 
@@ -22395,8 +23675,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22439,11 +23719,11 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -22469,8 +23749,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22507,11 +23787,11 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -22537,8 +23817,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22594,7 +23874,7 @@ supportsBuilderMessage("ADT", "A20"); // false: the structure requires NPU
 
 > **timestampFallbackFormat**(`position`, `matchedFormat`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build a `TIMESTAMP_FALLBACK_FORMAT` warning: a date/time value that did not
+Build a `HL7_TIMESTAMP_FALLBACK_FORMAT` warning: a date/time value that did not
 parse as strict HL7 but did match a fallback format.
 
 This is the warning's constructor, not its emit site. The only code path
@@ -22630,7 +23910,7 @@ const w = timestampFallbackFormat(
 
 ***
 
-### toDate()
+### ~~toDate()~~
 
 > **toDate**(`value`, `options?`): `Date` \| `undefined`
 
@@ -22663,7 +23943,7 @@ the confident instant this function exists to refuse.
 
 Components below the stated precision fill to their lowest legal value
 (month to 1, day to 1, time to 0) FOR INSTANT CONSTRUCTION ONLY; the value's
-stated precision is unchanged, and a later `toObject` or `toISO` on the same
+stated precision is unchanged, and a later `toDateParts` or `toISO` on the same
 value returns exactly what it returned before. A four-digit year below 100
 stays that year: `0050` is year 50, never 1950.
 
@@ -22702,6 +23982,58 @@ toDate(parseDtm("20240230"), { assumeOffsetMinutes: 0 });
 // undefined: February has no 30th, and 1 March is not what was written
 ```
 
+#### Deprecated
+
+Use `toInstant(toDateParts(value), { offsetMinutes })` from
+`@cosyte/dates`. This function is removed in the next minor release.
+
+***
+
+### toDateParts()
+
+> **toDateParts**(`value`): [`DateParts`](#dateparts) \| `undefined`
+
+Project a parsed HL7 datetime onto the shared [DateParts](#dateparts) shape: a
+frozen plain object carrying ONLY the calendar components the value stated,
+with the fractional-second digits as `fraction`.
+
+Returns `undefined` for a value the parser marked invalid, for a value
+stating no components at all, for a value whose stated components do not
+name a real calendar date (`20240230` names no day: February has no 30th)
+or a real zone, and for a value the shape cannot hold: a year outside 1000
+to 9999, an offset on a value that states no time of day, or more than nine
+fractional digits. Never throws.
+
+This is a projection, not a conversion: hand the result to `@cosyte/dates`
+(`toISO`, `toInstant`, `toTemporal`) to convert it.
+
+#### Parameters
+
+##### value
+
+[`DtmParts`](#dtmparts) \| `null` \| `undefined`
+
+#### Returns
+
+[`DateParts`](#dateparts) \| `undefined`
+
+#### Example
+
+```ts
+import { parseDtm, toDateParts } from "@cosyte/hl7";
+
+toDateParts(parseDtm("19880705"));
+// { year: 1988, month: 7, day: 5 }
+
+toDateParts(parseDtm("20250102153045.0500-0430"));
+// { year: 2025, month: 1, day: 2, hour: 15, minute: 30, second: 45,
+//   fraction: 0.05, offsetMinutes: -270 }
+
+toDateParts(parseDtm("not-a-date")); // undefined
+toDateParts(parseDtm("20240230"));   // undefined: February has no 30th
+toDateParts(parseDtm("0050"));       // undefined: not a four-digit year from 1000
+```
+
 ***
 
 ### toHl7Xml()
@@ -22716,19 +24048,19 @@ delimiters; a field that is the explicit null is written `""`. Values are writte
 `|` in a value is a `|` in the text, a line break is `&#10;`.
 
 Groups: the segments are placed in the groups of the message structure given in
-`options.groups`, and refused with `STRUCTURE_MISMATCH` when they do not fit it. We ship no
-group table, so a message written without `groups` is refused with `GROUPS_UNKNOWN`;
+`options.groups`, and refused with `HL7_XML_STRUCTURE_MISMATCH` when they do not fit it. We ship no
+group table, so a message written without `groups` is refused with `HL7_XML_GROUPS_UNKNOWN`;
 `groups: "none"` writes the segments directly under the root.
 
 Data types come from `options.dataTypes`, because the model does not carry them; a composite
-with no type there is refused with `DATA_TYPE_UNKNOWN`. In a value typed `TX` or `FT`, a
+with no type there is refused with `HL7_XML_DATA_TYPE_UNKNOWN`. In a value typed `TX` or `FT`, a
 formatting escape (`\H\`, `\.br`, `\.in+4\`) is written as an `escape` element
-(`<escape V="H"/>`); in any other it is refused with `ESCAPE_NOT_SUPPORTED`, except a line break.
+(`<escape V="H"/>`); in any other it is refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`, except a line break.
 A hex escape is written as character references, its bytes decoded in MSH-18's character set
 (ASCII, UTF-8, 8859/1 or Windows-1252); bytes that are not text in it, the five bytes
-Windows-1252 assigns no character included, are refused with `ESCAPE_NOT_SUPPORTED`. The escape
+Windows-1252 assigns no character included, are refused with `HL7_XML_ESCAPE_NOT_SUPPORTED`. The escape
 character itself in a value, and a character set or vendor escape, are refused with
-`ESCAPE_NOT_SUPPORTED` too. An empty field is left out,
+`HL7_XML_ESCAPE_NOT_SUPPORTED` too. An empty field is left out,
 except that a segment ending in empty fields gets one empty element at its last position
 (`<PID.3/>`), so it reads back with the same field count. A message holding a second MSH is
 refused, since one document is one message.
@@ -22772,7 +24104,7 @@ toHl7Xml(msg, {
 
 ***
 
-### toISO()
+### ~~toISO()~~
 
 > **toISO**(`value`): `string` \| `undefined`
 
@@ -22820,52 +24152,10 @@ toISO(parseDtm("20230229"));                    // undefined: 2023 is not a leap
 toISO(parseDtm("20250102153045+2400"));         // undefined: no zone is 24 hours east
 ```
 
-***
+#### Deprecated
 
-### toObject()
-
-> **toObject**(`value`): [`DateParts`](#dateparts) \| `undefined`
-
-Project a parsed HL7 datetime onto the shared [DateParts](#dateparts) shape: a
-frozen plain object carrying ONLY the calendar components the value stated.
-
-Returns `undefined` for a value the parser marked invalid, for a value
-stating no components at all, for a value whose stated components do not
-name a real calendar date (`20240230` names no day: February has no 30th)
-or a real zone (an offset has to be a whole number of minutes within a day
-of UTC), and for `undefined` / `null`. Never throws. Every value in the
-object it returns is therefore a finite number, which is what makes
-`offsetMinutes` safe to read as minutes east of UTC.
-
-The value's own stated precision is untouched by the call: this is a
-projection, not a conversion of the parsed value.
-
-#### Parameters
-
-##### value
-
-[`DtmParts`](#dtmparts) \| `null` \| `undefined`
-
-#### Returns
-
-[`DateParts`](#dateparts) \| `undefined`
-
-#### Example
-
-```ts
-import { parseDtm, toObject } from "@cosyte/hl7";
-
-toObject(parseDtm("19880705"));
-// { year: 1988, month: 7, day: 5 }
-
-toObject(parseDtm("20250102153045.0500-0430"));
-// { year: 2025, month: 1, day: 2, hour: 15, minute: 30, second: 45,
-//   millisecond: 50, offsetMinutes: -270 }
-
-toObject(parseDtm("not-a-date")); // undefined
-toObject(parseDtm("20240230"));   // undefined: February has no 30th
-toObject(parseDtm("20240229"));   // { year: 2024, month: 2, day: 29 }: 2024 is a leap year
-```
+Use `toISO(toDateParts(value))` from `@cosyte/dates`. This function is
+removed in the next minor release.
 
 ***
 
@@ -22880,7 +24170,7 @@ subcomponent string. The escape delimiter comes from `enc.escape` (default
 transparently.
 
 Unknown or malformed sequences are preserved VERBATIM in the output and
-emit an `UNKNOWN_ESCAPE_SEQUENCE` warning via `emit`. Unterminated escapes
+emit an `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning via `emit`. Unterminated escapes
 (an escape character with no closing partner before end-of-input) are also
 preserved in full and warn once: the scan is strictly O(n) and cannot
 infinite-loop on malformed input.
@@ -22927,7 +24217,7 @@ const out = unescape(
 
 > **unknownCharset**(`position`, `requested`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `UNKNOWN_CHARSET` warning. Emitted when MSH-18 (or an
+Build an `HL7_UNKNOWN_CHARSET` warning. Emitted when MSH-18 (or an
 `options.charset` override) declares a value that is **not a recognized HL7
 Table-0211 character set**. The parser never guesses an encoding: it reads the
 raw bytes as `latin1` (a 1:1 byte mapping) so single-byte content stays
@@ -22962,7 +24252,7 @@ const w = unknownCharset({ segmentIndex: 0, fieldIndex: 18 }, "ISO IR 999");
 
 > **unknownEscapeSequence**(`position`, `body`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `UNKNOWN_ESCAPE_SEQUENCE` warning for a **terminated** escape
+Build an `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning for a **terminated** escape
 sequence (`\..\`) whose body is not a recognized HL7 escape. The message
 NEVER embeds the escape body: only its length and, when the body's first
 character is a recognized HL7 escape-identifier letter (structural HL7
@@ -23000,7 +24290,7 @@ const w = unknownEscapeSequence({ segmentIndex: 2, fieldIndex: 3 }, "Z99");
 
 > **unknownSegment**(`position`, `segmentName`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `UNKNOWN_SEGMENT` warning. Emitted when a segment identifier is
+Build an `HL7_UNKNOWN_SEGMENT` warning. Emitted when a segment identifier is
 not in the HL7 spec's standard set and not registered in the active
 profile's `customSegments`.
 
@@ -23039,7 +24329,7 @@ const w = unknownSegment({ segmentIndex: 7 }, "ZZZ");
 
 > **unsupportedCharset**(`position`, `code`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `UNSUPPORTED_CHARSET` warning. Emitted when a **recognized**
+Build an `HL7_UNSUPPORTED_CHARSET` warning. Emitted when a **recognized**
 Table-0211 character set is not decoded into text: either because this parser
 does not decode it (the multibyte / ISO-2022-switched East-Asian sets: JIS,
 GB 18030, KS X 1001, CNS 11643, BIG-5: and the wide Unicode transforms
@@ -23081,7 +24371,7 @@ const w = unsupportedCharset({ segmentIndex: 0, fieldIndex: 18 }, "ISO IR87");
 
 > **unterminatedEscapeSequence**(`position`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `UNKNOWN_ESCAPE_SEQUENCE` warning for an **unterminated** escape
+Build an `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning for an **unterminated** escape
 (an escape character with no closing partner before end-of-input). The
 "body" in this case is the entire remainder of the field, so the message
 carries NEITHER the body NOR its length (the length of a truncated tail is
@@ -23113,7 +24403,7 @@ const w = unterminatedEscapeSequence({ segmentIndex: 2, fieldIndex: 3 });
 
 > **unterminatedStreamMessage**(`position`): [`Hl7ParseWarning`](#hl7parsewarning)
 
-Build an `UNTERMINATED_STREAM_MESSAGE` warning. Emitted by
+Build an `HL7_UNTERMINATED_STREAM_MESSAGE` warning. Emitted by
 `parseStream()`: attached to a [StreamMessageEntry](#streammessageentry)'s `streamWarnings`,
 NOT to `Hl7Message.warnings`: when the **final** message in a stream ends
 without a segment terminator (its last segment ran to end-of-stream with no
@@ -23192,7 +24482,7 @@ Validate a parsed HL7 v2 message against a **user-authored** declarative
 conformance profile and return typed findings.
 
 **Never throws.** A well-formed profile is evaluated rule by rule; a
-malformed profile is reported as `PROFILE_MALFORMED` findings (the engine
+malformed profile is reported as `HL7_PROFILE_MALFORMED` findings (the engine
 does not validate against a profile it cannot trust: never a silent pass).
 Either way you get a [ConformanceResult](#conformanceresult). For fail-fast authoring, run
 [defineConformanceProfile](#defineconformanceprofile) first: it throws on a malformed profile.
@@ -23213,18 +24503,18 @@ usage the rest of the rule is checked under: the outcomes a declared
 conditional such as `C(R/X)` writes down, or the ones IHE states for the bare
 `C` and `CE` codes. A rule that declares none takes the outcome of a matching
 [UsageResolution](#usageresolution) in `resolutions` instead. Declaring both at one locus
-is `PROFILE_MALFORMED`. With neither, the rule is evaluated exactly as a `C`
+is `HL7_PROFILE_MALFORMED`. With neither, the rule is evaluated exactly as a `C`
 rule is: presence not evaluated, every other constraint applied as usual.
 
 **A predicate the message cannot decide is reported, never guessed.** It
-yields a `PROFILE_CONDITION_UNEVALUATABLE` finding and the element's presence
+yields a `HL7_PROFILE_CONDITION_UNEVALUATABLE` finding and the element's presence
 is not assessed, so an unassessed conditional can never hide inside an empty
 findings list.
 
 **A value set may be bound to the coding system its codes come from.** A rule
 that declares [FieldRule.codingSystem](#codingsystem) has the message's own
 coding-system component compared against it by resolved identity, per present
-repetition, and a mismatch is `PROFILE_CODING_SYSTEM_MISMATCH`: a distinct
+repetition, and a mismatch is `HL7_PROFILE_CODING_SYSTEM_MISMATCH`: a distinct
 code, so "a code we do not accept" and "a code that looks right but claims
 the wrong system" stop being one answer. The check is additive and opt-in: a
 rule that declares no binding behaves exactly as it always has. Still no code
@@ -23236,10 +24526,10 @@ set.** Each entry of `components` carries a 1-indexed index and an optional
 usage code whose cardinality is IMPLIED rather than declared (`R` is
 `[1..1]`, `RE` and `O` are `[0..1]`, `X` is `[0..0]`; a component has no
 repetition construct, so each reduces to presence). Per present repetition,
-`R` with nothing at that component is `PROFILE_REQUIRED_ABSENT` and `X` with
-something there is `PROFILE_NOT_PERMITTED`, both at a locus naming the
+`R` with nothing at that component is `HL7_PROFILE_REQUIRED_ABSENT` and `X` with
+something there is `HL7_PROFILE_NOT_PERMITTED`, both at a locus naming the
 component. Content at an index the rule does NOT declare is
-`PROFILE_UNDECLARED_CONTENT`, one finding per undeclared index per
+`HL7_PROFILE_UNDECLARED_CONTENT`, one finding per undeclared index per
 repetition: the methodology counts content in an element the profile never
 specified as a conformance violation rather than harmless extra content. A
 field rule that declares no `components` declares no depth and is checked
@@ -23254,14 +24544,14 @@ echoed as `constrainable`, the weaker claim, so silence never reads as
 level's own terminus at profile-shape time: every segment, field and
 component rule must declare a usage, and that usage must be `R`, `RE` or `X`
 or a declared conditional whose outcomes are drawn from those three. A claim
-that fails is `PROFILE_MALFORMED`, and a refused claim is never the level
+that fails is `HL7_PROFILE_MALFORMED`, and a refused claim is never the level
 echoed on the result. The level changes no message check at all: it decides
 which findings the PROFILE is refused for, never which findings a MESSAGE
 produces.
 
 Omitting `resolutions` (or passing `undefined`) is the same as passing an
 empty list. Any OTHER value that is not a list of well-formed resolutions is
-a `PROFILE_MALFORMED` finding, never read as "no resolutions": a mis-typed
+a `HL7_PROFILE_MALFORMED` finding, never read as "no resolutions": a mis-typed
 argument must not return a clean result for elements nothing checked.
 
 #### Parameters
@@ -23364,41 +24654,6 @@ const result = validateMessageStructure(parseHL7(raw));
 result.validated; // false for a message type the registry does not model
 result.structureId; // e.g. "ADT_A01-A": the variant the findings are against
 result.findings.map((f) => f.code);
-```
-
-***
-
-### versionMismatch()
-
-> **versionMismatch**(`position`, `declared`, `expected`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build a `VERSION_MISMATCH` warning. Emitted when MSH-12 declares an HL7
-version that does not match what the active profile or `ParseOptions`
-expected.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### declared
-
-`string`
-
-##### expected
-
-`string`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { versionMismatch } from "@cosyte/hl7";
-const w = versionMismatch({ segmentIndex: 0, fieldIndex: 12 }, "2.9", "2.5");
 ```
 
 ***

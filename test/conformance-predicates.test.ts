@@ -20,7 +20,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_ENCODING_CHARACTERS,
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   Hl7Message,
   PREDICATE_CONNECTORS,
   PREDICATE_VERBS,
@@ -153,7 +153,7 @@ describe("a declared predicate selects the rule's usage outcome (criterion 1)", 
       message(pid({ dob: "19800115", sex: "" })),
       pid8Profile("C(R/X)", dobIsValued),
     );
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT]);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
   });
 
@@ -164,7 +164,7 @@ describe("a declared predicate selects the rule's usage outcome (criterion 1)", 
       message(pid({ dob: "", sex: "M" })),
       pid8Profile("C(R/X)", dobIsValued),
     );
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
   });
 
   it("the outcome flips with the message and nothing else", () => {
@@ -176,10 +176,10 @@ describe("a declared predicate selects the rule's usage outcome (criterion 1)", 
   it("a bare C takes the outcomes IHE states for it: satisfied is R, unsatisfied is X", () => {
     const profile = pid8Profile("C", dobIsValued);
     expect(codes(findingsOf(message(pid({ dob: "19800115", sex: "" })), profile))).toEqual([
-      FINDING_CODES.PROFILE_REQUIRED_ABSENT,
+      HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
     ]);
     expect(codes(findingsOf(message(pid({ dob: "", sex: "M" })), profile))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
   });
 
@@ -188,13 +188,15 @@ describe("a declared predicate selects the rule's usage outcome (criterion 1)", 
     // RE: an absent element is never a violation, so a satisfied CE fires nothing.
     expect(findingsOf(message(pid({ dob: "19800115", sex: "" })), profile)).toEqual([]);
     expect(codes(findingsOf(message(pid({ dob: "", sex: "M" })), profile))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
   });
 
   it("a segment rule's predicate decides that segment's own presence", () => {
     const profile = pv1Profile("C(R/X)", { location: DOB, presence: "is valued" });
-    expect(codes(findingsOf(WITH_DOB, profile))).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findingsOf(WITH_DOB, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
+    ]);
     expect(findingsOf(NO_DOB, profile)).toEqual([]);
   });
 });
@@ -210,31 +212,33 @@ describe("an undecidable predicate is reported, never guessed (criteria 2, 4)", 
 
   it("emits the typed finding and does NOT report the element as satisfied", () => {
     const findings = findingsOf(NO_SEX, pid8Profile("C(R/X)", comparePv1));
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
     // The true outcome would have been Required, and PID-8 IS absent. The
     // engine neither fires that nor reports the element clean: the result is
     // non-empty, which is the whole point of the finding.
     expect(findings).not.toHaveLength(0);
-    expect(codes(findings)).not.toContain(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+    expect(codes(findings)).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
   });
 
   it("does not fire the false outcome either", () => {
     // The false outcome would have been Not-permitted, and PID-8 is present.
     const findings = findingsOf(DOE, pid8Profile("C(R/X)", comparePv1));
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
   });
 
   it("the finding's code is distinct from every code published before it", () => {
     const published = [
-      "PROFILE_REQUIRED_ABSENT",
-      "PROFILE_NOT_PERMITTED",
-      "PROFILE_CARDINALITY",
-      "PROFILE_LENGTH",
-      "PROFILE_VALUE_NOT_IN_SET",
-      "PROFILE_MALFORMED",
+      "HL7_PROFILE_REQUIRED_ABSENT",
+      "HL7_PROFILE_NOT_PERMITTED",
+      "HL7_PROFILE_CARDINALITY",
+      "HL7_PROFILE_LENGTH",
+      "HL7_PROFILE_VALUE_NOT_IN_SET",
+      "HL7_PROFILE_MALFORMED",
     ];
-    expect(published).not.toContain(FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE);
-    expect(FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE).toBe("PROFILE_CONDITION_UNEVALUATABLE");
+    expect(published).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE);
+    expect(HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE).toBe(
+      "HL7_PROFILE_CONDITION_UNEVALUATABLE",
+    );
   });
 
   it("a consumer can filter unassessed conditionals BY CODE, not by message text", () => {
@@ -247,7 +251,7 @@ describe("an undecidable predicate is reported, never guessed (criteria 2, 4)", 
     };
     const findings = findingsOf(message("PID|1||||Doe^John||19800115|M"), profile);
     const unassessed = findings.filter(
-      (f) => f.code === FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+      (f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
     );
     expect(unassessed).toHaveLength(1);
     expect(findings.length).toBeGreaterThan(unassessed.length);
@@ -269,7 +273,7 @@ describe("an undecidable predicate is reported, never guessed (criteria 2, 4)", 
       depth === 0 ? comparePv1 : { connector: "OR", left: tree(depth - 1), right: tree(depth - 1) };
 
     const [finding] = findingsOf(DOE, pid8Profile("C(R/X)", tree(12)));
-    expect(finding?.code).toBe(FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE);
+    expect(finding?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE);
     // 4096 leaves, all asking about PV1-2.
     expect(finding?.message.match(/PV1-2/gu) ?? []).toHaveLength(1);
     expect(finding?.message.length).toBeLessThan(400);
@@ -312,7 +316,7 @@ describe("an undecidable predicate is reported, never guessed (criteria 2, 4)", 
     };
     expect(TWO_OBX.segments("OBX")).toHaveLength(2);
     expect(codes(findingsOf(TWO_OBX, profile))).toEqual([
-      FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+      HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
     ]);
   });
 
@@ -344,14 +348,16 @@ describe("an undecidable predicate is reported, never guessed (criteria 2, 4)", 
         },
       ],
     };
-    expect(codes(findingsOf(DOE, forbiddenHost))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findingsOf(DOE, forbiddenHost))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
+    ]);
 
     // A SEGMENT rule is evaluated whether or not its segment occurs, so the
     // same undecidable predicate there is always reported. The predicate's own
     // LOCATION being absent from the message is a different question again, and
     // is what the undecidable outcome is for.
     expect(codes(findingsOf(DOE, pv1Profile("C(R/X)", comparePv1)))).toContain(
-      FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+      HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
     );
   });
 
@@ -364,7 +370,7 @@ describe("an undecidable predicate is reported, never guessed (criteria 2, 4)", 
       segments: [{ segment: "PID", fields: [{ field: 8, usage: "C", ...extra }] }],
     });
     expect(codes(undecided.slice(1))).toEqual(codes(asPlainC));
-    expect(undecided[0]?.code).toBe(FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE);
+    expect(undecided[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE);
   });
 });
 
@@ -402,9 +408,9 @@ describe("a predicate reads the message and nothing else (criterion 3)", () => {
       findingsOf(DOE, pid8Profile("C(X/O)", { location: SEX, verb: "is", values }));
     // "M" is an HL7 administrative-sex code and "QQ" is not one anywhere. The
     // engine cannot tell, and must not: membership is the author's list.
-    expect(codes(withCode(["M"]))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(withCode(["M"]))).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
     expect(withCode(["QQ"])).toEqual([]);
-    expect(codes(withCode(["QQ", "M"]))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(withCode(["QQ", "M"]))).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
   });
 
   it("the conformance sources reach for no network API at all", () => {
@@ -459,7 +465,7 @@ describe("every verb and presence statement decides both ways (criterion 5)", ()
       // it Optional and nothing fires.
       const profile = pid8Profile("C(X/O)", { location: FAMILY, verb, values });
       expect(codes(findingsOf(holds, profile)), `${verb} true`).toEqual([
-        FINDING_CODES.PROFILE_NOT_PERMITTED,
+        HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
       ]);
       expect(findingsOf(fails, profile), `${verb} false`).toEqual([]);
     });
@@ -494,19 +500,23 @@ describe("every verb and presence statement decides both ways (criterion 5)", ()
 
   it('"is valued" decides true for one message and false for another', () => {
     const profile = pid8Profile("C(X/O)", { location: DOB, presence: "is valued" });
-    expect(codes(findingsOf(WITH_DOB, profile))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findingsOf(WITH_DOB, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
+    ]);
     expect(findingsOf(NO_DOB, profile)).toEqual([]);
   });
 
   it('"is not valued" decides true for one message and false for another', () => {
     const profile = pid8Profile("C(X/O)", { location: DOB, presence: "is not valued" });
-    expect(codes(findingsOf(NO_DOB, profile))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findingsOf(NO_DOB, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
+    ]);
     expect(findingsOf(WITH_DOB, profile)).toEqual([]);
   });
 
   it('"is valued" at a component reads that component, not the rest of the field', () => {
     const profile = pid8Profile("C(X/O)", { location: FAMILY, presence: "is valued" });
-    expect(codes(findingsOf(DOE, profile))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findingsOf(DOE, profile))).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
     // PID-5.1 is empty and PID-5.2 is not: the component carries nothing.
     expect(findingsOf(message("PID|1||MRN1^^^H^MR||^John||19800115|M"), profile)).toEqual([]);
   });
@@ -516,7 +526,7 @@ describe("every verb and presence statement decides both ways (criterion 5)", ()
     // "Do" matches a whole value of "Do" and not the value "Doe".
     expect(findingsOf(DOE, profile)).toEqual([]);
     expect(codes(findingsOf(message(pid({ family: "Do" })), profile))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
   });
 
@@ -540,7 +550,9 @@ describe("connectors carry the published semantics (criterion 6)", () => {
       right: { location: SEX, presence: "is valued" },
     });
     const findings = findingsOf(operands(left, right), profile);
-    expect(codes(findings).every((c) => c === FINDING_CODES.PROFILE_REQUIRED_ABSENT)).toBe(true);
+    expect(codes(findings).every((c) => c === HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT)).toBe(
+      true,
+    );
     return findings.length === 1;
   };
 
@@ -579,7 +591,9 @@ describe("connectors carry the published semantics (criterion 6)", () => {
       },
       right: { location: FAMILY, verb: "is", values: ["Doe"] },
     });
-    expect(codes(findingsOf(DOE, profile))).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findingsOf(DOE, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
+    ]);
     expect(findingsOf(ROE, profile)).toEqual([]);
   });
 
@@ -607,7 +621,7 @@ describe("connectors carry the published semantics (criterion 6)", () => {
           pv1Profile("C(R/X)", { connector: "OR", left: decidableTrue, right: undecidable }),
         ),
       ),
-    ).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT]);
     // AND with a true operand DOES depend on the other side.
     expect(
       codes(
@@ -616,7 +630,7 @@ describe("connectors carry the published semantics (criterion 6)", () => {
           pv1Profile("C(R/X)", { connector: "AND", left: decidableTrue, right: undecidable }),
         ),
       ),
-    ).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+    ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
     // XOR always depends on both.
     for (const decidable of [decidableTrue, decidableFalse]) {
       expect(
@@ -626,7 +640,7 @@ describe("connectors carry the published semantics (criterion 6)", () => {
             pv1Profile("C(R/X)", { connector: "XOR", left: decidable, right: undecidable }),
           ),
         ),
-      ).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+      ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
     }
   });
 });
@@ -642,10 +656,10 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
     expect(TWO_IDS.segments("PID")[0]?.field(3).repetitions).toHaveLength(2);
     // The SECOND repetition is the one that satisfies it.
     expect(codes(findingsOf(TWO_IDS, profile(["MRN2"])))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
     expect(codes(findingsOf(TWO_IDS, profile(["MRN1"])))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
     expect(findingsOf(TWO_IDS, profile(["MRN9"]))).toEqual([]);
   });
@@ -659,10 +673,10 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
       });
     // The SECOND occurrence is the one that satisfies it.
     expect(codes(findingsOf(TWO_OBX, profile(["RBC"])))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
     expect(codes(findingsOf(TWO_OBX, profile(["WBC"])))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
     expect(findingsOf(TWO_OBX, profile(["PLT"]))).toEqual([]);
   });
@@ -674,7 +688,9 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
       verb: "is not",
       values: ["MRN1"],
     });
-    expect(codes(findingsOf(TWO_IDS, profile))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findingsOf(TWO_IDS, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
+    ]);
     // With one repetition, and it is MRN1, nothing satisfies it.
     expect(findingsOf(DOE, profile)).toEqual([]);
   });
@@ -684,7 +700,9 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
       location: { segment: "PID", field: 3 },
       presence: "is valued",
     });
-    expect(codes(findingsOf(TWO_IDS, profile))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findingsOf(TWO_IDS, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
+    ]);
     expect(findingsOf(message("PID|1||||Doe^John||19800115|M"), profile)).toEqual([]);
   });
 
@@ -698,7 +716,7 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
           pid8Profile("C(X/O)", { location: { segment: "PID", field: 5 }, presence: "is valued" }),
         ),
       ),
-    ).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
     // A COMPARISON at the same field reads component 1, which is empty, so it
     // has no content to compare rather than a false answer.
     expect(
@@ -712,7 +730,7 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
           }),
         ),
       ),
-    ).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+    ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
   });
 
   it("a subcomponent location reads that subcomponent", () => {
@@ -726,8 +744,8 @@ describe("repetitions and occurrences: one or more satisfies it (criterion 7)", 
           values,
         }),
       );
-    expect(codes(at(1, ["MRN1"]))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
-    expect(codes(at(2, ["ALT"]))).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(at(1, ["MRN1"]))).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
+    expect(codes(at(2, ["ALT"]))).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
     expect(at(2, ["MRN1"])).toEqual([]);
   });
 });
@@ -749,15 +767,16 @@ describe("a negative verb is existential too, not a negation of the statement (c
   /**
    * Decide one statement observably. The rule is PID-8 `C(X/O)` and PID-8 is
    * valued in every message used here, so TRUE selects `X` and fires exactly one
-   * `PROFILE_NOT_PERMITTED`, FALSE selects `O` and fires nothing, and an
+   * `HL7_PROFILE_NOT_PERMITTED`, FALSE selects `O` and fires nothing, and an
    * undecidable predicate is visible as its own code. Nothing is read as
    * "false" by omission.
    */
   const decide = (msg: Hl7Message, condition: ConditionPredicate): string => {
     const found = codes(findingsOf(msg, pid8Profile("C(X/O)", condition)));
     if (found.length === 0) return "false";
-    if (found.length === 1 && found[0] === FINDING_CODES.PROFILE_NOT_PERMITTED) return "true";
-    if (found.length === 1 && found[0] === FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE) {
+    if (found.length === 1 && found[0] === HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED)
+      return "true";
+    if (found.length === 1 && found[0] === HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE) {
       return "unevaluatable";
     }
     return `decided nothing: ${found.join()}`;
@@ -925,7 +944,7 @@ describe("a selected outcome gets exactly the terms it would get directly (crite
       segments: [{ segment: "OBX", usage: "RE", cardinality: { max: 1 } }],
     });
     expect(withPredicate).toEqual(direct);
-    expect(codes(withPredicate)).toEqual([FINDING_CODES.PROFILE_CARDINALITY]);
+    expect(codes(withPredicate)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY]);
   });
 });
 
@@ -1038,16 +1057,16 @@ describe("a predicate the language does not admit is refused (criterion 9)", () 
   ];
 
   for (const [label, condition] of DEFECTS) {
-    it(`${label} is PROFILE_MALFORMED, evaluates no message rule, and does not throw`, () => {
+    it(`${label} is HL7_PROFILE_MALFORMED, evaluates no message rule, and does not throw`, () => {
       const findings = looseFindings(NO_IDS, withDefect(condition));
       expect(findings.length, label).toBeGreaterThan(0);
       expect(
-        findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED),
+        findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED),
         label,
       ).toBe(true);
       // PID-3 is Required and absent from this message; a defective profile is
       // not validated against, so that rule never fires.
-      expect(codes(findings), label).not.toContain(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+      expect(codes(findings), label).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     });
 
     it(`${label} is raised by the fail-fast authoring gate too`, () => {
@@ -1061,7 +1080,7 @@ describe("a predicate the language does not admit is refused (criterion 9)", () 
       deep = { connector: "AND", left: { location: DOB, presence: "is valued" }, right: deep };
     }
     const findings = looseFindings(NO_IDS, withDefect(deep));
-    expect(findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+    expect(findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(true);
   });
 
   it("a predicate on a rule whose usage is not conditional is refused, never ignored", () => {
@@ -1076,7 +1095,7 @@ describe("a predicate the language does not admit is refused (criterion 9)", () 
         ],
       };
       const findings = looseFindings(DOE, profile);
-      expect(codes(findings), usage).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+      expect(codes(findings), usage).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
       expect(findings[0]?.message, usage).toContain("not conditional");
     }
   });
@@ -1091,7 +1110,7 @@ describe("a predicate the language does not admit is refused (criterion 9)", () 
         },
       ],
     };
-    expect(codes(looseFindings(DOE, profile))).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+    expect(codes(looseFindings(DOE, profile))).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
   });
 
   it("a rule whose usage token is itself a typo reports the usage once, not twice", () => {
@@ -1105,7 +1124,7 @@ describe("a predicate the language does not admit is refused (criterion 9)", () 
       ],
     };
     const findings = looseFindings(DOE, profile);
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
     expect(findings[0]?.message).toContain('segment "PID" field 8 usage is not a usage code');
     expect(findings[0]?.message).not.toContain("RQ");
   });
@@ -1136,9 +1155,9 @@ describe("a resolution colliding with a declared predicate is refused (criterion
   const condition: ConditionPredicate = { location: DOB, presence: "is valued" };
   const profile = pid8Profile("C(R/X)", condition);
 
-  it("is a PROFILE_MALFORMED finding at that locus", () => {
+  it("is a HL7_PROFILE_MALFORMED finding at that locus", () => {
     const findings = findingsOf(NO_SEX, profile, [{ segment: "PID", field: 8, outcome: true }]);
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
     expect(findings[0]?.message).toContain("condition predicate");
   });
@@ -1149,15 +1168,15 @@ describe("a resolution colliding with a declared predicate is refused (criterion
     expect(asTrue).toEqual(asFalse);
     // Neither outcome was applied: the true branch would have been Required
     // (PID-8 is absent here) and the false branch Not-permitted.
-    expect(codes(asTrue)).not.toContain(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
-    expect(codes(asTrue)).not.toContain(FINDING_CODES.PROFILE_NOT_PERMITTED);
+    expect(codes(asTrue)).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
+    expect(codes(asTrue)).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED);
   });
 
   it("a segment rule collides on the same terms", () => {
     const findings = findingsOf(DOE, pv1Profile("C(R/X)", condition), [
       { segment: "PV1", outcome: true },
     ]);
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
   });
 
   it("a locus both duplicated and colliding is exactly one finding, the collision", () => {
@@ -1179,7 +1198,7 @@ describe("a resolution colliding with a declared predicate is refused (criterion
     };
     // PID-8's predicate decides itself; PV1's resolution decides PV1.
     const findings = findingsOf(WITH_DOB, mixed, [{ segment: "PV1", outcome: true }]);
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT]);
     expect(findings[0]?.locus).toEqual({ segment: "PV1" });
   });
 });
@@ -1201,7 +1220,7 @@ describe("a predicate no type check could have stopped never throws (criterion 1
   ];
 
   for (const [label, condition] of SHAPES) {
-    it(`${label} returns a result carrying PROFILE_MALFORMED`, () => {
+    it(`${label} returns a result carrying HL7_PROFILE_MALFORMED`, () => {
       const profile = {
         name: "forced",
         segments: [{ segment: "PID", fields: [{ field: 8, usage: "C(R/X)", condition }] }],
@@ -1210,7 +1229,7 @@ describe("a predicate no type check could have stopped never throws (criterion 1
       expect(() => {
         findings = looseFindings(DOE, profile);
       }, label).not.toThrow();
-      expect(codes(findings), label).toContain(FINDING_CODES.PROFILE_MALFORMED);
+      expect(codes(findings), label).toContain(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     });
   }
 
@@ -1228,7 +1247,7 @@ describe("a predicate no type check could have stopped never throws (criterion 1
     expect(() => {
       findings = looseFindings(DOE, profile);
     }).not.toThrow();
-    expect(codes(findings)).toContain(FINDING_CODES.PROFILE_MALFORMED);
+    expect(codes(findings)).toContain(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
   });
 
   it("a garbage profile AND a garbage resolution argument together still return a result", () => {
@@ -1286,12 +1305,12 @@ describe("the engine never evaluates a statement other than the one it admitted 
     ["a stray connector key", strayConnector],
     ["a stray presence key", strayPresence],
   ] as const) {
-    it(`${label} is PROFILE_MALFORMED rather than a throw`, () => {
+    it(`${label} is HL7_PROFILE_MALFORMED rather than a throw`, () => {
       let findings: readonly ConformanceFinding[] = [];
       expect(() => {
         findings = findingsOf(WITH_DOB, pid8Profile("C(R/X)", condition));
       }, label).not.toThrow();
-      expect(codes(findings), label).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+      expect(codes(findings), label).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
     });
 
     it(`${label} is refused by the fail-fast authoring gate too`, () => {
@@ -1305,7 +1324,7 @@ describe("the engine never evaluates a statement other than the one it admitted 
       // returns NO findings at all. Neither answer may be reached from a shape
       // the engine refused: the result is the refusal, and only the refusal.
       const findings = findingsOf(WITH_DOB, pid8Profile("C(X/O)", condition));
-      expect(codes(findings), label).toEqual([FINDING_CODES.PROFILE_MALFORMED]);
+      expect(codes(findings), label).toEqual([HL7_FINDING_CODES.HL7_PROFILE_MALFORMED]);
     });
   }
 
@@ -1314,7 +1333,7 @@ describe("the engine never evaluates a statement other than the one it admitted 
     // refusal above is about the extra key and nothing else.
     const clean: ConditionPredicate = { location: DOB, verb: "is", values: ["19800115"] };
     expect(codes(findingsOf(WITH_DOB, pid8Profile("C(X/O)", clean)))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
     // The same comparison against a message whose PID-7 is valued and
     // different decides FALSE, selects O, and finds nothing to report.
@@ -1333,11 +1352,11 @@ describe("the engine never evaluates a statement other than the one it admitted 
         segments: [{ segment: "PID", fields: [{ field: 8, usage: "C(R/X)", condition }] }],
       };
       // PID-8 is empty in this message, so a rule decided TRUE would fire
-      // PROFILE_REQUIRED_ABSENT: its absence is what "evaluates no message
+      // HL7_PROFILE_REQUIRED_ABSENT: its absence is what "evaluates no message
       // rule" looks like from outside.
       const findings = looseFindings(NO_SEX, profile);
-      expect(codes(findings)).toContain(FINDING_CODES.PROFILE_MALFORMED);
-      expect(codes(findings)).not.toContain(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+      expect(codes(findings)).toContain(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
+      expect(codes(findings)).not.toContain(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     }
   });
 });
@@ -1366,7 +1385,7 @@ describe("an absent segment: determinate presence, undecidable comparison (crite
         presence: "is not valued",
       });
       expect(codes(findingsOf(msg, profile)), label).toEqual([
-        FINDING_CODES.PROFILE_REQUIRED_ABSENT,
+        HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
       ]);
     });
 
@@ -1377,7 +1396,7 @@ describe("an absent segment: determinate presence, undecidable comparison (crite
         values: ["I"],
       });
       expect(codes(findingsOf(msg, profile)), label).toEqual([
-        FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+        HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
       ]);
     });
 
@@ -1387,7 +1406,7 @@ describe("an absent segment: determinate presence, undecidable comparison (crite
         presence: "is not valued",
       });
       expect(codes(findingsOf(msg, profile)), label).toEqual([
-        FINDING_CODES.PROFILE_REQUIRED_ABSENT,
+        HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
       ]);
     });
   }
@@ -1395,7 +1414,7 @@ describe("an absent segment: determinate presence, undecidable comparison (crite
   it("a present segment whose located FIELD is empty is undecidable for a comparison", () => {
     const profile = pid8Profile("C(R/X)", { location: DOB, verb: "is", values: ["19800115"] });
     expect(codes(findingsOf(NO_DOB, profile))).toEqual([
-      FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+      HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
     ]);
     expect(findingsOf(WITH_DOB, profile)).toEqual([]);
   });
@@ -1405,7 +1424,9 @@ describe("an absent segment: determinate presence, undecidable comparison (crite
       location: { segment: "PID" },
       presence: "is valued",
     });
-    expect(codes(findingsOf(DOE, profile))).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findingsOf(DOE, profile))).toEqual([
+      HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
+    ]);
     expect(findingsOf(MSH_ONLY, profile)).toEqual([]);
   });
 });

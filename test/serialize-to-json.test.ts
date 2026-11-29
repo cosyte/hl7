@@ -35,7 +35,7 @@ const ABSENT_FIELD_FIXTURE = "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" +
 const ESCAPED_FIXTURE =
   "MSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\r" + "PID|1||MRN001||Smith\\F\\Jones^John\r";
 
-// MLLP-framed fixture: the parser emits MLLP_FRAMING_STRIPPED warning by default.
+// MLLP-framed fixture: the parser emits HL7_MLLP_FRAMING_STRIPPED warning by default.
 const MLLP_FRAMED = `\u000BMSH|^~\\&|A|B|C|D|20260419|||ADT^A01|M1|P|2.5\rPID|1||MRN001\r\u001C\u000D`;
 
 describe("emitJson: Block 1: raw-tree mirror shape", () => {

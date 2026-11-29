@@ -705,17 +705,16 @@ describe("links into the generated reference", () => {
 describe("code contract refusals", () => {
   it("refuses a code the source defines but the reference page omits, printing the code", () => {
     const docs = newTree();
-    // Every mention goes, the table row and the note on codes nothing emits yet, so the page
-    // names the code nowhere.
+    // Every mention goes, so the page names the code nowhere.
     const text = page(docs, "warning-and-fatal-codes.md");
-    expect(text).toContain("`EXTRA_FIELDS`");
+    expect(text).toContain("`HL7_SEGMENT_CASE`");
     writeFileSync(
       join(docs, "warning-and-fatal-codes.md"),
-      text.replaceAll("`EXTRA_FIELDS`", "`EXTRA__FIELDS`"),
+      text.replaceAll("`HL7_SEGMENT_CASE`", "`SEGMENT__CASE`"),
     );
     const r = run(docs);
     expect(r.code).not.toBe(0);
-    expect(r.output).toContain("EXTRA_FIELDS is defined in the source registries but absent");
+    expect(r.output).toContain("HL7_SEGMENT_CASE is defined in the source registries but absent");
   });
 
   it("refuses a code on the page that no source registry defines, printing the code", () => {
@@ -736,15 +735,15 @@ describe("code contract refusals", () => {
   it("refuses a code listed with too little prose beside it, printing the code", () => {
     const docs = newTree();
     const text = page(docs, "warning-and-fatal-codes.md");
-    const row = /\|\s*`SEGMENT_CASE`\s*\|[^\n]*\n/.exec(text)?.[0] ?? "";
+    const row = /\|\s*`HL7_SEGMENT_CASE`\s*\|[^\n]*\n/.exec(text)?.[0] ?? "";
     expect(row).not.toBe("");
     writeFileSync(
       join(docs, "warning-and-fatal-codes.md"),
-      text.replace(row, "| `SEGMENT_CASE` | see above |\n"),
+      text.replace(row, "| `HL7_SEGMENT_CASE` | see above |\n"),
     );
     const r = run(docs);
     expect(r.code).not.toBe(0);
-    expect(r.output).toContain("SEGMENT_CASE carries fewer than 40 characters of prose");
+    expect(r.output).toContain("HL7_SEGMENT_CASE carries fewer than 40 characters of prose");
   });
 
   it("refuses troubleshooting.md when it drops the link to the reference", () => {

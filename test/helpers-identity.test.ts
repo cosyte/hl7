@@ -7,7 +7,7 @@
  * - Direction is the spec constant `MRG_TO_PID` on merge/move events,
  *   surfaced even when a side is missing, never inferred, never reversed.
  * - Fail-safe: an incomplete MRG→PID pair surfaces what is present plus a
- *   `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning; the MRG is NEVER dropped
+ *   `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning; the MRG is NEVER dropped
  *   (orphaned MRG yields its own event).
  * - Version gate: the withdrawn-as-of-v2.7 legacy fields (PID-2 / MRG-4) are
  *   not read on a v2.7+ message (MSH-12).
@@ -24,7 +24,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { IdentityEvent, IdentityEventKind } from "../src/index.js";
-import { parseHL7, WARNING_CODES } from "../src/index.js";
+import { parseHL7, HL7_WARNING_CODES } from "../src/index.js";
 
 import { assertStructuralRoundTrip } from "./_helpers/structural-equivalence.js";
 import { checkProperty } from "./_helpers/property.js";
@@ -152,8 +152,8 @@ describe("A40 merge: canonical fixture (adt-a40-merge.hl7)", () => {
     expect(events[0]?.parties.map((p) => p.role)).toEqual(["surviving", "prior"]);
   });
 
-  it("no longer flags MRG as UNKNOWN_SEGMENT", () => {
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT)).toBe(false);
+  it("no longer flags MRG as HL7_UNKNOWN_SEGMENT", () => {
+    expect(msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT)).toBe(false);
   });
 });
 
@@ -236,7 +236,7 @@ describe("MRG field-map version gate (withdrawn as of v2.7)", () => {
   });
 });
 
-describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
+describe("fail-safe: HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
   it("merge with a PID but no MRG warns (missing prior), surfaces the survivor", () => {
     const msg = parseHL7(raw(MSH_A40, "PID|1||MRN81001^^^HOSP^MR||Failsafe^NoMrg"));
     const [ev] = msg.identityEvents();
@@ -244,7 +244,7 @@ describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
     expect(ev?.prior).toBeUndefined();
     expect(ev?.direction).toBe("MRG_TO_PID");
     expect(ev?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+      HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     ]);
   });
 
@@ -254,7 +254,7 @@ describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
     expect(ev?.prior?.identifiers.map((cx) => cx.idNumber)).toEqual(["MRN81002"]);
     expect(ev?.surviving).toBeUndefined();
     expect(ev?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+      HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     ]);
     expect(ev?.warnings[0]?.message).toContain("survivor");
   });
@@ -265,7 +265,7 @@ describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
     expect(ev?.surviving?.identifiers).toEqual([]);
     expect(ev?.prior?.identifiers.map((cx) => cx.idNumber)).toEqual(["MRN81003"]);
     expect(ev?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+      HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     ]);
   });
 
@@ -275,7 +275,7 @@ describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
     expect(ev?.parties).toEqual([]);
     expect(ev?.warnings).toHaveLength(2);
     expect(new Set(ev?.warnings.map((w) => w.code))).toEqual(
-      new Set([WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR]),
+      new Set([HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR]),
     );
   });
 
@@ -316,7 +316,7 @@ describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
     expect(ev?.prior?.identifiers).toEqual([]);
     expect(ev?.prior?.legacyPatientId).toBeUndefined();
     expect(ev?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+      HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     ]);
     expect(ev?.warnings[0]?.message).toContain("prior");
   });
@@ -325,7 +325,7 @@ describe("fail-safe: MERGE_MISSING_PRIOR_OR_SURVIVOR", () => {
     const msg = parseHL7(raw(MSH_A40, "PID|1||^^^HOSP", "MRG|MRN81008^^^HOSP^MR"));
     const [ev] = msg.identityEvents();
     expect(ev?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+      HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     ]);
     expect(ev?.warnings[0]?.message).toContain("survivor");
   });
@@ -376,7 +376,7 @@ describe("repeating groups + document order", () => {
     expect(events[1]?.prior?.identifiers[0]?.idNumber).toBe("MRN82007");
     expect(events[1]?.surviving).toBeUndefined();
     expect(events[1]?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MERGE_MISSING_PRIOR_OR_SURVIVOR,
+      HL7_WARNING_CODES.HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR,
     ]);
   });
 

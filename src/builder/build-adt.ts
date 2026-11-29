@@ -23,12 +23,13 @@
  * **Never fabricate.** Only values the caller supplies are emitted; an omitted
  * optional field becomes an empty/absent field, never a defaulted clinical
  * value. `patient` is **required**: an ADT patient event with no patient is a
- * typed `TypeError`, not a guessed PID.
+ * `Hl7UsageError`, not a guessed PID.
  *
  * Spec traceability: HL7 v2 Ch. 3 (ADT: MSH/EVN/PID/MRG/PV1), Ch. 2 datatypes.
  * Zero runtime deps.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import type { RawField, RawSegment } from "../parser/types.js";
@@ -140,7 +141,7 @@ export interface AdtPriorIdentity {
 }
 
 /** Input for {@link buildAdt}: the MSH envelope plus the typed segment bodies. */
-export interface BuildAdtInit extends MessageEnvelope {
+export interface BuildAdtInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: AdtPatient;
   /** PV1 content. Optional; an (empty) PV1 is emitted regardless so the visit group is present. */
@@ -156,6 +157,13 @@ export interface BuildAdtInit extends MessageEnvelope {
    */
   readonly priorIdentity?: AdtPriorIdentity;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildAdtInput}. This alias is removed in the next minor release.
+ */
+export type BuildAdtInit = BuildAdtInput;
 
 /** Does a CX carry a usable identifier (Ch. 2A: CX.1 is the identifier)? @internal */
 function hasUsableId(cx: CX | undefined): boolean {
@@ -213,7 +221,7 @@ function mrgSegment(prior: AdtPriorIdentity): RawSegment {
  * @param init - the MSH envelope + typed PID/PV1/EVN content (`patient`
  *   required), plus `priorIdentity` for a merge, move or identifier-change
  *   event.
- * @throws {TypeError} When `event` is empty, when `init.patient` is absent, or
+ * @throws {Hl7UsageError} When `event` is empty, when `init.patient` is absent, or
  *   when the requested trigger event's published structure requires MRG and no
  *   prior identity carrying a merge key was supplied.
  *
@@ -250,19 +258,21 @@ function mrgSegment(prior: AdtPriorIdentity): RawSegment {
  * round.structure.missingGroups;  // []
  * ```
  */
-export function buildAdt(event: string, init: BuildAdtInit): Hl7Message {
+export function buildAdt(event: string, init: BuildAdtInput): Hl7Message {
   if (typeof event !== "string" || event.trim().length === 0) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildAdt: \`event\` (the ADT trigger, e.g. "A01") is required and must be a ` +
         `non-empty string. Received: ${JSON.stringify(event)}.`,
     );
   }
   if (
     init === null ||
-    (init as BuildAdtInit | undefined) === undefined ||
+    (init as BuildAdtInput | undefined) === undefined ||
     init.patient === undefined
   ) {
-    throw new TypeError(
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
       `buildAdt: ADT^${event} requires \`patient\` (PID). An ADT patient event is never emitted ` +
         "with a fabricated patient. Supply at least one identifier or a name.",
     );

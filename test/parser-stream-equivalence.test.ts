@@ -23,8 +23,8 @@ import { Buffer } from "node:buffer";
 
 import { describe, expect, it } from "vitest";
 
-import { defineProfile, parseStream } from "../src/index.js";
-import type { ParseOptions, Profile, StreamMessageEntry } from "../src/index.js";
+import { defineHl7Profile, parseStream } from "../src/index.js";
+import type { Hl7ParseOptions, Profile, StreamMessageEntry } from "../src/index.js";
 
 const DIGESTS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -47,7 +47,7 @@ function prng(seed: number): () => number {
   };
 }
 
-const VENDOR = defineProfile({
+const VENDOR = defineHl7Profile({
   name: "equivalence-vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -292,14 +292,14 @@ function recordEntry(entry: StreamMessageEntry): unknown {
 /** Read `source` to the end and record everything it yields and any error it throws. */
 async function record(
   source: unknown,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
 ): Promise<unknown> {
   const entries: unknown[] = [];
   try {
     const gen =
       optionsOrProfile === undefined
         ? parseStream(source as Iterable<string>)
-        : parseStream(source as Iterable<string>, optionsOrProfile as ParseOptions);
+        : parseStream(source as Iterable<string>, optionsOrProfile as Hl7ParseOptions);
     for await (const entry of gen) entries.push(recordEntry(entry));
     return { entries };
   } catch (error) {
@@ -308,7 +308,7 @@ async function record(
   }
 }
 
-const OPTION_SETS: readonly (ParseOptions | Profile | undefined)[] = [
+const OPTION_SETS: readonly (Hl7ParseOptions | Profile | undefined)[] = [
   undefined,
   undefined,
   undefined,

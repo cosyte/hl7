@@ -10,8 +10,8 @@
  *    HL7 timestamp.
  * 3. **Never throws in lenient mode** (`lenientNeverThrowsProperty`). Any input, random bytes
  *    included, comes back as a message whose warnings carry registered codes and a position, or is
- *    refused with one of the four documented fatal errors (`EMPTY_INPUT`, `NO_MSH_SEGMENT`,
- *    `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`), which are what lenient mode may still throw.
+ *    refused with one of the four documented fatal errors (`HL7_EMPTY_INPUT`, `HL7_NO_MSH_SEGMENT`,
+ *    `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`), which are what lenient mode may still throw.
  *    Nothing else escapes.
  *
  * The checks the shared runners have no shape for (the generator is spec-clean, generated segments
@@ -35,9 +35,9 @@ import fc from "fast-check";
 import { describe, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  HL7_FATAL_CODES,
   Hl7ParseError,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   buildMessage,
   canonicalCharset,
   decodeText,
@@ -66,8 +66,8 @@ import { propertyTimeout } from "../_helpers/property.js";
  */
 const TIMEOUT = propertyTimeout(10_000);
 
-const FATAL: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const KNOWN: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const FATAL: ReadonlySet<string> = new Set(Object.values(HL7_FATAL_CODES));
+const KNOWN: ReadonlySet<string> = new Set(Object.values(HL7_WARNING_CODES));
 
 /**
  * The warnings a spec-clean message may still carry: advice about its content that changes no
@@ -75,11 +75,9 @@ const KNOWN: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
  * preserved verbatim with a warning, and generated segments need not make a complete structure.
  */
 const ADVISORY: ReadonlySet<string> = new Set([
-  WARNING_CODES.UNKNOWN_SEGMENT,
-  WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
-  WARNING_CODES.MISSING_EXPECTED_GROUP,
-  WARNING_CODES.OUT_OF_ORDER_SEGMENT,
-  WARNING_CODES.DUPLICATE_REQUIRED_SEGMENT,
+  HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+  HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+  HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
 ]);
 
 /** Whether a thrown value is one of the documented fatals lenient mode may still throw. */
@@ -88,7 +86,7 @@ function isDocumentedFatal(err: unknown): boolean {
 }
 
 /** Parse leniently: the message, or `undefined` when the parser refused with a documented fatal. */
-function parseOrFatal(raw: string | Buffer): Hl7Message | undefined {
+function parseOrFatal(raw: string | Uint8Array): Hl7Message | undefined {
   try {
     return parseHL7(raw);
   } catch (err) {
@@ -181,7 +179,7 @@ describe("property: idempotent normalize", () => {
     "serialize(parse(raw)) is a fixed point for any hostile input the parser accepts",
     () => {
       // Input the parser refuses has nothing to normalize, so it is its own fixed point.
-      idempotentNormalizeProperty<string | Buffer>({
+      idempotentNormalizeProperty<string | Uint8Array>({
         arbitrary: hostileInput(),
         normalize: (raw) => parseOrFatal(raw)?.toString() ?? raw,
       });
@@ -275,7 +273,7 @@ describe("property: never throws in lenient mode", () => {
   it(
     "any hostile input, random bytes included, parses with registered warnings or is refused with a documented fatal",
     () => {
-      lenientNeverThrowsProperty<string | Buffer>({
+      lenientNeverThrowsProperty<string | Uint8Array>({
         arbitrary: hostileInput(),
         parse: (raw) => parseHL7(raw),
         isFatal: isDocumentedFatal,

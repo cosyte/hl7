@@ -1,21 +1,22 @@
 /**
  * Segment-name case tolerance: `pid` / `Pid` / `obx` resolve as the segments
- * they name, and the deviation is reported as `SEGMENT_CASE`.
+ * they name, and the deviation is reported as `HL7_SEGMENT_CASE`.
  *
  * Why this file exists rather than a line in the warnings suite: the defect it
  * pins was not a missing warning, it was **silent clinical data loss**. A
  * sender shipping `obx` produced an `observations()` of `[]`, so a haemoglobin
  * of 7.1 g/dL flagged `L` disappeared from a result feed with nothing but an
- * `UNKNOWN_SEGMENT` warning that said `OBX` was not in the HL7 standard. It
+ * `HL7_UNKNOWN_SEGMENT` warning that said `OBX` was not in the HL7 standard. It
  * is, and the message sent the integrator looking for the wrong cause. The
  * assertions below are therefore about the recovered VALUE, not only the code.
  *
  * Every message here is synthetic.
  */
 
+import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, defineProfile, parseHL7 } from "../src/index.js";
+import { HL7_WARNING_CODES, defineHl7Profile, parseHL7 } from "../src/index.js";
 import { canonicalSegmentName } from "../src/parser/known-segments.js";
 
 const MSH = "MSH|^~\\&|LAB|SENDFAC|EHR|RECVFAC|20260101120000||ORU^R01|SEGCASE1|P|2.5";
@@ -57,25 +58,25 @@ describe("canonicalSegmentName: ASCII-only folding", () => {
     const msg = parseHL7(`${MSH}\rpıd|1||MRN999^^^HOSP^MR||DOE^JANE`);
     expect(msg.segments("PID")).toHaveLength(0);
     expect(msg.patient).toBeUndefined();
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 });
 
-describe("SEGMENT_CASE: the positive control", () => {
+describe("HL7_SEGMENT_CASE: the positive control", () => {
   // Half one: the detector fires on the deviation it claims to detect. A
   // detector that reports zero can be a gap rather than a clearance.
   it("FIRES on a lowercase segment name", () => {
-    expect(codes(oru("pid", "OBR", "OBX"))).toContain(WARNING_CODES.SEGMENT_CASE);
-    expect(codes(oru("PID", "OBR", "obx"))).toContain(WARNING_CODES.SEGMENT_CASE);
+    expect(codes(oru("pid", "OBR", "OBX"))).toContain(HL7_WARNING_CODES.HL7_SEGMENT_CASE);
+    expect(codes(oru("PID", "OBR", "obx"))).toContain(HL7_WARNING_CODES.HL7_SEGMENT_CASE);
   });
 
   it("FIRES on a mixed-case segment name", () => {
-    expect(codes(oru("Pid", "OBR", "OBX"))).toContain(WARNING_CODES.SEGMENT_CASE);
+    expect(codes(oru("Pid", "OBR", "OBX"))).toContain(HL7_WARNING_CODES.HL7_SEGMENT_CASE);
   });
 
   it("fires once per miscased segment, positioned on that segment", () => {
     const msg = parseHL7(oru("pid", "OBR", "obx"));
-    const cased = msg.warnings.filter((w) => w.code === WARNING_CODES.SEGMENT_CASE);
+    const cased = msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_SEGMENT_CASE);
     expect(cased.map((w) => w.position.segmentIndex)).toEqual([1, 3]);
   });
 
@@ -86,11 +87,11 @@ describe("SEGMENT_CASE: the positive control", () => {
   });
 
   it("does NOT fire on a digit-bearing or Z segment that is already uppercase", () => {
-    const profile = defineProfile({ name: "zc", customSegments: { ZPI: { fields: { a: 1 } } } });
+    const profile = defineHl7Profile({ name: "zc", customSegments: { ZPI: { fields: { a: 1 } } } });
     const msg = parseHL7(`${MSH}\rPID|1||M\rOBR|1||A|C^C^L\rOBX|1|NM|X^Y^LN||1|u||N|||F\rZPI|v`, {
       profile,
     });
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.SEGMENT_CASE);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_SEGMENT_CASE);
   });
 });
 
@@ -128,13 +129,18 @@ describe("case-folded lookup recovers the data that used to vanish", () => {
   it("the structure safety net counts a miscased anchor as present", () => {
     const msg = parseHL7(oru("PID", "obr", "obx"));
     expect(msg.structure.missingGroups).toEqual([]);
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.MISSING_EXPECTED_GROUP);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(
+      HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
+    );
   });
 
   it("a profile claims a miscased custom Z-segment and its field names resolve", () => {
-    const profile = defineProfile({ name: "zt", customSegments: { ZPI: { fields: { foo: 1 } } } });
+    const profile = defineHl7Profile({
+      name: "zt",
+      customSegments: { ZPI: { fields: { foo: 1 } } },
+    });
     const msg = parseHL7(`${MSH}\rzpi|BAR`, { profile });
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(msg.segments("ZPI")[0]?.get("foo")?.value).toBe("BAR");
   });
 });
@@ -177,14 +183,14 @@ describe("strict mode keeps throwing, and accepts nothing new", () => {
     expect(() => parseHL7(oru("PID", "OBR", "obx"), { strict: true })).toThrow();
   });
 
-  it("still throws UNKNOWN_SEGMENT for a genuinely unrecognized segment", () => {
-    // Emission order is load-bearing: UNKNOWN_SEGMENT precedes SEGMENT_CASE so
+  it("still throws HL7_UNKNOWN_SEGMENT for a genuinely unrecognized segment", () => {
+    // Emission order is load-bearing: HL7_UNKNOWN_SEGMENT precedes HL7_SEGMENT_CASE so
     // an unknown segment reports the same code under strict as it always did.
     expect(() => parseHL7(`${MSH}\rZZZ|1`, { strict: true })).toThrow(/Unknown segment "ZZZ"/u);
     expect(() => parseHL7(`${MSH}\rzzz|1`, { strict: true })).toThrow(/Unknown segment "zzz"/u);
   });
 
-  it("a lowercase msh is still the NO_MSH_SEGMENT fatal, in lenient mode too", () => {
+  it("a lowercase msh is still the HL7_NO_MSH_SEGMENT fatal, in lenient mode too", () => {
     // Deliberately NOT widened: MSH detection gates delimiter discovery, so
     // folding it would change what the parser accepts as a message at all.
     expect(() => parseHL7("msh|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5\rPID|||1")).toThrow(
@@ -225,20 +231,21 @@ describe("a forged segment name cannot amplify work or claim it resolved", () =>
     expect(elapsed).toBeLessThan(1000);
   });
 
-  it("does NOT report SEGMENT_CASE for a name that resolved to nothing", () => {
+  it("does NOT report HL7_SEGMENT_CASE for a name that resolved to nothing", () => {
     const msg = parseHL7(`${MSH}\rPID|1||M\r${forged}`);
     const codes2 = msg.warnings.map((w) => w.code);
-    expect(codes2).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
-    expect(codes2).not.toContain(WARNING_CODES.SEGMENT_CASE);
+    expect(codes2).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
+    expect(codes2).not.toContain(HL7_WARNING_CODES.HL7_SEGMENT_CASE);
   });
 
-  it("SEGMENT_CASE and UNKNOWN_SEGMENT never both fire for one segment", () => {
+  it("HL7_SEGMENT_CASE and HL7_UNKNOWN_SEGMENT never both fire for one segment", () => {
     for (const name of ["zzz", "ZZZ", "pid", "PID", "q9", forged]) {
       const msg = parseHL7(`${MSH}\r${name}|1`);
       const perSegment = msg.warnings.filter(
         (w) =>
           w.position.segmentIndex === 1 &&
-          (w.code === WARNING_CODES.SEGMENT_CASE || w.code === WARNING_CODES.UNKNOWN_SEGMENT),
+          (w.code === HL7_WARNING_CODES.HL7_SEGMENT_CASE ||
+            w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT),
       );
       expect(perSegment.length).toBeLessThanOrEqual(1);
     }
@@ -247,16 +254,16 @@ describe("a forged segment name cannot amplify work or claim it resolved", () =>
 
 describe("a hand-rolled Profile literal keeps its lowercase claim", () => {
   // `parseHL7` accepts a bare Profile object with no runtime key validation,
-  // and `defineProfile` rejects a lowercase key, so a literal was the only way
+  // and `defineHl7Profile` rejects a lowercase key, so a literal was the only way
   // to claim a lowercase Z-feed. Folding the lookup must not unclaim it.
   const literal = {
     name: "vendor",
     customSegments: { zpi: { fields: { encounterId: 1 } } },
   } as const;
 
-  it("suppresses UNKNOWN_SEGMENT and still resolves the declared field name", () => {
+  it("suppresses HL7_UNKNOWN_SEGMENT and still resolves the declared field name", () => {
     const msg = parseHL7(`${MSH}\rzpi|ENC42`, { profile: literal });
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(msg.segments("ZPI")[0]?.get("encounterId")?.value).toBe("ENC42");
   });
 });
@@ -280,9 +287,9 @@ describe("neither spelling of the query stops working", () => {
     // Unchanged by case-insensitive segment reading: a dot-path is the caller's own source
     // text, and `parsePath` has always refused a lowercase segment name.
     const msg = parseHL7(oru("PID", "OBR", "obx"));
-    expect(() => msg.get("obx.5")).toThrow(TypeError);
-    expect(() => msg.setField("obx.5", "x")).toThrow(TypeError);
-    expect(() => msg.removeSegment("obx")).toThrow(TypeError);
+    expect(() => msg.get("obx.5")).toThrow(Hl7UsageError);
+    expect(() => msg.setField("obx.5", "x")).toThrow(Hl7UsageError);
+    expect(() => msg.removeSegment("obx")).toThrow(Hl7UsageError);
   });
 
   it("but the canonical query reaches the miscased segment on the wire", () => {
@@ -295,14 +302,14 @@ describe("neither spelling of the query stops working", () => {
   });
 });
 
-describe("UNKNOWN_SEGMENT no longer misdirects", () => {
+describe("HL7_UNKNOWN_SEGMENT no longer misdirects", () => {
   it("does not fire for a miscased segment that IS in the HL7 standard", () => {
-    expect(codes(oru("pid", "OBR", "obx"))).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(codes(oru("pid", "OBR", "obx"))).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
   it("still fires for a name no case-folding can recognize, and says case was tried", () => {
     const msg = parseHL7(`${MSH}\rzzz|1`);
-    const unknown = msg.warnings.find((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const unknown = msg.warnings.find((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(unknown?.message).toMatch(/ignoring case/u);
     expect(unknown?.message).not.toMatch(/not in HL7 spec/u);
   });

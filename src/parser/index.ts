@@ -3,13 +3,13 @@
  * parser stage (normalize, strip MLLP, split
  * segments, read delimiters, tokenize) and routes every Tier-2 warning
  * through a single `emitWarning` chokepoint. The four Tier-3 fatal codes
- * (`EMPTY_INPUT`, `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
- * `INVALID_ENCODING_CHARACTERS`) are thrown even in lenient mode; every
+ * (`HL7_EMPTY_INPUT`, `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+ * `HL7_INVALID_ENCODING_CHARACTERS`) are thrown even in lenient mode; every
  * other recoverable deviation is a warning unless `{ strict: true }` is
  * passed.
  *
- * Pipeline order (fixed): Buffer decode → EMPTY_INPUT
- * check → BOM strip → MLLP strip → re-check EMPTY_INPUT → line-ending
+ * Pipeline order (fixed): Buffer decode → HL7_EMPTY_INPUT
+ * check → BOM strip → MLLP strip → re-check HL7_EMPTY_INPUT → line-ending
  * normalize → emitter build → MLLP warning → segment split → delimiter
  * discovery → scan (every warning, no tree) → build → version extract →
  * Hl7Message construct.
@@ -18,14 +18,14 @@
 import type { Buffer } from "node:buffer";
 
 import { DEFAULT_ENCODING_CHARACTERS, readDelimiters } from "./delimiters.js";
-import { FATAL_CODES, Hl7ParseError } from "./errors.js";
+import { HL7_FATAL_CODES, HL7_USAGE_ERROR_CODES, Hl7ParseError, Hl7UsageError } from "./errors.js";
 import { KNOWN_SEGMENTS, canonicalSegmentName } from "./known-segments.js";
 import { emitIfFramed, stripMllp } from "./mllp.js";
 import { canonicalCharset } from "./charset.js";
+import { asBuffer } from "./bytes.js";
 import { normalize, normalizeBuffer } from "./normalize.js";
 import { scanMessage } from "./scan.js";
 import { PendingSegment, SegmentSource, markAltered } from "./segment-source.js";
-import { snippet as segmentSnippet } from "./segments.js";
 import { buildScannedSegment } from "./tokenize.js";
 import { fieldsBySegment, locateInteriorFramingBytes } from "./wire-fidelity.js";
 import { analyzeMessageStructure, findMessageStructureDefinition } from "./message-structure.js";
@@ -39,8 +39,7 @@ import {
 import type { Hl7ParseWarning } from "./warnings.js";
 import type {
   CustomSegmentDefinition,
-  Hl7Position,
-  ParseOptions,
+  Hl7ParseOptions,
   Profile,
   RawField,
   RawSegment,
@@ -54,23 +53,23 @@ import type { ProfiledMessage } from "../profiles/typed-fields.js";
 const NO_FIELDS: readonly (readonly number[] | undefined)[] = Object.freeze([]);
 
 /**
- * The list of `ParseOptions` keys that are TRULY options-only: i.e. keys
- * that appear on `ParseOptions` but NOT on `Profile`. Used by
+ * The list of `Hl7ParseOptions` keys that are TRULY options-only: i.e. keys
+ * that appear on `Hl7ParseOptions` but NOT on `Profile`. Used by
  * `discriminateOptionsOrProfile` to decide whether an anonymous second
- * argument is a `ParseOptions` (has at least one of these keys) or a
+ * argument is a `Hl7ParseOptions` (has at least one of these keys) or a
  * `Profile` (no options-only key, has a string `name`).
  *
  * Deliberately EXCLUDES `onWarning` and `dateFormats` even though they're
- * valid `ParseOptions` keys: those two also appear on `Profile` (Profile
+ * valid `Hl7ParseOptions` keys: those two also appear on `Profile` (Profile
  * carries `onWarning`/`dateFormats` fields), so checking for them would
- * mis-classify a `defineProfile()` output (which always has `dateFormats`,
- * even as `[]`) as a `ParseOptions` when a caller passes it as the second
+ * mis-classify a `defineHl7Profile()` output (which always has `dateFormats`,
+ * even as `[]`) as a `Hl7ParseOptions` when a caller passes it as the second
  * arg. The subset below is the precise "disambiguates options from
  * profile" witness set: every key here is options-only.
  *
  * @internal
  */
-const OPTIONS_ONLY_KEYS: readonly (keyof ParseOptions)[] = [
+const OPTIONS_ONLY_KEYS: readonly (keyof Hl7ParseOptions)[] = [
   "strict",
   "stripMllpFraming",
   "trimFields",
@@ -84,7 +83,7 @@ const OPTIONS_ONLY_KEYS: readonly (keyof ParseOptions)[] = [
  * `undefined` → empty options. A bare `Profile` (object with
  * `name: string` and none of the options-only keys) → wrapped into
  * `{ profile }`. Anything else with an options-only key wins the
- * `ParseOptions` branch (even when it also has a `name` field) so callers
+ * `Hl7ParseOptions` branch (even when it also has a `name` field) so callers
  * who pass `{ name: "epic", strict: true }` get options semantics.
  *
  * Uses `Object.prototype.hasOwnProperty.call` rather than the `in`
@@ -94,12 +93,12 @@ const OPTIONS_ONLY_KEYS: readonly (keyof ParseOptions)[] = [
  * @internal
  */
 export function discriminateOptionsOrProfile(
-  arg: ParseOptions | Profile | undefined,
-): ParseOptions {
+  arg: Hl7ParseOptions | Profile | undefined,
+): Hl7ParseOptions {
   if (arg === undefined) return {};
   // A Profile is REQUIRED to have `name: string` (parser/types.ts locked
   // interface). Any arg without a string `name` is therefore unambiguously
-  // ParseOptions: including bare option bags like `{ onWarning }` or
+  // Hl7ParseOptions: including bare option bags like `{ onWarning }` or
   // `{ dateFormats }` whose keys overlap with Profile but whose shape
   // lacks the required `name` witness.
   const hasStringName = typeof (arg as { name?: unknown }).name === "string";
@@ -138,17 +137,16 @@ export function discriminateOptionsOrProfile(
  * same time, just guaranteed ordering).
  *
  * @remarks
- * Under strict mode the thrown error's `code` is a `WarningCode` string
- * which is NOT in `FATAL_CODES`. `Hl7ParseError.code` is typed
- * `FatalCode | WarningCode`, so consumers narrow on `err.code` after
+ * Under strict mode the thrown error's `code` is a `Hl7WarningCode` string
+ * which is NOT in `HL7_FATAL_CODES`. `Hl7ParseError.code` is typed
+ * `Hl7FatalCode | Hl7WarningCode`, so consumers narrow on `err.code` after
  * catching, with a `default` branch for the escalated warnings.
  *
  * @internal
  */
 export function makeEmitter(
   warnings: Hl7ParseWarning[],
-  options: ParseOptions,
-  input: string | (() => string),
+  options: Hl7ParseOptions,
   effectiveProfile: Profile | undefined,
 ): (w: Hl7ParseWarning) => void {
   return (w) => {
@@ -156,10 +154,8 @@ export function makeEmitter(
       // Strict mode escalates every Tier-2 warning into a thrown
       // `Hl7ParseError` that keeps the warning's own code, so consumers have
       // one catch surface. `Hl7ParseError.code` is typed
-      // `FatalCode | WarningCode` to say so. A reader that streams a message passes the head of
-      // the text as a function, read only when a warning is escalated.
-      const text = typeof input === "string" ? input : input();
-      throw new Hl7ParseError(w.code, w.message, w.position, buildSnippet(text, w.position));
+      // `Hl7FatalCode | Hl7WarningCode` to say so. The error carries no text from the input.
+      throw new Hl7ParseError(w.code, w.message, w.position);
     }
     warnings.push(w);
     // profile.onWarning fires BEFORE options.onWarning. Each call is
@@ -184,18 +180,6 @@ export function makeEmitter(
       }
     }
   };
-}
-
-/**
- * Build a bounded snippet of the input for attaching to a strict-mode
- * `Hl7ParseError`. The parser does not track character offsets: positions
- * are segment/field/component indices, so we return a leading excerpt
- * of the input bounded by `segments.snippet`.
- *
- * @internal
- */
-function buildSnippet(input: string, _position: Hl7Position): string {
-  return segmentSnippet(input.slice(0, 80));
 }
 
 /**
@@ -256,11 +240,11 @@ export function extractMsh18FromTentativeDecode(tentativeText: string): string |
  * rule (design decision (c)):
  *
  *   1. If `options.charset` is supplied AND MSH-18 is declared, emit
- *      `ENCODING_MISMATCH` when they disagree after canonicalization;
+ *      `HL7_ENCODING_MISMATCH` when they disagree after canonicalization;
  *      always honor the override.
  *   2. Else if `options.charset` is supplied, use it.
  *   3. Else if MSH-18 is declared, use it (a recognized-but-undecoded set
- *      trips `UNSUPPORTED_CHARSET`, an unrecognized label `UNKNOWN_CHARSET`,
+ *      trips `HL7_UNSUPPORTED_CHARSET`, an unrecognized label `HL7_UNKNOWN_CHARSET`,
  *      both preserving bytes verbatim inside `normalizeBuffer`).
  *   4. Else fall through to `normalizeBuffer`'s ASCII default (decoded as its
  *      UTF-8 superset), which emits nothing.
@@ -274,7 +258,7 @@ export function extractMsh18FromTentativeDecode(tentativeText: string): string |
  */
 function resolveBufferCharset(
   raw: Buffer,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   emit: (w: Hl7ParseWarning) => void,
   latin1: string | undefined,
 ): string {
@@ -290,7 +274,7 @@ function resolveBufferCharset(
 /**
  * The charset a `Buffer` input is decoded with, from `options.charset` and the declared MSH-18,
  * by the precedence `resolveBufferCharset` documents: the override wins, and an override that
- * disagrees with MSH-18 reports `ENCODING_MISMATCH`. `undefined` is the ASCII default.
+ * disagrees with MSH-18 reports `HL7_ENCODING_MISMATCH`. `undefined` is the ASCII default.
  *
  * @example
  * ```ts
@@ -301,7 +285,7 @@ function resolveBufferCharset(
  */
 export function chooseBufferCharset(
   declared: string | undefined,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   emit: (w: Hl7ParseWarning) => void,
 ): string | undefined {
   const override = options.charset;
@@ -386,28 +370,28 @@ export function extractMessageType(msh: RawSegment | undefined): {
  *
  * @internal
  */
-export function resolveEffectiveProfile(options: ParseOptions): Profile | undefined {
+export function resolveEffectiveProfile(options: Hl7ParseOptions): Profile | undefined {
   if (options.profile === null) return undefined;
   if (options.profile !== undefined) return options.profile;
   return getDefaultProfile();
 }
 
 /**
- * Report `UNKNOWN_SEGMENT` for a segment name that is neither a standard segment nor claimed by
- * the profile, or `SEGMENT_CASE` for a known name that is not spelled in canonical uppercase. The
+ * Report `HL7_UNKNOWN_SEGMENT` for a segment name that is neither a standard segment nor claimed by
+ * the profile, or `HL7_SEGMENT_CASE` for a known name that is not spelled in canonical uppercase. The
  * two never both fire for one name.
  *
  * Both checks read the CANONICAL name, so `pid` resolves as PID rather than reading as an unknown
  * segment: the defect that silently dropped a flagged lab result from `observations()` because
  * the sender shipped `obx`. Profile customSegments keys are validated to /^Z[A-Z0-9]{2}$/ at
- * defineProfile time, so they are already canonical and need no folding on that side.
+ * defineHl7Profile time, so they are already canonical and need no folding on that side.
  *
- * The two warnings are MUTUALLY EXCLUSIVE, which is what keeps each of them honest. SEGMENT_CASE
+ * The two warnings are MUTUALLY EXCLUSIVE, which is what keeps each of them honest. HL7_SEGMENT_CASE
  * says "this is a real segment, merely miscased", so it fires only when the canonical name
  * actually resolves. Emitting it on any lowercase text would make it fire on a forged segment
  * name -- an unescaped line break inside a narrative field hands the parser a line of clinical
  * prose as a "segment name" -- and tell the reader it had been resolved as something. A name that
- * resolves to nothing gets UNKNOWN_SEGMENT alone, whose message already states that the
+ * resolves to nothing gets HL7_UNKNOWN_SEGMENT alone, whose message already states that the
  * comparison ignored case. Because they cannot both fire, strict mode (where the first emit
  * throws) reports the same code it always did for an unrecognized segment.
  *
@@ -415,7 +399,7 @@ export function resolveEffectiveProfile(options: ParseOptions): Profile | undefi
  *
  * @example
  * ```ts
- * emitSegmentNameWarning("pid", 1, undefined, emit); // emits SEGMENT_CASE
+ * emitSegmentNameWarning("pid", 1, undefined, emit); // emits HL7_SEGMENT_CASE
  * ```
  *
  * @internal
@@ -427,7 +411,7 @@ export function emitSegmentNameWarning(
   emit: (w: Hl7ParseWarning) => void,
 ): void {
   const canonicalName = canonicalSegmentName(name);
-  // The profile claim is checked under BOTH spellings. `defineProfile`
+  // The profile claim is checked under BOTH spellings. `defineHl7Profile`
   // validates customSegments keys to /^Z[A-Z0-9]{2}$/, so a declared key is
   // canonical and the folded lookup is the one that matters. But `parseHL7`
   // also accepts a hand-rolled `Profile` literal, which gets no such
@@ -496,10 +480,18 @@ export function emitStructureWarnings(
  * @internal
  */
 export function mergeDateFormats(
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   effectiveProfile: Profile | undefined,
 ): readonly string[] | undefined {
   // options.dateFormats precede profile.dateFormats in the try-order.
+  // A JavaScript caller can pass anything; refuse it with a code rather than a native TypeError.
+  const given: unknown = options.dateFormats;
+  if (given !== undefined && !Array.isArray(given)) {
+    throw new Hl7UsageError(
+      HL7_USAGE_ERROR_CODES.HL7_INVALID_OPTIONS,
+      "parseHL7: `dateFormats` must be an array of format strings.",
+    );
+  }
   const optionFormats = options.dateFormats ?? [];
   const profileFormats = effectiveProfile?.dateFormats ?? [];
   const mergedFormats: string[] = [];
@@ -524,14 +516,14 @@ export function mergeDateFormats(
  * The parser is lenient by default: recoverable deviations from the HL7
  * spec are reported via `msg.warnings` and (optionally)
  * `options.onWarning` but do not throw. Four unrecoverable structural
- * errors throw `Hl7ParseError`: `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`,
- * `INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`. Opt into strict mode
+ * errors throw `Hl7ParseError`: `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`,
+ * `HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`. Opt into strict mode
  * with `{ strict: true }` to escalate every Tier-2 warning into an
  * `Hl7ParseError`.
  *
  * @example
  * ```ts
- * import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+ * import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
  *
  * const msg = parseHL7(
  *   "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|||123",
@@ -539,7 +531,7 @@ export function mergeDateFormats(
  * console.log(msg.version); // "2.5"
  * console.log(msg.warnings.length); // 0
  * for (const w of msg.warnings) {
- *   if (w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED) {
+ *   if (w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED) {
  *     // handle MLLP-framed sender
  *   }
  * }
@@ -547,8 +539,8 @@ export function mergeDateFormats(
  *
  * @example
  * ```ts
- * import { defineProfile, parseHL7 } from "@cosyte/hl7";
- * const vendor = defineProfile({
+ * import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+ * const vendor = defineHl7Profile({
  *   name: "vendor",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -558,17 +550,20 @@ export function mergeDateFormats(
  * // msg.part("ZDP")?.get("departmentCod"); // does not compile: not declared
  * ```
  */
-export function parseHL7(raw: string | Buffer): Hl7Message;
-export function parseHL7<P extends Profile>(raw: string | Buffer, profile: P): ProfiledMessage<P>;
+export function parseHL7(raw: string | Uint8Array): Hl7Message;
 export function parseHL7<P extends Profile>(
-  raw: string | Buffer,
-  options: ParseOptions & { readonly profile: P },
+  raw: string | Uint8Array,
+  profile: P,
 ): ProfiledMessage<P>;
-export function parseHL7(raw: string | Buffer, options: ParseOptions): Hl7Message;
+export function parseHL7<P extends Profile>(
+  raw: string | Uint8Array,
+  options: Hl7ParseOptions & { readonly profile: P },
+): ProfiledMessage<P>;
+export function parseHL7(raw: string | Uint8Array, options: Hl7ParseOptions): Hl7Message;
 // The implementation signature; the overload signatures above carry the public JSDoc and @example.
 export function parseHL7(
-  raw: string | Buffer,
-  optionsOrProfile?: ParseOptions | Profile,
+  raw: string | Uint8Array,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): Hl7Message {
   return parseInput(raw, optionsOrProfile, undefined);
 }
@@ -590,21 +585,21 @@ export function parseHL7(
 export function parseBytesRead(
   bytes: Buffer,
   latin1: string,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
 ): Hl7Message {
   return parseInput(bytes, optionsOrProfile, latin1);
 }
 
 /** `parseHL7`'s body; `latin1`, when given, is `raw` (bytes) read through `latin1`. */
 function parseInput(
-  raw: string | Buffer,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  raw: string | Uint8Array,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
   latin1: string | undefined,
 ): Hl7Message {
   const options = discriminateOptionsOrProfile(optionsOrProfile);
   const warnings: Hl7ParseWarning[] = [];
 
-  // Step 1: Buffer → string decode (if needed). UNKNOWN_CHARSET warnings
+  // Step 1: Buffer → string decode (if needed). HL7_UNKNOWN_CHARSET warnings
   // captured here are forwarded through the real emitter after the
   // fatal checks pass.
   const bufferWarnings: Hl7ParseWarning[] = [];
@@ -615,12 +610,14 @@ function parseInput(
   if (typeof raw === "string") {
     text = raw;
   } else {
-    text = resolveBufferCharset(raw, options, bufferEmit, latin1);
+    text = resolveBufferCharset(asBuffer(raw), options, bufferEmit, latin1);
   }
 
-  // Step 2: EMPTY_INPUT fatal check at the top of the pipeline.
+  // Step 2: HL7_EMPTY_INPUT fatal check at the top of the pipeline.
   if (text.length === 0) {
-    throw new Hl7ParseError(FATAL_CODES.EMPTY_INPUT, "Input is empty.", { segmentIndex: 0 }, "");
+    throw new Hl7ParseError(HL7_FATAL_CODES.HL7_EMPTY_INPUT, "Input is empty.", {
+      segmentIndex: 0,
+    });
   }
 
   // Step 3: Strip UTF-8 BOM silently (Tier-1; no warning).
@@ -636,13 +633,12 @@ function parseInput(
   const mllpResult = stripMllp(text);
   text = mllpResult.stripped;
 
-  // Step 5: Re-check EMPTY_INPUT: MLLP strip may have emptied the payload.
+  // Step 5: Re-check HL7_EMPTY_INPUT: MLLP strip may have emptied the payload.
   if (text.length === 0) {
     throw new Hl7ParseError(
-      FATAL_CODES.EMPTY_INPUT,
+      HL7_FATAL_CODES.HL7_EMPTY_INPUT,
       "Input is empty after MLLP framing was stripped.",
       { segmentIndex: 0 },
-      "",
     );
   }
 
@@ -668,12 +664,12 @@ function parseInput(
   // profile-aware) and forward any warnings captured during the
   // Buffer decode. Buffer-decode warnings route through BOTH profile and
   // options handlers: full fidelity from the first warning onwards.
-  const emit = makeEmitter(warnings, options, inputForPipeline, effectiveProfile);
+  const emit = makeEmitter(warnings, options, effectiveProfile);
   for (const pre of bufferWarnings) emit(pre);
 
   // Step 8: MLLP framing warning (Tier-2): fired AFTER the fatal checks
-  // so `EMPTY_INPUT` always takes precedence over
-  // `MLLP_FRAMING_STRIPPED`.
+  // so `HL7_EMPTY_INPUT` always takes precedence over
+  // `HL7_MLLP_FRAMING_STRIPPED`.
   if ((options.stripMllpFraming ?? true) === true) {
     emitIfFramed(mllpResult, emit, { segmentIndex: 0 });
   }
@@ -685,24 +681,23 @@ function parseInput(
     : inputForPipeline.length;
   if (textEnd === 0) {
     // Defensive: no segments implies empty input, which the earlier
-    // EMPTY_INPUT checks would have caught. Fall through with a
-    // NO_MSH_SEGMENT fatal so the invariant "first segment exists" holds.
+    // HL7_EMPTY_INPUT checks would have caught. Fall through with a
+    // HL7_NO_MSH_SEGMENT fatal so the invariant "first segment exists" holds.
     throw new Hl7ParseError(
-      FATAL_CODES.NO_MSH_SEGMENT,
+      HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
       "No segments found after normalization.",
       { segmentIndex: 0 },
-      "",
     );
   }
 
-  // Step 10: Delimiter discovery (may throw NO_MSH_SEGMENT / MSH_TOO_SHORT
-  // / INVALID_ENCODING_CHARACTERS).
+  // Step 10: Delimiter discovery (may throw HL7_NO_MSH_SEGMENT / HL7_MSH_TOO_SHORT
+  // / HL7_INVALID_ENCODING_CHARACTERS).
   const firstTerminator = inputForPipeline.indexOf("\r");
   const encoding = readDelimiters(
     inputForPipeline.slice(0, firstTerminator === -1 ? textEnd : firstTerminator),
   );
 
-  // Step 11: Scan (may emit FIELD_WHITESPACE_TRIMMED and the escape warnings): every segment's
+  // Step 11: Scan (may emit HL7_FIELD_WHITESPACE_TRIMMED and the escape warnings): every segment's
   // boundaries and name, and every finding, in one pass with no tree. Each trimmed field's
   // position is recorded before its warning reaches the onWarning callbacks, so a callback that
   // changes the warning it was given cannot change which field is recorded as trimmed.
@@ -761,8 +756,8 @@ function parseInput(
     );
   }
 
-  // Step 11.5: Emit UNKNOWN_SEGMENT for any non-standard segment name that is not declared in
-  // the active profile, and SEGMENT_CASE for any name that is not already the canonical
+  // Step 11.5: Emit HL7_UNKNOWN_SEGMENT for any non-standard segment name that is not declared in
+  // the active profile, and HL7_SEGMENT_CASE for any name that is not already the canonical
   // ASCII-uppercase spelling; `emitSegmentNameWarning` says why the two never both fire. O(N).
   const profileCustomSegments = effectiveProfile?.customSegments;
   for (let segIdx = 0; segIdx < segmentNames.length; segIdx++) {
@@ -814,7 +809,7 @@ function parseInput(
   // The standard-segment override map rides alongside, never inside, the
   // custom-segment map: Step 11.5 above reads `customSegments` to decide which
   // segments the profile CLAIMS, and folding a standard name into it would
-  // change which segments report UNKNOWN_SEGMENT. It reaches only
+  // change which segments report HL7_UNKNOWN_SEGMENT. It reaches only
   // `Segment.get(name)`.
   const mergedSegmentOverrides = effectiveProfile?.segmentOverrides;
 

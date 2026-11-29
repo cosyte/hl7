@@ -26,6 +26,7 @@
  * Zero runtime deps: pure functions over the raw positional tree.
  */
 
+import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import type { RawComponent, RawField, RawRepetition } from "../parser/types.js";
 
 import { CODED_ELEMENT_KEYS } from "../model/types/_coded.js";
@@ -703,7 +704,10 @@ export function encodeComposite<K extends CompositeKind>(
     default: {
       // Exhaustiveness guard: a new CompositeKind must add a branch above.
       const never: never = kind;
-      throw new TypeError(`encodeComposite: unknown composite kind ${JSON.stringify(never)}.`);
+      throw new Hl7UsageError(
+        HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
+        `encodeComposite: unknown composite kind ${JSON.stringify(never)}.`,
+      );
     }
   }
 }

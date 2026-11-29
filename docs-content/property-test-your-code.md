@@ -81,7 +81,7 @@ import { message, value } from "@cosyte/hl7/arbitraries";
 // Your code: add a note to a message before sending it on.
 function addNote(msg: Hl7Message, text: string): Hl7Message {
   const count = msg.segments("NTE").length;
-  return msg.addSegment("NTE", [String(count + 1), "", text]);
+  return msg.withSegment("NTE", [String(count + 1), "", text]);
 }
 
 fc.assert(
@@ -115,7 +115,7 @@ import { Hl7ParseError, parseHL7 } from "@cosyte/hl7";
 import { hostileInput, messageText } from "@cosyte/hl7/arbitraries";
 
 // Your code: read a control id off a connection without ever crashing the listener.
-function readControlId(raw: string | Buffer): string | undefined {
+function readControlId(raw: string | Uint8Array): string | undefined {
   try {
     return parseHL7(raw).meta.controlId;
   } catch (err) {
@@ -147,7 +147,7 @@ readControlId("not a message"); // => undefined
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `message()`                                 | a parsed, spec-clean `Hl7Message` that serializes back to the text it was parsed from                                | `encodingCharacters`, `maxExtraSegments`, `maxFields`, `escapes`            |
 | `messageText()`                             | messy message text the parser accepts                                                                                | the same as `message()`                                                     |
-| `hostileInput()`                            | a string or a `Buffer` the parser may refuse                                                                         | `maxLength`                                                                 |
+| `hostileInput()`                            | a string or a `Uint8Array` the parser may refuse                                                                     | `maxLength`                                                                 |
 | `messageType()`                             | `{ code, trigger }`, such as `{ code: "ORU", trigger: "R01" }`                                                       | none                                                                        |
 | `segment()`                                 | a non-MSH `RawSegment`: a common segment or a `Z` segment                                                            | `names`, `maxFields`, and the field options                                 |
 | `field()`                                   | a `RawField`: repetitions of components of subcomponents, or the explicit null                                       | `maxRepetitions`, `maxComponents`, `maxSubcomponents`, `nullable`, `values` |
@@ -160,7 +160,7 @@ readControlId("not a message"); // => undefined
 
 `field()`, `segment()` and the levels below them end every list on a non-empty item, because the
 serializer drops a trailing empty one (it writes `a^b`, never `a^b^`). So a generated field or
-segment added with `addSegment` reads back exactly as it was generated.
+segment added with `withSegment` reads back exactly as it was generated.
 
 ## Replay a failure
 

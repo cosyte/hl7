@@ -32,11 +32,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  HL7_FATAL_CODES,
   Hl7ParseError,
-  STRUCTURE_FINDING_CODES,
+  HL7_STRUCTURE_FINDING_CODES,
   STRUCTURE_NOT_VALIDATED_REASONS,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   parseHL7,
   validateMessageStructure,
   type StructureFinding,
@@ -180,7 +180,7 @@ describe("AC7: a segment out of the published order is reported, with its occurr
     const result = validate(message("ADT^A01", "EVN||20250102", "PV1||I", "PID|||"));
     expect(result.validated).toBe(true);
     const ordering = result.findings.filter(
-      (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+      (finding) => finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
     );
     expect(ordering).toHaveLength(1);
     expect(ordering[0]?.locus).toEqual({
@@ -194,7 +194,7 @@ describe("AC7: a segment out of the published order is reported, with its occurr
   it("names the second occurrence when it is the one that cannot be placed", () => {
     const result = validate(message("ADT^A02", "EVN||20250102", "PID|||", "PV1||I", "PID|||"));
     const ordering = result.findings.filter(
-      (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+      (finding) => finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
     );
     expect(ordering).toHaveLength(1);
     expect(ordering[0]?.locus.segment).toBe("PID");
@@ -285,7 +285,8 @@ describe("AC7: a segment out of the published order is reported, with its occurr
       expect(result.validated).toBe(true);
       expect(result.structureId).toBe(structureId);
       const ordering = result.findings.filter(
-        (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+        (finding) =>
+          finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
       );
       expect(ordering).toHaveLength(1);
       expect(ordering[0]?.locus).toEqual({ segment: locus, occurrence: 0, structureId });
@@ -315,7 +316,9 @@ describe("AC7: a segment out of the published order is reported, with its occurr
     ];
     for (const max of [1, "*"] as const) {
       const findings = findingsForSchema(schema(max), transposed);
-      expect(codes(findings)).toEqual([STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER]);
+      expect(codes(findings)).toEqual([
+        HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
+      ]);
       expect(findings[0]?.locus).toEqual({
         segment: "AAA",
         occurrence: 0,
@@ -341,7 +344,7 @@ describe("AC7: a segment out of the published order is reported, with its occurr
     ];
     expect(findingsForSchema(schema("*"), twice)).toEqual([]);
     expect(codes(findingsForSchema(schema(1), twice))).toContain(
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     );
   });
 
@@ -350,7 +353,9 @@ describe("AC7: a segment out of the published order is reported, with its occurr
     // reports it: how often PV1 occurs is that check's question, so the order
     // walk drops the bound it already reported and the repeat is one finding.
     const result = validate(message("VXU^V04", "PID|||", "PV1||I", "PV1||I", "PV2|||"));
-    expect(codes(result.findings)).toEqual([STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY]);
+    expect(codes(result.findings)).toEqual([
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
+    ]);
     expect(result.findings[0]?.locus.segment).toBe("PV1");
   });
 });
@@ -380,7 +385,7 @@ describe("AC7: the published order is read with every published bound honoured",
     const result = validate(message("ADT^A01", ...transposed));
     expect(result.validated).toBe(true);
     expect(codes(result.findings)).toEqual([
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
     ]);
     expect(result.findings[0]?.locus).toEqual({
       segment: "IN1",
@@ -455,8 +460,8 @@ describe("AC7: the published order is read with every published bound honoured",
     // "some count was wrong, so say nothing about the order".
     const result = validate(message("ADT^A01", "PID|||", "PV1||I", "IN2|1|", "IN1|1|"));
     expect(codes(result.findings)).toEqual([
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     ]);
     expect(result.findings[0]?.locus).toEqual({
       segment: "IN1",
@@ -481,7 +486,9 @@ describe("AC7: the published order is read with every published bound honoured",
       ],
     };
     const findings = findingsForSchema(schema, [{ name: "BBB", occurrence: 0 }]);
-    expect(codes(findings)).toEqual([STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER]);
+    expect(codes(findings)).toEqual([
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
+    ]);
     expect(findings[0]?.locus).toEqual({
       segment: "BBB",
       occurrence: 0,
@@ -506,11 +513,11 @@ describe("AC7: the published order is read with every published bound honoured",
     // Four occurrences break the maximum, which the count check reports and the
     // order walk therefore does not repeat.
     expect(codes(findingsForSchema(bounded, withOccurrences(runOf(4))))).toEqual([
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     ]);
     // One occurrence is short of the minimum, and BBB after it is still placed.
     expect(codes(findingsForSchema(bounded, withOccurrences(["AAA", "BBB"])))).toEqual([
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     ]);
 
     const unbounded: PublishedStructureSchema = {
@@ -526,7 +533,7 @@ describe("AC7: the published order is read with every published bound honoured",
     // minimum, and AAA arriving after it is what the finding names.
     expect(
       codes(findingsForSchema(unbounded, withOccurrences(["AAA", "BBB", "BBB", "AAA"]))),
-    ).toEqual([STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER]);
+    ).toEqual([HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER]);
   });
 });
 
@@ -590,7 +597,8 @@ describe("AC7: the ordering finding names the segment that arrived late", () => 
 
       const result = validate(message(messageType, ...transposed));
       const ordering = result.findings.filter(
-        (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+        (finding) =>
+          finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
       );
       expect(ordering).toHaveLength(1);
       expect(ordering[0]?.locus).toEqual({ segment: locus, occurrence: 0, structureId });
@@ -617,7 +625,8 @@ describe("AC7: the ordering finding names the segment that arrived late", () => 
         exchanged[index] = right;
         exchanged[index + 1] = left;
         const named = findingsForSchema(schema, withOccurrences(exchanged)).find(
-          (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+          (finding) =>
+            finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
         )?.locus.segment;
         // Whether every such sequence draws a finding at all is the sweep above.
         if (named === undefined) continue;
@@ -800,7 +809,8 @@ describe("AC7: the locus holds where a group occurs more than once", () => {
 
       const result = validate(message(messageType, ...transposed));
       const ordering = result.findings.filter(
-        (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+        (finding) =>
+          finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
       );
       expect(ordering).toHaveLength(1);
       expect(ordering[0]?.locus).toEqual({ segment: locus, occurrence: 0, structureId });
@@ -877,7 +887,8 @@ describe("AC7: the locus holds where a group occurs more than once", () => {
         exchanged[index] = right.name;
         exchanged[index + 1] = left.name;
         const named = findingsForSchema(schema, withOccurrences(exchanged)).find(
-          (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+          (finding) =>
+            finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
         )?.locus;
         // Whether every refused sequence draws a finding at all is the sweep above.
         if (named === undefined) continue;
@@ -901,7 +912,7 @@ describe("AC8: too few occurrences of a required segment are reported", () => {
   it("names the segment, the published minimum and the observed count", () => {
     const result = validate(message("ADT^A02", "PID|||", "PV1||I"));
     const cardinality = result.findings.filter(
-      (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      (finding) => finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     );
     expect(cardinality).toHaveLength(1);
     expect(cardinality[0]?.locus).toEqual({ segment: "EVN", structureId: "ADT_A02" });
@@ -914,7 +925,7 @@ describe("AC8: too few occurrences of a required segment are reported", () => {
     // zero, so a message with no next of kin is conformant, not deficient.
     const result = validate(CONFORMANT_A01);
     expect(codes(result.findings)).not.toContain(
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     );
   });
 });
@@ -925,7 +936,7 @@ describe("AC9: too many occurrences of a bounded segment are reported", () => {
       message("ADT^A02", "EVN||20250102", "EVN||20250103", "PID|||", "PV1||I"),
     );
     const cardinality = result.findings.filter(
-      (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+      (finding) => finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     );
     expect(cardinality).toHaveLength(1);
     expect(cardinality[0]?.locus).toEqual({
@@ -951,27 +962,31 @@ describe("AC10: a segment the published structure does not name is reported unde
       message("ADT^A02", "EVN||20250102", "PID|||", "PV1||I", "ZPI|1|", "ZPI|2|"),
     );
     expect(codes(result.findings)).toEqual([
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED,
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
     ]);
     expect(result.findings.map((finding) => finding.locus.occurrence)).toEqual([0, 1]);
-    expect(STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED).not.toBe(
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+    expect(HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED).not.toBe(
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
     );
-    expect(STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED).not.toBe(
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+    expect(HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED).not.toBe(
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
     );
   });
 
   it("reports a standard segment the structure does not name, not only a Z segment", () => {
     // RGS belongs to the scheduling structures; an ADT^A02 never names it.
     const result = validate(message("ADT^A02", "EVN||20250102", "PID|||", "PV1||I", "RGS|1|"));
-    expect(codes(result.findings)).toEqual([STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED]);
+    expect(codes(result.findings)).toEqual([
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
+    ]);
   });
 
   it("does not let an unexpected segment also stop the ordering walk", () => {
     const result = validate(message("ADT^A02", "EVN||20250102", "ZPI|1|", "PID|||", "PV1||I"));
-    expect(codes(result.findings)).toEqual([STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED]);
+    expect(codes(result.findings)).toEqual([
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
+    ]);
   });
 
   it("says nothing about a line carrying no segment name at all", () => {
@@ -981,7 +996,9 @@ describe("AC10: a segment the published structure does not name is reported unde
     // parse still reports the line, under the warning it always did.
     const parsed = parseHL7(message("ADT^A02", "EVN||20250102", "PID|||", "PV1||I") + "\r\r");
     expect(parsed.allSegments().map((segment) => segment.type)).toContain("");
-    expect(parsed.warnings.map((warning) => warning.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(parsed.warnings.map((warning) => warning.code)).toContain(
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
 
     const result = validateMessageStructure(parsed);
     expect(result.validated).toBe(true);
@@ -1079,7 +1096,7 @@ describe("AC11: a variant family is violated only when every variant is", () => 
     );
     expect(violated.structureId).toBe("ADT_A01-B");
     expect(codes(violated.findings)).toEqual([
-      STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED,
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
     ]);
   });
 });
@@ -1123,7 +1140,7 @@ describe("AC12: two validations of one message agree, down to the variant", () =
 
 describe("AC13: every finding carries a registered code, a severity and a structural locus", () => {
   it("draws every code from the published registry and every locus from three keys", () => {
-    const registry = new Set<string>(Object.values(STRUCTURE_FINDING_CODES));
+    const registry = new Set<string>(Object.values(HL7_STRUCTURE_FINDING_CODES));
     const result = validate(message("ADT^A02", "PV1||I", "PID|||", "PID|||", "ZPI|1|"));
     expect(result.findings.length).toBeGreaterThan(2);
     for (const finding of result.findings) {
@@ -1177,7 +1194,7 @@ describe("AC14: no finding message carries a value read out of the message", () 
     const raw = message("ADT^A02", "EVN||20250102", "PID|||", "PV1||I", "NARRATIVELINE|x");
     const result = validate(raw);
     const unexpected = result.findings.filter(
-      (finding) => finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED,
+      (finding) => finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
     );
     expect(unexpected).toHaveLength(1);
     expect(unexpected[0]?.locus.segment).toBe("<withheld>");
@@ -1250,7 +1267,9 @@ describe("AC17: a message with no readable type comes back not validated, never 
     const result = validate(message("ADT^A02"));
     expect(result.validated).toBe(true);
     expect(result.findings.length).toBeGreaterThan(0);
-    expect(codes(result.findings)).toContain(STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY);
+    expect(codes(result.findings)).toContain(
+      HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
+    );
   });
 });
 
@@ -1264,7 +1283,9 @@ describe("AC18: raw input the parser rejects fails exactly as it always did", ()
       thrown = error;
     }
     expect(thrown).toBeInstanceOf(Hl7ParseError);
-    expect(thrown instanceof Hl7ParseError ? thrown.code : "").toBe(FATAL_CODES.NO_MSH_SEGMENT);
+    expect(thrown instanceof Hl7ParseError ? thrown.code : "").toBe(
+      HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
+    );
 
     // The same fatal error, from the parse alone: validation adds nothing to it.
     expect(() => parseHL7(raw)).toThrow(Hl7ParseError);
@@ -1279,7 +1300,9 @@ describe("AC19: a leniently parsed message validates, and a tolerated deviation 
     const raw = message("ADT^A02", "evn||20250102  ", "PID|||", "PV1||I");
     const parsed = parseHL7(raw);
     expect(parsed.warnings.length).toBeGreaterThan(0);
-    expect(parsed.warnings.map((warning) => warning.code)).toContain(WARNING_CODES.SEGMENT_CASE);
+    expect(parsed.warnings.map((warning) => warning.code)).toContain(
+      HL7_WARNING_CODES.HL7_SEGMENT_CASE,
+    );
 
     const result = validateMessageStructure(parsed);
     expect(result.validated).toBe(true);

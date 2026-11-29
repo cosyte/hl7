@@ -41,7 +41,7 @@ own MSH-18 charset resolution runs on them, exactly as `splitBatch` does. A
 source is expected to be **homogeneous** (all-text or all-binary), which every
 real `Readable` is.
 
-A bare `string` or `Buffer` is **rejected** with a `TypeError`: both are
+A bare `string` or `Buffer` is **rejected** with an `Hl7UsageError`: both are
 themselves iterable (a string of characters, a Buffer of byte numbers), so
 passing one would be silently mis-consumed. Use `parseHL7` for a single message,
 or wrap a whole buffer you want to stream: `parseStream([buffer])`.
@@ -102,7 +102,7 @@ in a growing buffer.
   chunking → every valid sibling still comes back `ok`, in order).
 - An **unterminated final message** (the stream ended while its last segment had
   no terminator) is still yielded **in full**, with an
-  `UNTERMINATED_STREAM_MESSAGE` warning on the entry's `streamWarnings`. Never a
+  `HL7_UNTERMINATED_STREAM_MESSAGE` warning on the entry's `streamWarnings`. Never a
   throw, never a dropped tail. Only the _final_ message can be unterminated; every
   earlier one is closed by the terminator that precedes the next boundary.
 
@@ -111,7 +111,7 @@ in a growing buffer.
 Per-message parse deviations live on `message.warnings`, exactly as a
 whole-buffer `parseHL7` would report them. Streaming changes nothing there. The
 entry's separate **`streamWarnings`** carries only _stream-level_ diagnostics
-(today just `UNTERMINATED_STREAM_MESSAGE`), so the per-message surface stays
+(today just `HL7_UNTERMINATED_STREAM_MESSAGE`), so the per-message surface stays
 identical to the non-streamed parse. Both carry codes + positions only, **never
 a field value**, so no PHI is exposed.
 
@@ -135,7 +135,7 @@ a field value**, so no PHI is exposed.
   line that ends with FS ends one at once, its CR included: an LF after that CR is not part of the
   frame. So the bytes `@cosyte/mllp` writes are read frame by frame, and each frame is yielded as
   soon as it ends, without waiting for the next one. Each message is the one `parseHL7` gives for
-  its frame, with `MLLP_FRAMING_STRIPPED`.
+  its frame, with `HL7_MLLP_FRAMING_STRIPPED`.
 - **Exact bytes.** A message's bytes are passed to `parseHL7` exactly as they arrived, its line
   breaks included, and `byteOffset` and `byteLength` say where they sit in the source (counting the
   UTF-8 bytes of a string source). So `parseHL7` of those bytes gives the same item, whatever the
@@ -146,9 +146,8 @@ a field value**, so no PHI is exposed.
 MSH-18, the byte order mark, MLLP framing, line endings, delimiters, the scanner, the segment-name
 and structure checks) one segment at a time, so each segment and its warnings are the ones
 `parseHL7` gives for the whole message. It decodes bytes once MSH has arrived, in the character set
-MSH-18 or `options.charset` names, a chunk at a time. A segment is built when the next one begins,
-and the first only once 42 characters have arrived, so a strict-mode error carries the same
-snippet `parseHL7` gives. Its two documented differences, invalid bytes for a strictly decoded set
+MSH-18 or `options.charset` names, a chunk at a time. A segment is built when the next one begins.
+Its two documented differences, invalid bytes for a strictly decoded set
 and the order of strict-mode errors, are on the [how-to page](./read-as-it-arrives.md).
 
 ## Put it to use

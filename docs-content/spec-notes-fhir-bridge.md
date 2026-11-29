@@ -54,7 +54,7 @@ dot-path. The indexing conventions are contractual:
 
 - **Segment occurrence** `SEG[n]`: **0-based** (omitted ⇒ first occurrence).
 - **Field** `SEG.N`: **1-based**, HL7 field number. (`MSH.3` is the sending application.)
-- **Field repetition** `SEG.N[r]`: **0-based** (omitted ⇒ first repetition).
+- **Field repetition** `SEG.N[r]`: **1-based**, as HL7 numbers it and as a warning position does; `[0]` is refused (omitted ⇒ first repetition).
 - **Component** `.C` and **subcomponent** `.S`: **1-based**.
 - **MSH offset** is handled internally: `MSH.1` is the field separator, `MSH.2` the encoding
   characters, `MSH.3` the sending application. The caller always uses HL7 field numbers.
