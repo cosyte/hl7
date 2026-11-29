@@ -242,8 +242,7 @@ bytes[bytes.length - 2] = 0x80;
 const msg = parseHL7(bytes);
 
 Buffer.from(msg.toBytes()).equals(bytes); // => true
-msg.setField("NTE.3", "Copay 12 €");
-msg.toBytes().at(-2); // => 0x80
+msg.withField("NTE.3", "Copay 12 €").toBytes().at(-2); // => 0x80
 ```
 
 **Refuse, never replace.** A character the set has no byte for (the euro sign in `8859/1`, `ñ` in
@@ -260,8 +259,7 @@ text.
 import { parseHL7 } from "@cosyte/hl7";
 
 const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|ID1|P|2.5||||||8859/1\rNTE|1||Copay");
-msg.setField("NTE.3", "Copay 12 €");
-msg.toBytes(); // throws Hl7EncodeError: segment 1 field 3, character set "8859/1"
+msg.withField("NTE.3", "Copay 12 €").toBytes(); // throws Hl7EncodeError: segment 1 field 3, character set "8859/1"
 ```
 
 **`charset` option.** `msg.toBytes({ charset })` writes in that set instead of MSH-18's, as the

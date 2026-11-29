@@ -117,7 +117,7 @@ can never become a new component on the wire.
 import { buildMessage, encodeComposite, parseHL7 } from "@cosyte/hl7";
 
 const out = buildMessage({ type: "ORM^O01" })
-  .addSegment("OBR", [
+  .withSegment("OBR", [
     "1",
     encodeComposite("EI", { entityIdentifier: "PL-1001", namespaceId: "CLINIC" }),
   ])

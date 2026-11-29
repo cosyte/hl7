@@ -1547,7 +1547,11 @@
         "toString: () => string",
         "version: string",
         "visit: Visit | undefined",
-        "warnings: readonly Hl7ParseWarning[]"
+        "warnings: readonly Hl7ParseWarning[]",
+        "withComposite: <K extends CompositeKind>(path: string, kind: K, value: CompositeValueByKind[K]) => Hl7Message",
+        "withField: (path: string, value: string) => Hl7Message",
+        "withSegment: (name: string, fields: readonly (string | RawField)[]) => Hl7Message",
+        "withoutSegment: (segmentType: string, occurrenceOrOptions?: number | { readonly all?: boolean; }) => Hl7Message"
       ]
     },
     {
@@ -3098,7 +3102,11 @@
         "toString: () => string",
         "version: string",
         "visit: Visit | undefined",
-        "warnings: readonly Hl7ParseWarning[]"
+        "warnings: readonly Hl7ParseWarning[]",
+        "withComposite: <K extends CompositeKind>(path: string, kind: K, value: CompositeValueByKind[K]) => ProfiledMessage<P>",
+        "withField: (path: string, value: string) => ProfiledMessage<P>",
+        "withSegment: (name: string, fields: readonly (string | RawField)[]) => ProfiledMessage<P>",
+        "withoutSegment: (segmentType: string, occurrenceOrOptions?: number | { readonly all?: boolean; }) => ProfiledMessage<P>"
       ]
     },
     {
@@ -3779,7 +3787,11 @@
         "toString: () => string",
         "version: string",
         "visit: Visit | undefined",
-        "warnings: readonly Hl7ParseWarning[]"
+        "warnings: readonly Hl7ParseWarning[]",
+        "withComposite: <K extends CompositeKind>(path: string, kind: K, value: CompositeValueByKind[K]) => TypedMessage<K>",
+        "withField: (path: string, value: string) => TypedMessage<K>",
+        "withSegment: (name: string, fields: readonly (string | RawField)[]) => TypedMessage<K>",
+        "withoutSegment: (segmentType: string, occurrenceOrOptions?: number | { readonly all?: boolean; }) => TypedMessage<K>"
       ]
     },
     {

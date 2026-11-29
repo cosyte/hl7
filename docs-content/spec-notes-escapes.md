@@ -91,7 +91,7 @@ alphabet would corrupt MSA-2's structure, so it is not done.
 ## Known limitations
 
 - **Constructed (not parsed) fields have no overlay.** A value set by hand via
-  `setField` / the builder re-escapes its decoded string on emit (the only
+  `withField` / the builder re-escapes its decoded string on emit (the only
   correct behavior, there are no original wire bytes to preserve). Byte-verbatim
   fidelity is a property of _parsed_ content.
 - **Charset-switch bytes are preserved, not rendered.** `\Cxxyy\` / `\Mxxyyzz\`

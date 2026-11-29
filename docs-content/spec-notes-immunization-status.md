@@ -142,7 +142,7 @@ unchanged.
   status Informative. The classification follows the version it names and does
   not track later revisions.
 - **What a field arrived as is recorded when it is parsed.** A field replaced
-  with `setField` classifies from the value set, and a message parsed again from
+  with `withField` classifies from the value set, and a message parsed again from
   `msg.toString()` classifies from that text.
 
 ## Example

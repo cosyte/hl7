@@ -45,14 +45,14 @@ The 4 Tier-3 fatal codes (`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALI
 
 Six kinds of error are thrown, each a top-level export with a `code` from its own registry. Narrow with `instanceof`, then on `code`:
 
-| Error                       | Thrown by                                                                                                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Hl7ParseError`             | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                                                                               |
-| `Hl7ProfileDefinitionError` | `defineHl7Profile` and `defineConformanceProfile`, for a declaration they refuse                                                                                                     |
-| `SchemaTargetError`         | `emitMessageSchema`, for a target it does not support                                                                                                                                |
-| `Hl7EncodeError`            | `msg.toBytes`, for a character its character set has no byte for, or a set it has no encoder for                                                                                     |
-| `Hl7XmlError`               | `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml`, for a document or message they refuse                                                                                                  |
-| `Hl7UsageError`             | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
+| Error                       | Thrown by                                                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Hl7ParseError`             | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                                                                                |
+| `Hl7ProfileDefinitionError` | `defineHl7Profile` and `defineConformanceProfile`, for a declaration they refuse                                                                                                      |
+| `SchemaTargetError`         | `emitMessageSchema`, for a target it does not support                                                                                                                                 |
+| `Hl7EncodeError`            | `msg.toBytes`, for a character its character set has no byte for, or a set it has no encoder for                                                                                      |
+| `Hl7XmlError`               | `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml`, for a document or message they refuse                                                                                                   |
+| `Hl7UsageError`             | a programming error: a malformed dot-path, `withField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
 
 A call the library refuses throws an `Hl7UsageError`, where it once threw a native `TypeError`; its `code` is
 one of `HL7_USAGE_ERROR_CODES`. `Hl7ProfileDefinitionError` carries a code from

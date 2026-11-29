@@ -21,7 +21,7 @@ All three fixtures use synthetic patient identifiers only, no PHI.
 | ------------------------- | ----------------------------------------------------------------------- | ------------------------------------------- |
 | `extract-patient-info.ts` | Named-helper access: `msg.patient` + `msg.meta` one-liners.             | `pnpm tsx examples/extract-patient-info.ts` |
 | `read-lab-results.ts`     | Collection iteration: `msg.observations()` over an ORU^R01 with 3 OBXs. | `pnpm tsx examples/read-lab-results.ts`     |
-| `modify-and-resend.ts`    | Mutation + round-trip: `msg.setField(...)` then `msg.toString()`.       | `pnpm tsx examples/modify-and-resend.ts`    |
+| `modify-and-resend.ts`    | An edit and a round trip: `msg.withField(...)` then `.toString()`.      | `pnpm tsx examples/modify-and-resend.ts`    |
 
 ## Fixtures (`examples/data/`)
 

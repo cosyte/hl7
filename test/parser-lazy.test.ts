@@ -174,12 +174,9 @@ describe("a lazy parse (the default)", () => {
     const msg = parseHL7(TEXT);
     const pid = msg.part("PID");
     expect(pid?.field(5).value).toBe("Roe");
-    const raw = pid?.raw as unknown as {
-      fields: { repetitions: { components: { subcomponents: string[] }[] }[] }[];
-    };
-    const sub = raw.fields[5]?.repetitions[0]?.components[0]?.subcomponents;
-    if (sub !== undefined) sub[0] = "Poe";
-    expect(msg.toString()).toContain("PID|1||FAKE1^^^HOSP^MR||Poe^Sam\r");
+    const edited = msg.withField("PID.5.1", "Poe");
+    expect(edited.toString()).toContain("PID|1||FAKE1^^^HOSP^MR||Poe^Sam\r");
+    expect(msg.toString()).toContain("PID|1||FAKE1^^^HOSP^MR||Roe^Sam\r");
   });
 
   it("builds the segment an edit changes, and no other", () => {

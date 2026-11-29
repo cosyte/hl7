@@ -26,7 +26,7 @@ const msg = buildMessage({
   sendingFacility: "MAIN",
   receivingApp: "LAB",
   receivingFacility: "REF",
-}).addSegment("PID", ["1", "", "MRN12345"]);
+}).withSegment("PID", ["1", "", "MRN12345"]);
 
 msg.get("PID.3"); // => "MRN12345" /* synthetic */
 msg.meta.messageCode; // => "ADT"
@@ -38,7 +38,7 @@ reparsed.meta.controlId === msg.meta.controlId; // => true
 
 `buildMessage` fills MSH-7 with the current time and MSH-10 with a generated control id. A field
 value is data: a delimiter character inside it is escaped, so pass a composite (with
-`setComposite`, see [Modify a message](./modify-and-resend.md)) when you need components.
+`withComposite`, see [Modify a message](./modify-and-resend.md)) when you need components.
 
 ## Build from typed objects
 

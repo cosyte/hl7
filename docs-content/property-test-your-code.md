@@ -81,7 +81,7 @@ import { message, value } from "@cosyte/hl7/arbitraries";
 // Your code: add a note to a message before sending it on.
 function addNote(msg: Hl7Message, text: string): Hl7Message {
   const count = msg.segments("NTE").length;
-  return msg.addSegment("NTE", [String(count + 1), "", text]);
+  return msg.withSegment("NTE", [String(count + 1), "", text]);
 }
 
 fc.assert(
@@ -160,7 +160,7 @@ readControlId("not a message"); // => undefined
 
 `field()`, `segment()` and the levels below them end every list on a non-empty item, because the
 serializer drops a trailing empty one (it writes `a^b`, never `a^b^`). So a generated field or
-segment added with `addSegment` reads back exactly as it was generated.
+segment added with `withSegment` reads back exactly as it was generated.
 
 ## Replay a failure
 

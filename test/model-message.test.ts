@@ -22,7 +22,8 @@ describe("model/message: Hl7Message shell", () => {
       version: "2.5",
       warnings: noWarnings,
     });
-    expect(msg.rawSegments).toBe(emptySegments);
+    expect(msg.rawSegments).toEqual(emptySegments);
+    expect(Object.isFrozen(msg.rawSegments)).toBe(true);
     expect(msg.encodingCharacters.field).toBe("|");
     expect(msg.version).toBe("2.5");
     expect(msg.warnings).toHaveLength(0);

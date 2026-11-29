@@ -995,7 +995,7 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 
 #### Methods
 
-##### addSegment()
+##### ~~addSegment()~~
 
 > **addSegment**(`name`, `fields`): `this`
 
@@ -1033,6 +1033,11 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 msg.addSegment("NTE", ["", "note text"]);
 msg.get("NTE.2"); // "note text"
 ```
+
+###### Deprecated
+
+Use [withSegment](#withsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ##### allergies()
 
@@ -1591,7 +1596,7 @@ const view = msg.prettyPrint(); // a debug view of patient data: never log it
 // PID  [1]=1  [3]=MRN123  [5]=Doe^John
 ```
 
-##### removeSegment()
+##### ~~removeSegment()~~
 
 > **removeSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
 
@@ -1630,6 +1635,11 @@ msg.removeSegment("OBX", 1);             // remove second OBX
 msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
 ```
 
+###### Deprecated
+
+Use [withoutSegment](#withoutsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ##### segments()
 
 > **segments**(`segmentType`): readonly [`Segment`](#segment)\<`string`\>[]
@@ -1662,7 +1672,7 @@ const pid = msg.segments("PID")[0];
 const name = pid?.field(5).value; // "Smith^Jane", synthetic
 ```
 
-##### setComposite()
+##### ~~setComposite()~~
 
 > **setComposite**\<`K`\>(`path`, `kind`, `value`): `this`
 
@@ -1721,7 +1731,12 @@ msg.setComposite("PID.7", "TS", "19880705");
 msg.get("PID.5.1"); // "Smith"
 ```
 
-##### setField()
+###### Deprecated
+
+Use [withComposite](#withcomposite), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
+##### ~~setField()~~
 
 > **setField**(`path`, `value`): `this`
 
@@ -1761,6 +1776,11 @@ msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
 msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
+
+###### Deprecated
+
+Use [withField](#withfield), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ##### toBytes()
 
@@ -1869,6 +1889,163 @@ HL7 literal `""`. Pure: never warns, never throws.
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(raw);
 const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log it
+```
+
+##### withComposite()
+
+> **withComposite**\<`K`\>(`path`, `kind`, `value`): `this`
+
+A copy of this message with a typed composite set at a field or field-repetition path: the
+same edit as [setComposite](#setcomposite), returned as a new message, so this one is never changed.
+Delimiters in a component value are escaped, never injected.
+
+###### Type Parameters
+
+###### K
+
+`K` *extends* [`CompositeKind`](#compositekind)
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### kind
+
+`K`
+
+###### value
+
+[`CompositeValueByKind`](#compositevaluebykind)\[`K`\]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed, names a component, or names a segment the
+message lacks.
+
+###### Example
+
+```ts
+import { buildMessage } from "@cosyte/hl7";
+const msg = buildMessage({ type: "ADT^A01" })
+  .withSegment("PID", [""])
+  .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+msg.get("PID.5.1"); // "Smith"
+```
+
+##### withField()
+
+> **withField**(`path`, `value`): `this`
+
+A copy of this message with the string value at a dot-path set: the same edit as
+[setField](#setfield), returned as a new message, so this one is never changed. Repetitions,
+components and subcomponents missing WITHIN an existing field are created; a missing segment
+is not, and throws [Hl7UsageError](#hl7usageerror) with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+[withSegment](#withsegment)).
+
+The new message shares every segment the edit does not touch with this one; both are frozen.
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed or names a segment the message lacks.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const next = msg.withField("PID.8", "F");
+next.get("PID.8"); // "F"
+msg.get("PID.8");  // unchanged
+```
+
+##### withoutSegment()
+
+> **withoutSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
+
+A copy of this message with segments removed by type and occurrence, or by type and all: the
+same edit as [removeSegment](#removesegment), returned as a new message, so this one is never changed.
+An absent segment type or occurrence removes nothing.
+
+###### Parameters
+
+###### segmentType
+
+`string`
+
+###### occurrenceOrOptions?
+
+`number` \| \{ `all?`: `boolean`; \}
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `segmentType` is not a segment name, or is `MSH`.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const fewer = msg.withoutSegment("OBX", { all: true });
+fewer.segments("OBX").length; // 0
+msg.segments("OBX").length;   // unchanged
+```
+
+##### withSegment()
+
+> **withSegment**(`name`, `fields`): `this`
+
+A copy of this message with a segment appended: the same edit as [addSegment](#addsegment),
+returned as a new message, so this one is never changed. A `RawField` passed in is copied
+before the copy is frozen, so the caller's object is left as it was.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### fields
+
+readonly (`string` \| [`RawField`](#rawfield))[]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `name` is not a segment name.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+next.get("NTE.2"); // "note text"
 ```
 
 ***
@@ -10626,7 +10803,7 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 
 #### Methods
 
-##### addSegment()
+##### ~~addSegment()~~
 
 > **addSegment**(`name`, `fields`): `this`
 
@@ -10664,6 +10841,11 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 msg.addSegment("NTE", ["", "note text"]);
 msg.get("NTE.2"); // "note text"
 ```
+
+###### Deprecated
+
+Use [withSegment](#withsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -11290,7 +11472,7 @@ const view = msg.prettyPrint(); // a debug view of patient data: never log it
 
 [`Hl7Message`](#hl7message).[`prettyPrint`](#prettyprint)
 
-##### removeSegment()
+##### ~~removeSegment()~~
 
 > **removeSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
 
@@ -11329,6 +11511,11 @@ msg.removeSegment("OBX", 1);             // remove second OBX
 msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
 ```
 
+###### Deprecated
+
+Use [withoutSegment](#withoutsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`removeSegment`](#removesegment)
@@ -11359,7 +11546,7 @@ readonly [`Segment`](#segment)\<[`ProfileFieldName`](#profilefieldname)\<`P`, `S
 
 [`Hl7Message`](#hl7message).[`segments`](#segments)
 
-##### setComposite()
+##### ~~setComposite()~~
 
 > **setComposite**\<`K`\>(`path`, `kind`, `value`): `this`
 
@@ -11418,11 +11605,16 @@ msg.setComposite("PID.7", "TS", "19880705");
 msg.get("PID.5.1"); // "Smith"
 ```
 
+###### Deprecated
+
+Use [withComposite](#withcomposite), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`setComposite`](#setcomposite)
 
-##### setField()
+##### ~~setField()~~
 
 > **setField**(`path`, `value`): `this`
 
@@ -11462,6 +11654,11 @@ msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
 msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
+
+###### Deprecated
+
+Use [withField](#withfield), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -11587,6 +11784,179 @@ const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`toString`](#tostring)
+
+##### withComposite()
+
+> **withComposite**\<`K`\>(`path`, `kind`, `value`): `this`
+
+A copy of this message with a typed composite set at a field or field-repetition path: the
+same edit as [setComposite](#setcomposite), returned as a new message, so this one is never changed.
+Delimiters in a component value are escaped, never injected.
+
+###### Type Parameters
+
+###### K
+
+`K` *extends* [`CompositeKind`](#compositekind)
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### kind
+
+`K`
+
+###### value
+
+[`CompositeValueByKind`](#compositevaluebykind)\[`K`\]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed, names a component, or names a segment the
+message lacks.
+
+###### Example
+
+```ts
+import { buildMessage } from "@cosyte/hl7";
+const msg = buildMessage({ type: "ADT^A01" })
+  .withSegment("PID", [""])
+  .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+msg.get("PID.5.1"); // "Smith"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withComposite`](#withcomposite)
+
+##### withField()
+
+> **withField**(`path`, `value`): `this`
+
+A copy of this message with the string value at a dot-path set: the same edit as
+[setField](#setfield), returned as a new message, so this one is never changed. Repetitions,
+components and subcomponents missing WITHIN an existing field are created; a missing segment
+is not, and throws [Hl7UsageError](#hl7usageerror) with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+[withSegment](#withsegment)).
+
+The new message shares every segment the edit does not touch with this one; both are frozen.
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed or names a segment the message lacks.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const next = msg.withField("PID.8", "F");
+next.get("PID.8"); // "F"
+msg.get("PID.8");  // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withField`](#withfield)
+
+##### withoutSegment()
+
+> **withoutSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
+
+A copy of this message with segments removed by type and occurrence, or by type and all: the
+same edit as [removeSegment](#removesegment), returned as a new message, so this one is never changed.
+An absent segment type or occurrence removes nothing.
+
+###### Parameters
+
+###### segmentType
+
+`string`
+
+###### occurrenceOrOptions?
+
+`number` \| \{ `all?`: `boolean`; \}
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `segmentType` is not a segment name, or is `MSH`.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const fewer = msg.withoutSegment("OBX", { all: true });
+fewer.segments("OBX").length; // 0
+msg.segments("OBX").length;   // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withoutSegment`](#withoutsegment)
+
+##### withSegment()
+
+> **withSegment**(`name`, `fields`): `this`
+
+A copy of this message with a segment appended: the same edit as [addSegment](#addsegment),
+returned as a new message, so this one is never changed. A `RawField` passed in is copied
+before the copy is frozen, so the caller's object is left as it was.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### fields
+
+readonly (`string` \| [`RawField`](#rawfield))[]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `name` is not a segment name.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+next.get("NTE.2"); // "note text"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withSegment`](#withsegment)
 
 ***
 
@@ -13181,7 +13551,7 @@ const doctor = msg.visit?.attendingDoctor?.familyName; // "Smith", synthetic
 
 #### Methods
 
-##### addSegment()
+##### ~~addSegment()~~
 
 > **addSegment**(`name`, `fields`): `this`
 
@@ -13219,6 +13589,11 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 msg.addSegment("NTE", ["", "note text"]);
 msg.get("NTE.2"); // "note text"
 ```
+
+###### Deprecated
+
+Use [withSegment](#withsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -13836,7 +14211,7 @@ const view = msg.prettyPrint(); // a debug view of patient data: never log it
 
 [`Hl7Message`](#hl7message).[`prettyPrint`](#prettyprint)
 
-##### removeSegment()
+##### ~~removeSegment()~~
 
 > **removeSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
 
@@ -13874,6 +14249,11 @@ msg.removeSegment("NTE");                // remove first NTE
 msg.removeSegment("OBX", 1);             // remove second OBX
 msg.removeSegment("OBX", { all: true }); // remove all remaining OBX
 ```
+
+###### Deprecated
+
+Use [withoutSegment](#withoutsegment), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -13915,7 +14295,7 @@ const name = pid?.field(5).value; // "Smith^Jane", synthetic
 
 [`Hl7Message`](#hl7message).[`segments`](#segments)
 
-##### setComposite()
+##### ~~setComposite()~~
 
 > **setComposite**\<`K`\>(`path`, `kind`, `value`): `this`
 
@@ -13974,11 +14354,16 @@ msg.setComposite("PID.7", "TS", "19880705");
 msg.get("PID.5.1"); // "Smith"
 ```
 
+###### Deprecated
+
+Use [withComposite](#withcomposite), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
+
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`setComposite`](#setcomposite)
 
-##### setField()
+##### ~~setField()~~
 
 > **setField**(`path`, `value`): `this`
 
@@ -14018,6 +14403,11 @@ msg.setField("PID.8", "F");           // patient sex → F
 msg.setField("PID.5.1", "Jones");     // family name
 msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
+
+###### Deprecated
+
+Use [withField](#withfield), which returns a new message and leaves this one as it is.
+This method changes the message in place and is removed in the next minor release.
 
 ###### Inherited from
 
@@ -14143,6 +14533,179 @@ const wire = msg.toString(); // spec-clean, CR-separated HL7: send it, never log
 ###### Inherited from
 
 [`Hl7Message`](#hl7message).[`toString`](#tostring)
+
+##### withComposite()
+
+> **withComposite**\<`K`\>(`path`, `kind`, `value`): `this`
+
+A copy of this message with a typed composite set at a field or field-repetition path: the
+same edit as [setComposite](#setcomposite), returned as a new message, so this one is never changed.
+Delimiters in a component value are escaped, never injected.
+
+###### Type Parameters
+
+###### K
+
+`K` *extends* [`CompositeKind`](#compositekind)
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### kind
+
+`K`
+
+###### value
+
+[`CompositeValueByKind`](#compositevaluebykind)\[`K`\]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed, names a component, or names a segment the
+message lacks.
+
+###### Example
+
+```ts
+import { buildMessage } from "@cosyte/hl7";
+const msg = buildMessage({ type: "ADT^A01" })
+  .withSegment("PID", [""])
+  .withComposite("PID.5", "XPN", { familyName: "Smith", givenName: "Ann" });
+msg.get("PID.5.1"); // "Smith"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withComposite`](#withcomposite)
+
+##### withField()
+
+> **withField**(`path`, `value`): `this`
+
+A copy of this message with the string value at a dot-path set: the same edit as
+[setField](#setfield), returned as a new message, so this one is never changed. Repetitions,
+components and subcomponents missing WITHIN an existing field are created; a missing segment
+is not, and throws [Hl7UsageError](#hl7usageerror) with code `HL7_SEGMENT_NOT_FOUND` (add it first with
+[withSegment](#withsegment)).
+
+The new message shares every segment the edit does not touch with this one; both are frozen.
+
+###### Parameters
+
+###### path
+
+`string`
+
+###### value
+
+`string`
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `path` is malformed or names a segment the message lacks.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const next = msg.withField("PID.8", "F");
+next.get("PID.8"); // "F"
+msg.get("PID.8");  // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withField`](#withfield)
+
+##### withoutSegment()
+
+> **withoutSegment**(`segmentType`, `occurrenceOrOptions?`): `this`
+
+A copy of this message with segments removed by type and occurrence, or by type and all: the
+same edit as [removeSegment](#removesegment), returned as a new message, so this one is never changed.
+An absent segment type or occurrence removes nothing.
+
+###### Parameters
+
+###### segmentType
+
+`string`
+
+###### occurrenceOrOptions?
+
+`number` \| \{ `all?`: `boolean`; \}
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `segmentType` is not a segment name, or is `MSH`.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const msg = parseHL7(raw);
+const fewer = msg.withoutSegment("OBX", { all: true });
+fewer.segments("OBX").length; // 0
+msg.segments("OBX").length;   // unchanged
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withoutSegment`](#withoutsegment)
+
+##### withSegment()
+
+> **withSegment**(`name`, `fields`): `this`
+
+A copy of this message with a segment appended: the same edit as [addSegment](#addsegment),
+returned as a new message, so this one is never changed. A `RawField` passed in is copied
+before the copy is frozen, so the caller's object is left as it was.
+
+###### Parameters
+
+###### name
+
+`string`
+
+###### fields
+
+readonly (`string` \| [`RawField`](#rawfield))[]
+
+###### Returns
+
+`this`
+
+###### Throws
+
+When `name` is not a segment name.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const next = parseHL7(raw).withSegment("NTE", ["", "note text"]);
+next.get("NTE.2"); // "note text"
+```
+
+###### Inherited from
+
+[`Hl7Message`](#hl7message).[`withSegment`](#withsegment)
 
 ***
 

@@ -135,7 +135,7 @@ raw code is still carried for the caller to judge.
   later revisions.
 - **What a field arrived as is recorded when it is parsed.** Whether the parser
   trimmed a field or removed a VT or FS byte from it stays with that field when
-  other segments are added or removed. A field replaced with `setField`
+  other segments are added or removed. A field replaced with `withField`
   classifies from the value set. A message parsed again from `msg.toString()`
   classifies from that text, which carries neither the whitespace nor the bytes.
 - **An MLLP frame reads as a frame.** In a message that starts with a VT and
