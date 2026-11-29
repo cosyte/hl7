@@ -105,7 +105,7 @@ msg.toJSON().segments.length; // => 1
 
 `toString()` returns text. To send a message over a socket or write it to a file, `toBytes()`
 encodes that text in the character set the message declares in MSH-18, the same set `parseHL7`
-read it in, and returns a `Buffer`. A message that arrived as Latin-1 (`8859/1`) and was not
+read it in, and returns a `Uint8Array`. A message that arrived as Latin-1 (`8859/1`) and was not
 changed leaves as the bytes it arrived as; `Buffer.from(msg.toString(), "utf8")` would instead
 turn each accented letter into two bytes. A character the set cannot hold throws an
 `Hl7EncodeError` naming the segment and field; nothing is replaced. In a set the library does not
@@ -123,7 +123,7 @@ const bytes = Buffer.from(
 );
 const msg = parseHL7(bytes);
 
-msg.toBytes().equals(bytes); // => true
+Buffer.from(msg.toBytes()).equals(bytes); // => true
 Buffer.from(msg.toString(), "utf8").equals(bytes); // => false
 ```
 

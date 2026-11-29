@@ -63,7 +63,6 @@ import type { MessageStructure } from "../parser/message-structure.js";
 import { buildVisit } from "../helpers/visit.js";
 import { emitPrettyPrint } from "../serialize/pretty-print.js";
 import { emitJson, type SerializedMessage } from "../serialize/to-json.js";
-import type { Buffer } from "node:buffer";
 
 import { emitBytes, readAsBytes, type ToBytesOptions } from "../serialize/to-bytes.js";
 import { emitMessage } from "../serialize/to-string.js";
@@ -1028,16 +1027,18 @@ export class Hl7Message {
    * never the character. No MLLP framing is added.
    *
    * @param options - `charset` overrides MSH-18, as the same option of `parseHL7` does.
-   * @returns the message bytes.
+   * @returns the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+   *   Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+   *   with `Buffer.from` rather than rely on that.
    *
    * @example
    * ```ts
    * import { parseHL7 } from "@cosyte/hl7";
    * const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-   * msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+   * Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
    * ```
    */
-  public toBytes(options?: ToBytesOptions): Buffer {
+  public toBytes(options?: ToBytesOptions): Uint8Array {
     return emitBytes(this, options, this.#asRead);
   }
 

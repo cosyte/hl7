@@ -32,6 +32,8 @@
 
 import { Buffer } from "node:buffer";
 
+import { asBuffer } from "./bytes.js";
+
 import { parseHL7 } from "./index.js";
 import { isBlankLine } from "./blank-line.js";
 import { Hl7ParseError } from "./errors.js";
@@ -366,19 +368,19 @@ function parseEntry(
  * }
  * ```
  */
-export function splitBatch(raw: string | Buffer): BatchSplitResult;
+export function splitBatch(raw: string | Uint8Array): BatchSplitResult;
 export function splitBatch<P extends Profile>(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   profile: P,
 ): BatchSplitResult<ProfiledMessage<P>>;
 export function splitBatch<P extends Profile>(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   options: Hl7ParseOptions & { readonly profile: P },
 ): BatchSplitResult<ProfiledMessage<P>>;
-export function splitBatch(raw: string | Buffer, options: Hl7ParseOptions): BatchSplitResult;
+export function splitBatch(raw: string | Uint8Array, options: Hl7ParseOptions): BatchSplitResult;
 // The implementation signature; the overloads above carry the public JSDoc.
 export function splitBatch(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   optionsOrProfile?: Hl7ParseOptions | Profile,
 ): BatchSplitResult {
   const wasBuffer = typeof raw !== "string";
@@ -390,7 +392,7 @@ export function splitBatch(
   // HL7 batch framing uses (its \r terminator must be a single 0x0D byte), but
   // not a byte-exact substitute for a multi-byte charset (e.g. UTF-16) whose
   // payload embeds 0x0A/0x0D bytes. Such batch files effectively do not exist.
-  let text = wasBuffer ? raw.toString("latin1") : raw;
+  let text = typeof raw === "string" ? raw : asBuffer(raw).toString("latin1");
 
   // Strip a leading BOM (UTF-8 as a string codepoint, or its raw bytes read
   // through latin1) so the first FHS/MSH is still detected. Per-message BOMs are

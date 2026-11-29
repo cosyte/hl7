@@ -216,7 +216,7 @@ describe("toBytes property: a character is written as itself or refused, never r
           { trimFields: false },
         );
         const text = msg.toString();
-        let bytes: Buffer;
+        let bytes: Uint8Array;
         try {
           bytes = msg.toBytes();
         } catch (err) {
@@ -254,7 +254,7 @@ describe("toBytes property: an edit to a byte reading is refused or written in A
         const msg = parseHL7(bytes, { trimFields: false });
         msg.setField("NTE.3", s);
         const nte = (msg.toString().split("\r")[2] ?? "") + "\r";
-        let out: Buffer;
+        let out: Uint8Array;
         try {
           out = msg.toBytes();
         } catch (err) {

@@ -1764,7 +1764,7 @@ msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
 
 ##### toBytes()
 
-> **toBytes**(`options?`): `Buffer`
+> **toBytes**(`options?`): `Uint8Array`
 
 Write this message as bytes in the character set it declares in MSH-18 (its first
 repetition), or in `options.charset`, the way `parseHL7` reads a `Buffer` in that set. The
@@ -1804,16 +1804,18 @@ never the character. No MLLP framing is added.
 
 ###### Returns
 
-`Buffer`
+`Uint8Array`
 
-the message bytes.
+the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+  Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+  with `Buffer.from` rather than rely on that.
 
 ###### Example
 
 ```ts
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
 ```
 
 ##### toJSON()
@@ -11462,7 +11464,7 @@ msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
 
 ##### toBytes()
 
-> **toBytes**(`options?`): `Buffer`
+> **toBytes**(`options?`): `Uint8Array`
 
 Write this message as bytes in the character set it declares in MSH-18 (its first
 repetition), or in `options.charset`, the way `parseHL7` reads a `Buffer` in that set. The
@@ -11502,16 +11504,18 @@ never the character. No MLLP framing is added.
 
 ###### Returns
 
-`Buffer`
+`Uint8Array`
 
-the message bytes.
+the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+  Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+  with `Buffer.from` rather than rely on that.
 
 ###### Example
 
 ```ts
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
 ```
 
 ###### Inherited from
@@ -14016,7 +14020,7 @@ msg.setField("PID.4[2].1", "MRN2");   // create third repetition of PID-4
 
 ##### toBytes()
 
-> **toBytes**(`options?`): `Buffer`
+> **toBytes**(`options?`): `Uint8Array`
 
 Write this message as bytes in the character set it declares in MSH-18 (its first
 repetition), or in `options.charset`, the way `parseHL7` reads a `Buffer` in that set. The
@@ -14056,16 +14060,18 @@ never the character. No MLLP framing is added.
 
 ###### Returns
 
-`Buffer`
+`Uint8Array`
 
-the message bytes.
+the message bytes, typed `Uint8Array` so the signature names no Node.js type. Under
+  Node.js the value is still a `Buffer`, but code that needs `Buffer` methods should wrap it
+  with `Buffer.from` rather than rely on that.
 
 ###### Example
 
 ```ts
 import { parseHL7 } from "@cosyte/hl7";
 const msg = parseHL7(latin1Bytes); // MSH-18 = 8859/1
-msg.toBytes().equals(latin1Bytes); // true: the same bytes, not UTF-8
+Buffer.from(msg.toBytes()).equals(latin1Bytes); // true: the same bytes, not UTF-8
 ```
 
 ###### Inherited from
@@ -15390,7 +15396,7 @@ const fromText: Hl7ReadSource = "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|1|P|2.5\r";
 
 ### Hl7StreamSource
 
-> **Hl7StreamSource** = `AsyncIterable`\<`string` \| `Buffer` \| `Uint8Array`\> \| `Iterable`\<`string` \| `Buffer` \| `Uint8Array`\>
+> **Hl7StreamSource** = `AsyncIterable`\<`string` \| `Uint8Array`\> \| `Iterable`\<`string` \| `Uint8Array`\>
 
 A chunked source `parseStream` can consume: a Node `Readable`, any
 async-iterable, or any plain iterable of chunks. Chunks are `string`
@@ -21209,7 +21215,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### Returns
 
@@ -21267,7 +21273,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### profile
 
@@ -21329,7 +21335,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
@@ -21385,7 +21391,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
@@ -22969,7 +22975,7 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### Returns
 
@@ -23039,7 +23045,7 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### profile
 
@@ -23113,7 +23119,7 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
@@ -23181,7 +23187,7 @@ result.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 

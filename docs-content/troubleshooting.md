@@ -64,7 +64,7 @@ Catch `Hl7ParseError` and read its `code` to distinguish them. Everything _else_
 
 ## "Non-ASCII text comes out garbled"
 
-Character set is declared in **MSH-18** (HL7 Table 0211). Pass the message as a `Buffer` and the
+Character set is declared in **MSH-18** (HL7 Table 0211). Pass the message as bytes (a `Uint8Array` or `Buffer`) and the
 parser decodes it by that declaration; pass a `string` and it trusts the decoding you did.
 `resolveCharset` and `canonicalCharset` show how a given code is treated (decoded or preserved)
 before you rely on it. [Character sets](./spec-notes-charset.md) has the table.

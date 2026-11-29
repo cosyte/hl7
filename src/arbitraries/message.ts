@@ -435,7 +435,7 @@ export function applyEdits(text: string, edits: readonly Edit[]): string {
  * );
  * ```
  */
-export function hostileInput(options: HostileInputOptions = {}): Arbitrary<string | Buffer> {
+export function hostileInput(options: HostileInputOptions = {}): Arbitrary<string | Uint8Array> {
   const maxLength = options.maxLength ?? 200;
   const randomText = fc.string({ unit: "binary", maxLength });
   const edit: Arbitrary<Edit> = fc.oneof(

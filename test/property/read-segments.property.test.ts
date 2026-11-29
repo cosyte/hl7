@@ -57,7 +57,7 @@ async function readView(source: Hl7ReadSource, options: Hl7ParseOptions): Promis
 }
 
 /** What `parseHL7` gives for the whole message, shown as `readView` shows a reader's items. */
-function wholeView(input: string | Buffer, options: Hl7ParseOptions): unknown {
+function wholeView(input: string | Uint8Array, options: Hl7ParseOptions): unknown {
   try {
     const parsed = parseHL7(input, options);
     return [
@@ -78,9 +78,9 @@ function wholeView(input: string | Buffer, options: Hl7ParseOptions): unknown {
 }
 
 /** One message's text, MLLP framing bytes included. */
-const oneMessage: fc.Arbitrary<string | Buffer> = fc
+const oneMessage: fc.Arbitrary<string | Uint8Array> = fc
   .oneof(
-    message({ escapes: true }).map((m): string | Buffer => m.toString()),
+    message({ escapes: true }).map((m): string | Uint8Array => m.toString()),
     messageText(),
     hostileInput(),
     // An MLLP frame, ended as senders end it: FS CR, or with a line feed after or instead of the
@@ -103,7 +103,7 @@ describe("property: readSegments agrees with parseHL7", () => {
   it("on every generated message, as text and bytes, cut at every position", BUDGET, async () => {
     await checkAsyncProperty(
       fc.asyncProperty(oneMessage, async (input) => {
-        const text = typeof input === "string" ? input : input.toString("latin1");
+        const text = typeof input === "string" ? input : Buffer.from(input).toString("latin1");
         const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : input;
         const lenient = {};
         // A byte that is not valid in the charset the message declares is the one case a stream

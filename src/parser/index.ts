@@ -22,6 +22,7 @@ import { HL7_FATAL_CODES, HL7_USAGE_ERROR_CODES, Hl7ParseError, Hl7UsageError } 
 import { KNOWN_SEGMENTS, canonicalSegmentName } from "./known-segments.js";
 import { emitIfFramed, stripMllp } from "./mllp.js";
 import { canonicalCharset } from "./charset.js";
+import { asBuffer } from "./bytes.js";
 import { normalize, normalizeBuffer } from "./normalize.js";
 import { scanMessage } from "./scan.js";
 import { PendingSegment, SegmentSource, markAltered } from "./segment-source.js";
@@ -549,16 +550,19 @@ export function mergeDateFormats(
  * // msg.part("ZDP")?.get("departmentCod"); // does not compile: not declared
  * ```
  */
-export function parseHL7(raw: string | Buffer): Hl7Message;
-export function parseHL7<P extends Profile>(raw: string | Buffer, profile: P): ProfiledMessage<P>;
+export function parseHL7(raw: string | Uint8Array): Hl7Message;
 export function parseHL7<P extends Profile>(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
+  profile: P,
+): ProfiledMessage<P>;
+export function parseHL7<P extends Profile>(
+  raw: string | Uint8Array,
   options: Hl7ParseOptions & { readonly profile: P },
 ): ProfiledMessage<P>;
-export function parseHL7(raw: string | Buffer, options: Hl7ParseOptions): Hl7Message;
+export function parseHL7(raw: string | Uint8Array, options: Hl7ParseOptions): Hl7Message;
 // The implementation signature; the overload signatures above carry the public JSDoc and @example.
 export function parseHL7(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   optionsOrProfile?: Hl7ParseOptions | Profile,
 ): Hl7Message {
   return parseInput(raw, optionsOrProfile, undefined);
@@ -588,7 +592,7 @@ export function parseBytesRead(
 
 /** `parseHL7`'s body; `latin1`, when given, is `raw` (bytes) read through `latin1`. */
 function parseInput(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   optionsOrProfile: Hl7ParseOptions | Profile | undefined,
   latin1: string | undefined,
 ): Hl7Message {
@@ -606,7 +610,7 @@ function parseInput(
   if (typeof raw === "string") {
     text = raw;
   } else {
-    text = resolveBufferCharset(raw, options, bufferEmit, latin1);
+    text = resolveBufferCharset(asBuffer(raw), options, bufferEmit, latin1);
   }
 
   // Step 2: HL7_EMPTY_INPUT fatal check at the top of the pipeline.

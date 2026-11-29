@@ -116,7 +116,7 @@
     {
       "name": "hostileInput",
       "kind": "function",
-      "type": "(options?: HostileInputOptions) => Arbitrary<string | Buffer>",
+      "type": "(options?: HostileInputOptions) => Arbitrary<string | Uint8Array>",
       "members": []
     },
     {

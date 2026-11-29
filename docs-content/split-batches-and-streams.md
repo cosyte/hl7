@@ -76,7 +76,7 @@ a Node `Readable` or a web `ReadableStream`, reads MLLP frames too, and gives ea
 its byte position. `parseStream`, below, stays for code that already uses it.
 
 `splitBatch` needs the whole input in memory. `parseStream` reads a source in chunks (a Node
-`Readable`, an async iterable, or an iterable of strings or `Buffer`s) and yields each message as
+`Readable`, an async iterable, or an iterable of strings or `Uint8Array`s) and yields each message as
 soon as it is complete, holding about one message at a time. A message split across chunks, even
 inside `MSH|^~\&`, is put back together: the same bytes in one-byte chunks or one large chunk give
 the same messages.

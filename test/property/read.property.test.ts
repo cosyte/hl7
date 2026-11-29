@@ -43,7 +43,7 @@ const messageOfAnyKind: fc.Arbitrary<string> = fc
     message().map((m) => m.toString()),
     message({ escapes: true }).map((m) => m.toString()),
     messageText(),
-    hostileInput().map((h) => (typeof h === "string" ? h : h.toString("latin1"))),
+    hostileInput().map((h) => (typeof h === "string" ? h : Buffer.from(h).toString("latin1"))),
   )
   .map((text) => text.replace(/[\u000b\u001c]/gu, ""))
   .filter((text) => text.length <= MAX_MESSAGE);

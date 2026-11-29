@@ -41,7 +41,7 @@ type Outcome =
   | { readonly ok: true; readonly msg: Hl7Message; readonly calls: readonly Hl7ParseWarning[] }
   | { readonly ok: false; readonly error: unknown; readonly calls: readonly Hl7ParseWarning[] };
 
-function parse(input: string | Buffer, mode: Hl7ParseOptions, lazy: boolean): Outcome {
+function parse(input: string | Uint8Array, mode: Hl7ParseOptions, lazy: boolean): Outcome {
   const calls: Hl7ParseWarning[] = [];
   try {
     const msg = parseHL7(input, { ...mode, lazy, onWarning: (w) => calls.push(w) });
@@ -86,7 +86,7 @@ function orderOf(n: number, keys: readonly number[]): number[] {
   );
 }
 
-function agree(input: string | Buffer, keys: readonly number[]): void {
+function agree(input: string | Uint8Array, keys: readonly number[]): void {
   for (const mode of MODES) {
     const eager = parse(input, mode, false);
     const lazy = parse(input, mode, true);
@@ -112,7 +112,7 @@ function agree(input: string | Buffer, keys: readonly number[]): void {
 }
 
 /** `toString()` of a lazy parse, before anything reads a segment, against the eager parse's. */
-function writesAsEager(input: string | Buffer): void {
+function writesAsEager(input: string | Uint8Array): void {
   for (const mode of MODES) {
     const eager = parse(input, mode, false);
     const lazy = parse(input, mode, true);

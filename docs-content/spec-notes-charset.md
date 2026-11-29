@@ -7,7 +7,7 @@ description: "How the parser resolves the character set declared in MSH-18 and d
 
 # Spec notes: character-set / encoding decode
 
-`parseHL7` accepts a `Buffer` as well as a `string`. When you hand it bytes, it
+`parseHL7` accepts a `Uint8Array` (a Node.js `Buffer` is one) as well as a `string`. When you hand it bytes, it
 resolves the message's declared character set from **MSH-18** and decodes the
 byte stream to text **before** delimiter tokenization. So accented and
 non-Latin names survive intact instead of turning into mojibake or replacement
@@ -241,7 +241,7 @@ const bytes = Buffer.from(
 bytes[bytes.length - 2] = 0x80;
 const msg = parseHL7(bytes);
 
-msg.toBytes().equals(bytes); // => true
+Buffer.from(msg.toBytes()).equals(bytes); // => true
 msg.setField("NTE.3", "Copay 12 €");
 msg.toBytes().at(-2); // => 0x80
 ```

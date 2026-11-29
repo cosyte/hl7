@@ -1542,7 +1542,7 @@
         "setComposite: <K extends CompositeKind>(path: string, kind: K, value: CompositeValueByKind[K]) => Hl7Message",
         "setField: (path: string, value: string) => Hl7Message",
         "structure: MessageStructure",
-        "toBytes: (options?: ToBytesOptions) => Buffer",
+        "toBytes: (options?: ToBytesOptions) => Uint8Array",
         "toJSON: () => SerializedMessage",
         "toString: () => string",
         "version: string",
@@ -1650,8 +1650,8 @@
       "kind": "type",
       "type": "",
       "members": [
-        "AsyncIterable<string | Buffer<ArrayBufferLike> | Uint8Array<ArrayBufferLike>>",
-        "Iterable<string | Buffer<ArrayBufferLike> | Uint8Array<ArrayBufferLike>>"
+        "AsyncIterable<string | Uint8Array<ArrayBufferLike>>",
+        "Iterable<string | Uint8Array<ArrayBufferLike>>"
       ]
     },
     {
@@ -3093,7 +3093,7 @@
         "setComposite: <K extends CompositeKind>(path: string, kind: K, value: CompositeValueByKind[K]) => ProfiledMessage<P>",
         "setField: (path: string, value: string) => ProfiledMessage<P>",
         "structure: MessageStructure",
-        "toBytes: (options?: ToBytesOptions) => Buffer",
+        "toBytes: (options?: ToBytesOptions) => Uint8Array",
         "toJSON: () => SerializedMessage",
         "toString: () => string",
         "version: string",
@@ -3774,7 +3774,7 @@
         "setComposite: <K extends CompositeKind>(path: string, kind: K, value: CompositeValueByKind[K]) => TypedMessage<K>",
         "setField: (path: string, value: string) => TypedMessage<K>",
         "structure: MessageStructure",
-        "toBytes: (options?: ToBytesOptions) => Buffer",
+        "toBytes: (options?: ToBytesOptions) => Uint8Array",
         "toJSON: () => SerializedMessage",
         "toString: () => string",
         "version: string",
@@ -4720,7 +4720,7 @@
     {
       "name": "parseHL7",
       "kind": "function",
-      "type": "{ (raw: string | Buffer): Hl7Message; <P extends Profile>(raw: string | Buffer, profile: P): ProfiledMessage<P>; <P extends Profile>(raw: string | Buffer, options: Hl7ParseOptions & { readonly profile: P; }): ProfiledMessage<P>; (raw: string | Buffer, options: Hl7ParseOptions): Hl7Message; }",
+      "type": "{ (raw: string | Uint8Array): Hl7Message; <P extends Profile>(raw: string | Uint8Array, profile: P): ProfiledMessage<P>; <P extends Profile>(raw: string | Uint8Array, options: Hl7ParseOptions & { readonly profile: P; }): ProfiledMessage<P>; (raw: string | Uint8Array, options: Hl7ParseOptions): Hl7Message; }",
       "members": []
     },
     {
@@ -4882,7 +4882,7 @@
     {
       "name": "splitBatch",
       "kind": "function",
-      "type": "{ (raw: string | Buffer): BatchSplitResult; <P extends Profile>(raw: string | Buffer, profile: P): BatchSplitResult<ProfiledMessage<P>>; <P extends Profile>(raw: string | Buffer, options: Hl7ParseOptions & { readonly profile: P; }): BatchSplitResult<ProfiledMessage<P>>; (raw: string | Buffer, options: Hl7ParseOptions): BatchSplitResult; }",
+      "type": "{ (raw: string | Uint8Array): BatchSplitResult; <P extends Profile>(raw: string | Uint8Array, profile: P): BatchSplitResult<ProfiledMessage<P>>; <P extends Profile>(raw: string | Uint8Array, options: Hl7ParseOptions & { readonly profile: P; }): BatchSplitResult<ProfiledMessage<P>>; (raw: string | Uint8Array, options: Hl7ParseOptions): BatchSplitResult; }",
       "members": []
     },
     {

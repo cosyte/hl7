@@ -86,7 +86,7 @@ function isDocumentedFatal(err: unknown): boolean {
 }
 
 /** Parse leniently: the message, or `undefined` when the parser refused with a documented fatal. */
-function parseOrFatal(raw: string | Buffer): Hl7Message | undefined {
+function parseOrFatal(raw: string | Uint8Array): Hl7Message | undefined {
   try {
     return parseHL7(raw);
   } catch (err) {
@@ -179,7 +179,7 @@ describe("property: idempotent normalize", () => {
     "serialize(parse(raw)) is a fixed point for any hostile input the parser accepts",
     () => {
       // Input the parser refuses has nothing to normalize, so it is its own fixed point.
-      idempotentNormalizeProperty<string | Buffer>({
+      idempotentNormalizeProperty<string | Uint8Array>({
         arbitrary: hostileInput(),
         normalize: (raw) => parseOrFatal(raw)?.toString() ?? raw,
       });
@@ -273,7 +273,7 @@ describe("property: never throws in lenient mode", () => {
   it(
     "any hostile input, random bytes included, parses with registered warnings or is refused with a documented fatal",
     () => {
-      lenientNeverThrowsProperty<string | Buffer>({
+      lenientNeverThrowsProperty<string | Uint8Array>({
         arbitrary: hostileInput(),
         parse: (raw) => parseHL7(raw),
         isFatal: isDocumentedFatal,

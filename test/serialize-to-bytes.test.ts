@@ -18,6 +18,7 @@ import {
   HL7_WARNING_CODES,
   buildMessage,
   parseHL7,
+  splitBatch,
   readMessages,
 } from "../src/index.js";
 
@@ -223,7 +224,7 @@ describe("toBytes: the limit of a byte reading, line-ending bytes", () => {
     expect(msg.toBytes()).toEqual(expected);
     expect(msg.rawSegments.length).toBe(3);
     // readMessages reads the same bytes the same way.
-    const read: (Buffer | false)[] = [];
+    const read: (Uint8Array | false)[] = [];
     for await (const item of readMessages([bytes])) read.push(item.ok && item.message.toBytes());
     expect(read).toEqual([expected]);
   });
@@ -259,7 +260,7 @@ describe("toBytes: the limit of a byte reading, line-ending bytes", () => {
     expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
     expect(msg.rawSegments.length).toBe(2);
     expect(msg.toBytes()).toEqual(bytes);
-    const read: (Buffer | false)[] = [];
+    const read: (Uint8Array | false)[] = [];
     for await (const item of readMessages([bytes])) read.push(item.ok && item.message.toBytes());
     expect(read).toEqual([bytes]);
   });
@@ -493,5 +494,26 @@ describe("toBytes: refuses a character the set cannot hold", () => {
   it("refuses the option's set too", () => {
     const msg = parseHL7(messageText("", "NTE|1||Ł"));
     expect(caught(() => msg.toBytes({ charset: "8859/1" })).charset).toBe("8859/1");
+  });
+});
+
+describe("bytes in and out are Uint8Array", () => {
+  const text = "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|1|P|2.5\rPID|1||MRN12345\r";
+
+  it("parseHL7 reads a plain Uint8Array as it reads the same bytes in a Buffer", () => {
+    const plain = Uint8Array.from(Buffer.from(text, "latin1"));
+    expect(Buffer.isBuffer(plain)).toBe(false);
+    expect(parseHL7(plain).toString()).toBe(parseHL7(Buffer.from(text, "latin1")).toString());
+    expect(parseHL7(plain).get("PID.3")).toBe("MRN12345");
+  });
+
+  it("splitBatch reads a plain Uint8Array", () => {
+    const plain = Uint8Array.from(Buffer.from(text, "latin1"));
+    const [entry] = splitBatch(plain).messages;
+    expect(entry?.ok).toBe(true);
+  });
+
+  it("toBytes returns a Uint8Array", () => {
+    expect(parseHL7(text).toBytes()).toBeInstanceOf(Uint8Array);
   });
 });
