@@ -149,7 +149,7 @@ describe("the orders sorted at load", () => {
   });
 
   it("keep every warning code in the serialized shape, in the order a collator gives", async () => {
-    const { WARNING_CODES } = await importFresh();
+    const { HL7_WARNING_CODES } = await importFresh();
     const { SERIALIZED_MESSAGE_SHAPE } = await import("../src/serialize/schema/shape.js");
     const warning = SERIALIZED_MESSAGE_SHAPE.definitions.find(
       (d) => d.name === "SerializedWarning",
@@ -157,8 +157,10 @@ describe("the orders sorted at load", () => {
     const code = warning?.members.find((m) => m.name === "code")?.node;
     const values = code?.kind === "enum" ? code.values : [];
     // The registry declares its codes in another order, so an unsorted list would differ.
-    expect(Object.values(WARNING_CODES)).not.toEqual(collated(Object.values(WARNING_CODES)));
-    expect(values).toEqual(collated(Object.values(WARNING_CODES)));
+    expect(Object.values(HL7_WARNING_CODES)).not.toEqual(
+      collated(Object.values(HL7_WARNING_CODES)),
+    );
+    expect(values).toEqual(collated(Object.values(HL7_WARNING_CODES)));
   });
 
   it("keep the builder pairs in the order a collator gives", async () => {

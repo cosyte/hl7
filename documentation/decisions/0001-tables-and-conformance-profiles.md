@@ -27,7 +27,7 @@ The picture is less empty than "no tables ship". Read from the source at commit 
 | 0211 Alternate character sets                     | a registry the parser resolves MSH-18 against, built on the first message that declares a set                 | `src/parser/charset.ts`                      |
 | 0076 Message type, 0003 Event type                | no table; the message structure registry keys on the code and event pairs of the vendored HL7 v2+ publication | `src/parser/generated/message-structures.ts` |
 | 0103 Processing ID                                | no table; `buildMessage` and `buildAck` default MSH-11 to `P`, and nothing checks it                          | `src/builder/`                               |
-| 0104 Version ID                                   | no table; MSH-12 is compared only against a version the caller expects (`VERSION_MISMATCH`)                   | `src/parser/`                                |
+| 0104 Version ID                                   | no table; MSH-12 is compared only against a version the caller expects (`HL7_VERSION_MISMATCH`)               | `src/parser/`                                |
 
 The reader surfaces MSA-1 and ERR-3 verbatim and looks nothing up (`src/helpers/acknowledgment.ts`).
 The QAK segment is recognized by name and not modeled.
@@ -203,7 +203,7 @@ operator chose on two questions. Their choices, verbatim:
 1. The ORU_R01 group table the v2 XML writer shipped, taken from an HL7 v2.5 XML schema:
    "Remove ORU_R01 until settled". The table is removed: the
    package ships no message-structure group table, and `toHl7Xml` takes every structure's groups
-   from the caller in `groups`, refusing with `GROUPS_UNKNOWN` without them.
+   from the caller in `groups`, refusing with `HL7_XML_GROUPS_UNKNOWN` without them.
 2. The exact copy of files from HL7's v2 guide (`HL7/v2ig`) and the structure registry built from
    it: "Record it honestly now (Recommended)". Both stay. The
    READMEs beside them (`vendor/hl7-v2ig/README.md`, `vendor/segment-names/README.md`) and

@@ -179,9 +179,9 @@ describe("canonical: z-segments (z-segments.hl7): Z-segment structural case", ()
     expect(names).toContain("ZXX");
     expect(names).toContain("ZYY");
   });
-  it("each unknown Z-segment emits UNKNOWN_SEGMENT warning (no profile applied)", () => {
+  it("each unknown Z-segment emits HL7_UNKNOWN_SEGMENT warning (no profile applied)", () => {
     const msg = parseHL7(fixture);
-    const unknownCount = msg.warnings.filter((w) => w.code === "UNKNOWN_SEGMENT").length;
+    const unknownCount = msg.warnings.filter((w) => w.code === "HL7_UNKNOWN_SEGMENT").length;
     expect(unknownCount).toBeGreaterThanOrEqual(2);
   });
 });

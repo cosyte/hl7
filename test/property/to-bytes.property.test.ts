@@ -222,14 +222,14 @@ describe("toBytes property: a character is written as itself or refused, never r
         } catch (err) {
           expect(err).toBeInstanceOf(Hl7EncodeError);
           const refusal = err as Hl7EncodeError;
-          if (refusal.code === "UNSUPPORTED_CHARSET") {
+          if (refusal.code === "HL7_ENCODE_UNSUPPORTED_CHARSET") {
             // A wide set, or a string read in a set this runtime cannot decode.
             expect((WIDE_SETS as readonly string[]).includes(label) || decoderMissing(label)).toBe(
               true,
             );
             return;
           }
-          expect(refusal.code).toBe("UNENCODABLE_CHARACTER");
+          expect(refusal.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
           expect(refusal.position).toEqual({ segmentIndex: 1, fieldIndex: 3 });
           // Only a character above ASCII is ever refused.
           expect([...text].some((c) => c.charCodeAt(0) >= 0x80)).toBe(true);
@@ -261,10 +261,10 @@ describe("toBytes property: an edit to a byte reading is refused or written in A
           expect(err).toBeInstanceOf(Hl7EncodeError);
           const refusal = err as Hl7EncodeError;
           if ((WIDE_SETS as readonly string[]).includes(label)) {
-            expect(refusal.code).toBe("UNSUPPORTED_CHARSET");
+            expect(refusal.code).toBe("HL7_ENCODE_UNSUPPORTED_CHARSET");
             return;
           }
-          expect(refusal.code).toBe("UNENCODABLE_CHARACTER");
+          expect(refusal.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
           expect(refusal.position).toEqual({ segmentIndex: 2, fieldIndex: 3 });
           expect([...nte].some((c) => c.charCodeAt(0) >= 0x80)).toBe(true);
           return;

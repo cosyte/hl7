@@ -60,7 +60,7 @@ describe("buildAck", () => {
     expect(ack.get("MSA.1")).toBe("AE");
     expect(ack.get("MSA.2")).toBeUndefined();
     for (const n of [3, 4, 5, 6]) expect(ack.get(`MSH.${String(n)}`)).toBeUndefined();
-    expect(ack.warnings.map((w) => w.code)).toEqual(["ACK_NO_CORRELATION_ID"]);
+    expect(ack.warnings.map((w) => w.code)).toEqual(["HL7_ACK_NO_CORRELATION_ID"]);
   });
 
   it("emits ERR-4 absent when a JavaScript caller passes an empty severity", () => {

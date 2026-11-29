@@ -17,7 +17,7 @@ import { Buffer } from "node:buffer";
 
 import { isBlankLine } from "./blank-line.js";
 import { readDelimiters } from "./delimiters.js";
-import { FATAL_CODES, Hl7ParseError } from "./errors.js";
+import { HL7_FATAL_CODES, Hl7ParseError } from "./errors.js";
 import {
   chooseBufferCharset,
   discriminateOptionsOrProfile,
@@ -88,7 +88,7 @@ export type Hl7ReadSource =
  * aside: it may hold patient data.
  *
  * `streamWarnings` is empty but on a last message whose last segment has no terminator, where it
- * holds `UNTERMINATED_STREAM_MESSAGE`: the source may have been cut off.
+ * holds `HL7_UNTERMINATED_STREAM_MESSAGE`: the source may have been cut off.
  *
  * @template M - the message type an `ok` item carries.
  *
@@ -682,12 +682,12 @@ class FramingTracker {
  * chunks were cut: the same values, the same warnings, and the same `toString()`. The warnings
  * about the message's bytes come with the first segment, and those that need the whole message
  * (a segment its structure requires that never came) with the last. A message `parseHL7` refuses
- * (`NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`) throws the
+ * (`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`) throws the
  * same `Hl7ParseError` before the first segment. With `{ strict: true }` the first warning throws,
  * as `parseHL7` does, though in reading order: the segments before it have been yielded, and when
  * a message has more than one problem the one thrown can differ from the one `parseHL7`, which
  * reads the whole message first, would throw. Bytes in a character set the parser decodes strictly
- * (UTF-8, for one) that turn out not to be valid in it throw `UNSUPPORTED_CHARSET` where they are
+ * (UTF-8, for one) that turn out not to be valid in it throw `HL7_UNSUPPORTED_CHARSET` where they are
  * met: `parseHL7` reads such a message verbatim instead, which a reader that has handed out
  * earlier segments cannot do.
  *
@@ -858,7 +858,12 @@ export async function* readSegments(
   lines.end();
   while (lines.next()) queueLine(lines.text, lines.term);
   if (!sawText) {
-    throw new Hl7ParseError(FATAL_CODES.EMPTY_INPUT, "Input is empty.", { segmentIndex: 0 }, "");
+    throw new Hl7ParseError(
+      HL7_FATAL_CODES.HL7_EMPTY_INPUT,
+      "Input is empty.",
+      { segmentIndex: 0 },
+      "",
+    );
   }
   // An MLLP frame that ends with FS CR: that CR is the frame's, not a segment terminator.
   // The CR came last and was kept, so it ends the last line queued, which is still queued: a line
@@ -871,7 +876,7 @@ export async function* readSegments(
   }
   if (queue.length === 0) {
     throw new Hl7ParseError(
-      FATAL_CODES.EMPTY_INPUT,
+      HL7_FATAL_CODES.HL7_EMPTY_INPUT,
       "Input is empty after MLLP framing was stripped.",
       { segmentIndex: 0 },
       "",
@@ -882,7 +887,7 @@ export async function* readSegments(
     for (const w of byteWarnings) emit(w);
     if (framed && mllpReported) emit(mllpFramingStripped({ segmentIndex: 0 }));
     throw new Hl7ParseError(
-      FATAL_CODES.NO_MSH_SEGMENT,
+      HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
       "No segments found after normalization.",
       { segmentIndex: 0 },
       "",

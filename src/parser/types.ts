@@ -21,7 +21,7 @@ import type { Hl7ParseWarning } from "./warnings.js";
  * `fieldIndex: 3` on MSH is MSH-3 and `repetitionIndex: 1` is the first
  * repetition (see `RawSegment.fields` for the index 0 slot convention). All
  * fields past `segmentIndex` are optional: for a top-level fatal like
- * `EMPTY_INPUT` only `segmentIndex: 0` is populated; for a tokenizer warning
+ * `HL7_EMPTY_INPUT` only `segmentIndex: 0` is populated; for a tokenizer warning
  * deep inside a subcomponent all five indices may be set.
  *
  * @remarks
@@ -128,7 +128,7 @@ export interface ParseOptions {
    * Override the character set used to decode `Buffer` input. When supplied
    * this wins over MSH-18 auto-discovery. When both are supplied and they
    * disagree (after alias normalization) the parser emits
-   * `ENCODING_MISMATCH` and honors this override. Ignored for `string`
+   * `HL7_ENCODING_MISMATCH` and honors this override. Ignored for `string`
    * input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
    * parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
    * Windows characters, where `8859/1` keeps them as C1 controls.

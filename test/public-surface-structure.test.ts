@@ -32,8 +32,8 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "ERR_CONDITION_CODES",
   "ERR_CONDITION_CODE_SYSTEM",
   "ERR_SEVERITIES",
-  "FATAL_CODES",
-  "FINDING_CODES",
+  "HL7_FATAL_CODES",
+  "HL7_FINDING_CODES",
   "Field",
   "HL7",
   "Hl7Message",
@@ -49,7 +49,7 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "Segment",
   "USAGE_CODES",
   "VERSION",
-  "WARNING_CODES",
+  "HL7_WARNING_CODES",
   "ackNoCorrelationId",
   "alternateCodingSystemOf",
   "analyzeMessageStructure",
@@ -149,14 +149,14 @@ describe("AC17: the entry point still exports everything it used to", () => {
       "OBR",
       "OBX",
     ]);
-    expect(w.code).toBe(hl7.WARNING_CODES.MISSING_EXPECTED_GROUP);
+    expect(w.code).toBe(hl7.HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP);
     expect(w.message).toContain("result");
     expect(w.message).toContain("OBR/OBX");
   });
 
   it("the warning code set lost no code: 21, one added since, none renamed or removed", () => {
-    expect(Object.keys(hl7.WARNING_CODES)).toHaveLength(21);
-    expect(hl7.WARNING_CODES.MISSING_EXPECTED_GROUP).toBe("MISSING_EXPECTED_GROUP");
+    expect(Object.keys(hl7.HL7_WARNING_CODES)).toHaveLength(21);
+    expect(hl7.HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP).toBe("HL7_MISSING_EXPECTED_GROUP");
   });
 });
 

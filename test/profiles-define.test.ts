@@ -78,7 +78,7 @@ describe("defineProfile: happy path", () => {
     const p = defineProfile({ name: "x", onWarning: handler });
     expect(typeof p.onWarning).toBe("function");
     p.onWarning?.({
-      code: "UNKNOWN_SEGMENT",
+      code: "HL7_UNKNOWN_SEGMENT",
       message: "x",
       position: { segmentIndex: 0 },
     } as unknown as Parameters<NonNullable<typeof p.onWarning>>[0]);

@@ -48,7 +48,7 @@ const msg = parseHL7(
     "PV1|1|Z",
 );
 
-validateAgainstProfile(msg, intake).findings.map((f) => [f.code, f.locus.segment, f.locus.field]); // => [["PROFILE_VALUE_NOT_IN_SET", "PV1", 2]]
+validateAgainstProfile(msg, intake).findings.map((f) => [f.code, f.locus.segment, f.locus.field]); // => [["HL7_PROFILE_VALUE_NOT_IN_SET", "PV1", 2]]
 ```
 
 A finding names the field and the size of the list, never the value the message carried.
@@ -106,7 +106,7 @@ lookup.profiles.map((p) => p.name); // => ["example-registry"]
 
 const [profile] = lookup.profiles;
 if (lookup.outcome !== "one" || profile === undefined) throw new Error("no single profile named");
-validateAgainstProfile(msg, profile).findings.map((f) => f.code); // => ["PROFILE_REQUIRED_ABSENT"]
+validateAgainstProfile(msg, profile).findings.map((f) => f.code); // => ["HL7_PROFILE_REQUIRED_ABSENT"]
 ```
 
 `profile` can be any value, not only a `ConformanceProfile`: a name, a handler, a profile of your

@@ -9,8 +9,8 @@
  *   2. **An undecoded set preserves bytes losslessly (reversibly).** For any
  *      byte stream under a recognized-but-undecoded set (`ISO IR87`) or an
  *      unrecognized label, the parsed field text re-encodes byte-identical via
- *      `latin1`, and exactly one charset warning (`UNSUPPORTED_CHARSET` /
- *      `UNKNOWN_CHARSET`) is raised: the parser never silently guesses.
+ *      `latin1`, and exactly one charset warning (`HL7_UNSUPPORTED_CHARSET` /
+ *      `HL7_UNKNOWN_CHARSET`) is raised: the parser never silently guesses.
  */
 
 import { describe, expect, it } from "vitest";
@@ -18,7 +18,7 @@ import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 import { Buffer } from "node:buffer";
 
-import { parseHL7, WARNING_CODES } from "../../src/index.js";
+import { parseHL7, HL7_WARNING_CODES } from "../../src/index.js";
 
 // The pull-request depth this file ran at before the shared runner, kept; the nightly run's
 // COSYTE_PROPERTY_RUNS wins over it (property-depth: kept, not lowered).
@@ -69,8 +69,8 @@ describe("charset property: decodable 8859/1 never mojibakes", () => {
 
 describe("charset property: undecoded set preserves bytes reversibly + warns once", () => {
   it.each([
-    ["ISO IR87", WARNING_CODES.UNSUPPORTED_CHARSET],
-    ["COBOL-EBCDIC", WARNING_CODES.UNKNOWN_CHARSET],
+    ["ISO IR87", HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET],
+    ["COBOL-EBCDIC", HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET],
   ])("%s → bytes re-encode identically and exactly one %s fires", (msh18, expectedCode) => {
     checkProperty(
       fc.property(nameBytes, (name) => {
@@ -81,7 +81,9 @@ describe("charset property: undecoded set preserves bytes reversibly + warns onc
         const charsetCodes = msg.warnings
           .map((w) => w.code)
           .filter(
-            (c) => c === WARNING_CODES.UNSUPPORTED_CHARSET || c === WARNING_CODES.UNKNOWN_CHARSET,
+            (c) =>
+              c === HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET ||
+              c === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET,
           );
         expect(charsetCodes).toEqual([expectedCode]);
       }),

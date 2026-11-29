@@ -1,7 +1,7 @@
 /**
  * An escalated warning keeps its own code. Under `{ strict: true }` a Tier-2
  * warning is thrown as an `Hl7ParseError` whose `code` is the warning's code,
- * not a member of `FATAL_CODES`, so `Hl7ParseError.code` is typed
+ * not a member of `HL7_FATAL_CODES`, so `Hl7ParseError.code` is typed
  * `FatalCode | WarningCode`. The runtime cases pin the behavior; the type-level
  * cases are checked by `pnpm typecheck`, which compiles this file.
  */
@@ -9,10 +9,10 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  HL7_FATAL_CODES,
   Hl7ParseError,
   parseHL7,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   type FatalCode,
   type WarningCode,
 } from "../src/index.js";
@@ -35,29 +35,29 @@ function caught(run: () => unknown): Hl7ParseError {
 
 describe("Hl7ParseError.code for an escalated warning", () => {
   it.each([
-    [UNKNOWN_SEGMENT_INPUT, WARNING_CODES.UNKNOWN_SEGMENT],
-    [FRAMED_INPUT, WARNING_CODES.MLLP_FRAMING_STRIPPED],
-  ])("strict mode throws the warning's own code, outside FATAL_CODES", (input, code) => {
+    [UNKNOWN_SEGMENT_INPUT, HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT],
+    [FRAMED_INPUT, HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED],
+  ])("strict mode throws the warning's own code, outside HL7_FATAL_CODES", (input, code) => {
     const err = caught(() => parseHL7(input, { strict: true }));
     expect(err.code).toBe(code);
-    expect(err.code in FATAL_CODES).toBe(false);
-    expect(err.code in WARNING_CODES).toBe(true);
+    expect(err.code in HL7_FATAL_CODES).toBe(false);
+    expect(err.code in HL7_WARNING_CODES).toBe(true);
   });
 
   it("the same inputs warn with that code when lenient", () => {
     expect(parseHL7(UNKNOWN_SEGMENT_INPUT).warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.UNKNOWN_SEGMENT,
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     );
     expect(parseHL7(FRAMED_INPUT).warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.MLLP_FRAMING_STRIPPED,
+      HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
     );
   });
 
   it("a fatal still throws a fatal code, in either mode", () => {
     for (const strict of [false, true]) {
       const err = caught(() => parseHL7("", { strict }));
-      expect(err.code).toBe(FATAL_CODES.EMPTY_INPUT);
-      expect(err.code in FATAL_CODES).toBe(true);
+      expect(err.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
+      expect(err.code in HL7_FATAL_CODES).toBe(true);
     }
   });
 
@@ -66,12 +66,12 @@ describe("Hl7ParseError.code for an escalated warning", () => {
     expectTypeOf(err.code).toEqualTypeOf<FatalCode | WarningCode>();
     // @ts-expect-error: an escalated warning's code is not a FatalCode, so the type must not claim it is.
     const fatal: FatalCode = err.code;
-    expect(fatal).toBe(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(fatal).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("err.code in FATAL_CODES tells a fatal from an escalated warning", () => {
+  it("err.code in HL7_FATAL_CODES tells a fatal from an escalated warning", () => {
     function kind(err: Hl7ParseError): string {
-      return err.code in FATAL_CODES ? "fatal" : "escalated warning";
+      return err.code in HL7_FATAL_CODES ? "fatal" : "escalated warning";
     }
     expect(kind(caught(() => parseHL7(UNKNOWN_SEGMENT_INPUT, { strict: true })))).toBe(
       "escalated warning",

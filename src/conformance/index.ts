@@ -23,6 +23,7 @@ export type {
   MessageProfileMiss,
 } from "./message-profile.js";
 export {
+  HL7_FINDING_CODES,
   FINDING_CODES,
   PREDICATE_CONNECTORS,
   PREDICATE_VERBS,

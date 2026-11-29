@@ -113,7 +113,7 @@ describe("effects equivalence: default profile === explicit profile", () => {
     expect(viaDefault.profile?.lineage).toEqual(["parent", "child"]);
   });
 
-  it("UNKNOWN_SEGMENT suppression lands equivalently", () => {
+  it("HL7_UNKNOWN_SEGMENT suppression lands equivalently", () => {
     const p = defineProfile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
@@ -127,7 +127,7 @@ describe("effects equivalence: default profile === explicit profile", () => {
     const defaultCodes = viaDefault.warnings.map((w) => w.code);
     const explicitCodes = viaExplicit.warnings.map((w) => w.code);
     expect(defaultCodes).toEqual(explicitCodes);
-    expect(defaultCodes).not.toContain("UNKNOWN_SEGMENT");
+    expect(defaultCodes).not.toContain("HL7_UNKNOWN_SEGMENT");
   });
 });
 

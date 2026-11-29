@@ -30,7 +30,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ENCODING_CHARACTERS,
   Hl7Message,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   messageJsonSchema,
   parseHL7,
   profiles,
@@ -230,18 +230,20 @@ describe("AC3: the warning-code constraint is the registry, both directions", ()
   });
 
   it("misses no code the registry defines", () => {
-    const missing = Object.values(WARNING_CODES).filter((code) => !(emitted ?? []).includes(code));
+    const missing = Object.values(HL7_WARNING_CODES).filter(
+      (code) => !(emitted ?? []).includes(code),
+    );
     expect(missing).toEqual([]);
   });
 
   it("invents no code the registry does not define", () => {
-    const registry = new Set<string>(Object.values(WARNING_CODES));
+    const registry = new Set<string>(Object.values(HL7_WARNING_CODES));
     const invented = (emitted ?? []).filter((code) => !registry.has(code));
     expect(invented).toEqual([]);
   });
 
   it("is exactly the registry as a set", () => {
-    expect([...(emitted ?? [])].sort()).toEqual(Object.values(WARNING_CODES).slice().sort());
+    expect([...(emitted ?? [])].sort()).toEqual(Object.values(HL7_WARNING_CODES).slice().sort());
   });
 });
 
@@ -423,7 +425,7 @@ describe("AC12: no value taken from any parsed message reaches the artifact", ()
         Object.keys(definition.properties ?? {}),
       ),
       // The warning codes, taken from the registry.
-      ...Object.values(WARNING_CODES),
+      ...Object.values(HL7_WARNING_CODES),
     ]);
 
     expect([...strings].filter((value) => !permitted.has(value)).sort()).toEqual([]);
@@ -436,7 +438,7 @@ describe("AC12: no value taken from any parsed message reaches the artifact", ()
     // The warning codes are the one overlap, and they are permitted: they come
     // from the registry the library defines, not from message content. Every
     // other leaf a real message produced must be absent.
-    const registry = new Set<string>(Object.values(WARNING_CODES));
+    const registry = new Set<string>(Object.values(HL7_WARNING_CODES));
     const leaked = [...report.leafValues].filter(
       (value) => !registry.has(value) && strings.has(value),
     );

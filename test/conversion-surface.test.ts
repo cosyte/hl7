@@ -225,7 +225,7 @@ describe("conversion surface: toObject", () => {
     const refused = parseDtmCascade("05/07/1988", {});
 
     expect(refused.valid).toBe(false);
-    expect(refused.ambiguity?.code).toBe("AMBIGUOUS_DATE_ORDER");
+    expect(refused.ambiguity?.code).toBe("HL7_AMBIGUOUS_DATE_ORDER");
     expect(toObject(refused)).toBeUndefined();
     expect(toISO(refused)).toBeUndefined();
     expect(toDate(refused, { assumeOffsetMinutes: 0 })).toBeUndefined();

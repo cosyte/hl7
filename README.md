@@ -41,7 +41,7 @@ HL7 v2 is the format hospital systems actually speak, and reading one field out 
 
 ## Status
 
-The 0.1 line. The public API is settled and safe to depend on: the exported functions, the message and helper surfaces, and the stable warning codes in `WARNING_CODES` are what the version claims, and renaming a warning code counts as a breaking change here.
+The 0.1 line. The public API is settled and safe to depend on: the exported functions, the message and helper surfaces, and the stable warning codes in `HL7_WARNING_CODES` are what the version claims, and renaming a warning code counts as a breaking change here.
 
 Nothing is queued as forthcoming. `parseStream` parses multi-GB batch files incrementally and yields the messages as an async iterable, and `emitMessageSchema` produces JSON Schema and Zod descriptions of what `toJSON()` returns. Both are exported, so both are covered by the stability claim above.
 

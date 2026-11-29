@@ -29,7 +29,7 @@ import type { Hl7ParseWarning } from "../parser/warnings.js";
 
 /**
  * MSH-derived message metadata. Always defined on
- * `Hl7Message.meta` (MSH absence throws `NO_MSH_SEGMENT` at parse time);
+ * `Hl7Message.meta` (MSH absence throws `HL7_NO_MSH_SEGMENT` at parse time);
  * individual fields are optional because vendor-quirky messages routinely
  * omit pieces of MSH. `timestamp` is the fidelity `TS` (precision +
  * timezone preserved), not an eager UTC-assuming `Date`.
@@ -170,7 +170,7 @@ export interface Patient {
    */
   readonly notes?: readonly string[];
   /**
-   * The view's own warnings, in field order: a `NON_REPEATING_FIELD_REPEATED`
+   * The view's own warnings, in field order: a `HL7_NON_REPEATING_FIELD_REPEATED`
    * for each of PID-35, PID-36 and PID-37 that holds more than one repetition,
    * of which the view read only the first. OMITTED when there are none. They
    * are not appended to `Hl7Message.warnings`, which a read-side view never

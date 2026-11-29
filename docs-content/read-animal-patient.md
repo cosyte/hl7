@@ -50,7 +50,7 @@ PID-38 carries more than one repetition, `productionClass` is the first.
 
 PID-35, PID-36 and PID-37 may each hold one value. When a sender repeats one anyway, `species`,
 `breed` or `strain` is the first repetition, and `patient.warnings` carries a
-`NON_REPEATING_FIELD_REPEATED` warning for that field, naming it and the count and never a value,
+`HL7_NON_REPEATING_FIELD_REPEATED` warning for that field, naming it and the count and never a value,
 so the rest are not dropped unseen. The warnings stay on the patient view; `msg.warnings` is not
 changed. With no such field, `warnings` is absent.
 
@@ -69,7 +69,7 @@ const raw = [
 const patient = parseHL7(raw).patient;
 
 patient?.species?.identifier; // => "SPX01"
-patient?.warnings?.[0]?.code; // => "NON_REPEATING_FIELD_REPEATED"
+patient?.warnings?.[0]?.code; // => "HL7_NON_REPEATING_FIELD_REPEATED"
 patient?.warnings?.[0]?.position; // => { segmentIndex: 1, fieldIndex: 35 }
 ```
 

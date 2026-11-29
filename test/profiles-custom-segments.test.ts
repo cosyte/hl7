@@ -1,7 +1,7 @@
 /**
  * End-to-end coverage for the profile integration
  * pipeline: Segment.get(name) named-field access,
- * the UNKNOWN_SEGMENT emit site + profile suppression, merged `dateFormats` precedence observable via
+ * the HL7_UNKNOWN_SEGMENT emit site + profile suppression, merged `dateFormats` precedence observable via
  * `msg.meta.timestamp`, Hl7Message storage for both, and the
  * round-trip guarantee (profile affects parse only; toString() is
  * profile-agnostic).
@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseHL7, WARNING_CODES } from "../src/index.js";
+import { parseHL7, HL7_WARNING_CODES } from "../src/index.js";
 import { defineProfile } from "../src/profiles/define.js";
 
 // Base MSH with a valid HL7 TS in MSH-7 (`20250101120000`). Dedicated date-format
@@ -74,15 +74,15 @@ describe("Segment.get(name): happy paths", () => {
   });
 });
 
-describe("UNKNOWN_SEGMENT emit site", () => {
-  it("emits UNKNOWN_SEGMENT for an unknown Z-segment without a profile", () => {
+describe("HL7_UNKNOWN_SEGMENT emit site", () => {
+  it("emits HL7_UNKNOWN_SEGMENT for an unknown Z-segment without a profile", () => {
     const raw = BASE_MSH + "PID|||MRN\rZZZ|foo\r";
     const msg = parseHL7(raw);
     const codes = msg.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(codes).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("does NOT emit UNKNOWN_SEGMENT for a profile-declared Z-segment", () => {
+  it("does NOT emit HL7_UNKNOWN_SEGMENT for a profile-declared Z-segment", () => {
     const profile = defineProfile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
@@ -90,10 +90,10 @@ describe("UNKNOWN_SEGMENT emit site", () => {
     const raw = BASE_MSH + "ZPI|||X\r";
     const msg = parseHL7(raw, profile);
     const codes = msg.warnings.map((w) => w.code);
-    expect(codes).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(codes).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("emits UNKNOWN_SEGMENT for a Z-segment NOT in the profile", () => {
+  it("emits HL7_UNKNOWN_SEGMENT for a Z-segment NOT in the profile", () => {
     const profile = defineProfile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
@@ -101,34 +101,34 @@ describe("UNKNOWN_SEGMENT emit site", () => {
     const raw = BASE_MSH + "ZZZ|foo\r";
     const msg = parseHL7(raw, profile);
     const codes = msg.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(codes).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("does NOT emit UNKNOWN_SEGMENT for MSH (standard)", () => {
+  it("does NOT emit HL7_UNKNOWN_SEGMENT for MSH (standard)", () => {
     const raw = BASE_MSH + "PID|||MRN\r";
     const msg = parseHL7(raw);
     const codes = msg.warnings.map((w) => w.code);
-    expect(codes).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(codes).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("does NOT emit UNKNOWN_SEGMENT for any KNOWN segment (PID/OBR/OBX)", () => {
+  it("does NOT emit HL7_UNKNOWN_SEGMENT for any KNOWN segment (PID/OBR/OBX)", () => {
     const raw = BASE_MSH + "PID|||MRN\rOBR|1\rOBX|1|NM|TEST||42\r";
     const msg = parseHL7(raw);
     const codes = msg.warnings.map((w) => w.code);
-    expect(codes).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(codes).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
   it("warning includes position.segmentIndex pointing at the unknown segment", () => {
     const raw = BASE_MSH + "PID|||MRN\rZZZ|foo\r";
     const msg = parseHL7(raw);
-    const unknown = msg.warnings.find((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const unknown = msg.warnings.find((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(unknown?.position.segmentIndex).toBe(2); // 0=MSH, 1=PID, 2=ZZZ
   });
 
-  it("emits one UNKNOWN_SEGMENT per unknown segment (multiple Zs)", () => {
+  it("emits one HL7_UNKNOWN_SEGMENT per unknown segment (multiple Zs)", () => {
     const raw = BASE_MSH + "PID|||MRN\rZZZ|a\rZYX|b\r";
     const msg = parseHL7(raw);
-    const unknowns = msg.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const unknowns = msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(unknowns).toHaveLength(2);
   });
 });
@@ -147,7 +147,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
     // Note: buildMeta runs on-demand via the .meta getter and `msg.warnings`
     // is frozen at Hl7Message construction. Wiring MSH-7
     // timestamp parse into the parse pipeline to surface
-    // TIMESTAMP_FALLBACK_FORMAT in msg.warnings is a separate concern
+    // HL7_TIMESTAMP_FALLBACK_FORMAT in msg.warnings is a separate concern
     // (requires buildMeta to run eagerly during parseHL7 with live emit
     // access) and is not covered here: the Date itself is
     // the observable contract for date formats.
@@ -234,7 +234,7 @@ describe("round-trip: profile does NOT affect toString()", () => {
 });
 
 describe("backward compat: parse without profile still works", () => {
-  it("parseHL7(raw) with unknown Z-segment still parses + attaches UNKNOWN_SEGMENT", () => {
+  it("parseHL7(raw) with unknown Z-segment still parses + attaches HL7_UNKNOWN_SEGMENT", () => {
     const raw = BASE_MSH + "PID|||MRN\rZZZ|foo\r";
     const msg = parseHL7(raw);
     expect(msg.rawSegments).toHaveLength(3);

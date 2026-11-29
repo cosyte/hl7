@@ -31,7 +31,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   PROFILE_LEVELS,
   ProfileDefinitionError,
   defineConformanceProfile,
@@ -161,7 +161,7 @@ const run = (profile: unknown): ReturnType<typeof validateAgainstProfile> =>
   validateAgainstProfile(MESSAGE, profile as ConformanceProfile);
 
 const malformed = (findings: readonly ConformanceFinding[]): readonly ConformanceFinding[] =>
-  findings.filter((f) => f.code === FINDING_CODES.PROFILE_MALFORMED);
+  findings.filter((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
 
 // ---------------------------------------------------------------------------
 // The vocabulary (AC1, AC2).
@@ -400,7 +400,7 @@ describe("an implementable claim is checked, not believed (AC7 to AC13)", () => 
 // ---------------------------------------------------------------------------
 
 describe("a level outside the three defined ones (AC14 to AC16)", () => {
-  it("a token outside the set is PROFILE_MALFORMED naming the declaration, never its value", () => {
+  it("a token outside the set is HL7_PROFILE_MALFORMED naming the declaration, never its value", () => {
     for (const level of ["Implementable", "IMPLEMENTABLE", "certified", "", "conformant"]) {
       const { findings, level: inForce } = run(withPid8Usage("RE", level));
       const defects = malformed(findings);
@@ -527,8 +527,8 @@ describe("a refused claim is never the level echoed (AC17 to AC20)", () => {
     const baseline = run(violating()).findings;
     expect(baseline).toHaveLength(2);
     expect(baseline.map((f) => f.code)).toEqual([
-      FINDING_CODES.PROFILE_VALUE_NOT_IN_SET,
-      FINDING_CODES.PROFILE_REQUIRED_ABSENT,
+      HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET,
+      HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
     ]);
     for (const level of PROFILE_LEVELS) {
       expect(run(violating(level)).findings).toEqual(baseline);

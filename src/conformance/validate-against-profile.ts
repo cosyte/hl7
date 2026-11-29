@@ -13,7 +13,7 @@
  * 1. **Never throws.** Any message × any profile × any resolution argument
  *    (even a malformed one, or a value cast through `any`) yields a
  *    {@link ConformanceResult}, never an exception. A malformed profile or
- *    resolution argument becomes `PROFILE_MALFORMED` findings.
+ *    resolution argument becomes `HL7_PROFILE_MALFORMED` findings.
  * 2. **Valid ⇒ zero findings**, and **zero findings is NOT an attestation**,
  *    it means no *declared* rule was violated, nothing more (see
  *    {@link ConformanceResult}).
@@ -274,7 +274,7 @@ function checkCardinality(
     return;
   }
   // `min` is only checked when the element is present (count > 0). An absent
-  // Required element is reported as PROFILE_REQUIRED_ABSENT (a usage finding),
+  // Required element is reported as HL7_PROFILE_REQUIRED_ABSENT (a usage finding),
   // never a second cardinality finding; an absent optional element is fine.
   if (typeof min === "number" && count > 0 && count < min) {
     out.push(F.cardinality(locus, count, card, unit, severity));
@@ -510,7 +510,7 @@ function checkSegment(
  * conformance profile and return typed findings.
  *
  * **Never throws.** A well-formed profile is evaluated rule by rule; a
- * malformed profile is reported as `PROFILE_MALFORMED` findings (the engine
+ * malformed profile is reported as `HL7_PROFILE_MALFORMED` findings (the engine
  * does not validate against a profile it cannot trust: never a silent pass).
  * Either way you get a {@link ConformanceResult}. For fail-fast authoring, run
  * {@link defineConformanceProfile} first: it throws on a malformed profile.
@@ -531,18 +531,18 @@ function checkSegment(
  * conditional such as `C(R/X)` writes down, or the ones IHE states for the bare
  * `C` and `CE` codes. A rule that declares none takes the outcome of a matching
  * {@link UsageResolution} in `resolutions` instead. Declaring both at one locus
- * is `PROFILE_MALFORMED`. With neither, the rule is evaluated exactly as a `C`
+ * is `HL7_PROFILE_MALFORMED`. With neither, the rule is evaluated exactly as a `C`
  * rule is: presence not evaluated, every other constraint applied as usual.
  *
  * **A predicate the message cannot decide is reported, never guessed.** It
- * yields a `PROFILE_CONDITION_UNEVALUATABLE` finding and the element's presence
+ * yields a `HL7_PROFILE_CONDITION_UNEVALUATABLE` finding and the element's presence
  * is not assessed, so an unassessed conditional can never hide inside an empty
  * findings list.
  *
  * **A value set may be bound to the coding system its codes come from.** A rule
  * that declares {@link FieldRule.codingSystem} has the message's own
  * coding-system component compared against it by resolved identity, per present
- * repetition, and a mismatch is `PROFILE_CODING_SYSTEM_MISMATCH`: a distinct
+ * repetition, and a mismatch is `HL7_PROFILE_CODING_SYSTEM_MISMATCH`: a distinct
  * code, so "a code we do not accept" and "a code that looks right but claims
  * the wrong system" stop being one answer. The check is additive and opt-in: a
  * rule that declares no binding behaves exactly as it always has. Still no code
@@ -554,10 +554,10 @@ function checkSegment(
  * usage code whose cardinality is IMPLIED rather than declared (`R` is
  * `[1..1]`, `RE` and `O` are `[0..1]`, `X` is `[0..0]`; a component has no
  * repetition construct, so each reduces to presence). Per present repetition,
- * `R` with nothing at that component is `PROFILE_REQUIRED_ABSENT` and `X` with
- * something there is `PROFILE_NOT_PERMITTED`, both at a locus naming the
+ * `R` with nothing at that component is `HL7_PROFILE_REQUIRED_ABSENT` and `X` with
+ * something there is `HL7_PROFILE_NOT_PERMITTED`, both at a locus naming the
  * component. Content at an index the rule does NOT declare is
- * `PROFILE_UNDECLARED_CONTENT`, one finding per undeclared index per
+ * `HL7_PROFILE_UNDECLARED_CONTENT`, one finding per undeclared index per
  * repetition: the methodology counts content in an element the profile never
  * specified as a conformance violation rather than harmless extra content. A
  * field rule that declares no `components` declares no depth and is checked
@@ -572,14 +572,14 @@ function checkSegment(
  * level's own terminus at profile-shape time: every segment, field and
  * component rule must declare a usage, and that usage must be `R`, `RE` or `X`
  * or a declared conditional whose outcomes are drawn from those three. A claim
- * that fails is `PROFILE_MALFORMED`, and a refused claim is never the level
+ * that fails is `HL7_PROFILE_MALFORMED`, and a refused claim is never the level
  * echoed on the result. The level changes no message check at all: it decides
  * which findings the PROFILE is refused for, never which findings a MESSAGE
  * produces.
  *
  * Omitting `resolutions` (or passing `undefined`) is the same as passing an
  * empty list. Any OTHER value that is not a list of well-formed resolutions is
- * a `PROFILE_MALFORMED` finding, never read as "no resolutions": a mis-typed
+ * a `HL7_PROFILE_MALFORMED` finding, never read as "no resolutions": a mis-typed
  * argument must not return a clean result for elements nothing checked.
  *
  * @param message - a parsed message from {@link parseHL7}.

@@ -32,7 +32,7 @@ import {
   renderDerivationReport,
   renderRegistryModule,
 } from "../scripts/generate-message-structures.js";
-import { analyzeMessageStructure, parseHL7, WARNING_CODES } from "../src/index.js";
+import { analyzeMessageStructure, parseHL7, HL7_WARNING_CODES } from "../src/index.js";
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REAL_VENDOR = path.join(REPO_ROOT, VENDOR_DIR);
@@ -140,7 +140,7 @@ describe("AC12: an unresolvable pair is reported, and the parser stays silent on
       const msg = parseHL7(raw);
       expect(msg.structure.recognized).toBe(false);
       expect(
-        msg.warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP),
+        msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP),
       ).toHaveLength(0);
       expect(
         analyzeMessageStructure(pair.messageCode, pair.triggerEvent, new Set()).recognized,

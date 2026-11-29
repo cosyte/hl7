@@ -6,7 +6,7 @@
  * - {@link collectProfileDefects}: **total over `unknown`, never throws.** It
  *   returns a list of structural {@link ProfileDefect}s (empty ⇒ well-formed).
  *   {@link validateAgainstProfile} calls it first and, on any defect, returns
- *   `PROFILE_MALFORMED` findings instead of validating a profile it cannot
+ *   `HL7_PROFILE_MALFORMED` findings instead of validating a profile it cannot
  *   trust (never a silent pass).
  * - {@link defineConformanceProfile}: the **fail-fast authoring** helper. It
  *   runs the same collector and **throws {@link ProfileDefinitionError}** on the
@@ -67,7 +67,7 @@ const SEVERITIES: readonly string[] = ["error", "warning", "info"];
 
 /**
  * One structural defect in a profile: the PHI-free `detail` plus a best-effort
- * {@link FindingLocus} (so the engine can attach it to a `PROFILE_MALFORMED`
+ * {@link FindingLocus} (so the engine can attach it to a `HL7_PROFILE_MALFORMED`
  * finding). When the defect is above segment level, `locus.segment` is the
  * sentinel `"(profile)"`.
  *
@@ -492,7 +492,7 @@ export function collectProfileDefects(profile: unknown): readonly ProfileDefect[
  * so a token the grammar rejects is ONE defect however many ways it is wrong.
  * The literal `C(a/b)` is the case worth naming: it is at once the reserved
  * placeholder notation and a token whose outcomes are not simple codes, and it
- * yields exactly ONE `PROFILE_MALFORMED` finding, not one for each reading.
+ * yields exactly ONE `HL7_PROFILE_MALFORMED` finding, not one for each reading.
  *
  * The defect names the rule's position and the codes it expected, and never the
  * token declared: a token the grammar refuses is free text by definition. A

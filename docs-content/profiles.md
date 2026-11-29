@@ -28,11 +28,11 @@ const msg = parseHL7(raw, profiles.epic);
 msg.meta.timestamp?.matchedFormat; // => "MM/DD/YYYY HH:mm:ss"
 msg.patient?.dateOfBirth?.year; // => 1980
 msg.part("ZDP")?.get("departmentCode")?.value; // => "CARDIOLOGY"
-msg.warnings.some((w) => w.code === "UNKNOWN_SEGMENT"); // => false
+msg.warnings.some((w) => w.code === "HL7_UNKNOWN_SEGMENT"); // => false
 msg.profile?.lineage; // => ["epic"]
 ```
 
-A Z-segment the profile declares raises no `UNKNOWN_SEGMENT` warning.
+A Z-segment the profile declares raises no `HL7_UNKNOWN_SEGMENT` warning.
 
 ## Write a profile for your sender
 

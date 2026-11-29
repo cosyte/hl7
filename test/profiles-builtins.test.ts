@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { parseHL7, profiles, WARNING_CODES, defineProfile } from "../src/index.js";
+import { parseHL7, profiles, HL7_WARNING_CODES, defineProfile } from "../src/index.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const loadFixture = (relPath: string): string =>
@@ -58,14 +58,16 @@ describe("profiles.epic: fixture parity", () => {
     expect(withP.rawSegments.length).toBe(without.rawSegments.length);
   });
 
-  it("without profile: UNKNOWN_SEGMENT present (ZDP, ZRS declared in epic)", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present (ZDP, ZRS declared in epic)", () => {
     const without = parseHL7(fixture);
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.epic: UNKNOWN_SEGMENT absent for declared ZDP/ZRS", () => {
+  it("with profiles.epic: HL7_UNKNOWN_SEGMENT absent for declared ZDP/ZRS", () => {
     const withP = parseHL7(fixture, profiles.epic);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 
@@ -90,14 +92,16 @@ describe("profiles.epic: fixture parity", () => {
 describe("profiles.cerner: fixture parity", () => {
   const fixture = loadFixture("cerner/oru-r01.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for ZDS/ZCO", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present for ZDS/ZCO", () => {
     const without = parseHL7(fixture);
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.cerner: UNKNOWN_SEGMENT absent for ZDS/ZCO", () => {
+  it("with profiles.cerner: HL7_UNKNOWN_SEGMENT absent for ZDS/ZCO", () => {
     const withP = parseHL7(fixture, profiles.cerner);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 
@@ -126,17 +130,19 @@ describe("profiles.meditech: fixture parity", () => {
   // (YYYYMMDDHHMM) timestamps both public MEDITECH specs confirm.
   const fixture = loadFixture("meditech/dft-p03.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for ZF1/ZF2", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present for ZF1/ZF2", () => {
     const without = parseHL7(fixture);
     // MEDITECH MSH-7 '202501151430' is 12 digits: HL7 strict-TS accepts it
     // (YYYYMMDDHHmm is a valid partial), so NO TIMESTAMP_FALLBACK warning
-    // in the without-profile case. But UNKNOWN_SEGMENT IS expected for ZF1/ZF2.
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    // in the without-profile case. But HL7_UNKNOWN_SEGMENT IS expected for ZF1/ZF2.
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.meditech: UNKNOWN_SEGMENT absent for ZF1/ZF2", () => {
+  it("with profiles.meditech: HL7_UNKNOWN_SEGMENT absent for ZF1/ZF2", () => {
     const withP = parseHL7(fixture, profiles.meditech);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 
@@ -168,14 +174,16 @@ describe("profiles.meditech: fixture parity", () => {
 describe("profiles.athena: fixture parity", () => {
   const fixture = loadFixture("athena/adt-a01.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for ZCA", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present for ZCA", () => {
     const without = parseHL7(fixture);
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.athena: UNKNOWN_SEGMENT absent for ZCA", () => {
+  it("with profiles.athena: HL7_UNKNOWN_SEGMENT absent for ZCA", () => {
     const withP = parseHL7(fixture, profiles.athena);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 
@@ -205,14 +213,16 @@ describe("profiles.athena: fixture parity", () => {
 describe("profiles.genericLab: fixture parity", () => {
   const fixture = loadFixture("genericLab/oru-r01.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for ZLB/ZNT", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present for ZLB/ZNT", () => {
     const without = parseHL7(fixture);
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.genericLab: UNKNOWN_SEGMENT absent", () => {
+  it("with profiles.genericLab: HL7_UNKNOWN_SEGMENT absent", () => {
     const withP = parseHL7(fixture, profiles.genericLab);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 
@@ -231,14 +241,16 @@ describe("profiles.genericLab: fixture parity", () => {
 describe("profiles.visage: fixture parity (Visage 7 imaging/PACS ZDS)", () => {
   const fixture = loadFixture("visage/orm-o01.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for ZDS", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present for ZDS", () => {
     const without = parseHL7(fixture);
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.visage: UNKNOWN_SEGMENT absent for declared ZDS", () => {
+  it("with profiles.visage: HL7_UNKNOWN_SEGMENT absent for declared ZDS", () => {
     const withP = parseHL7(fixture, profiles.visage);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 
@@ -264,15 +276,21 @@ describe("profiles.philips: fixture parity (Vue PACS IS Link Z-segments)", () =>
   const orm = loadFixture("philips/orm-o01.hl7");
   const adt = loadFixture("philips/adt-a08.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for the Vue PACS Z-segments", () => {
-    expect(parseHL7(orm).warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
-    expect(parseHL7(adt).warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+  it("without profile: HL7_UNKNOWN_SEGMENT present for the Vue PACS Z-segments", () => {
+    expect(parseHL7(orm).warnings.map((w) => w.code)).toContain(
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
+    expect(parseHL7(adt).warnings.map((w) => w.code)).toContain(
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
   });
 
-  it("with profiles.philips: UNKNOWN_SEGMENT absent for all declared Z-segments", () => {
+  it("with profiles.philips: HL7_UNKNOWN_SEGMENT absent for all declared Z-segments", () => {
     for (const fixture of [orm, adt]) {
       const withP = parseHL7(fixture, profiles.philips);
-      const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+      const zSegWarnings = withP.warnings.filter(
+        (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+      );
       expect(zSegWarnings).toHaveLength(0);
     }
   });
@@ -338,14 +356,16 @@ describe("profiles.philips: fixture parity (Vue PACS IS Link Z-segments)", () =>
 describe("profiles.va: fixture parity (VA VistA Radiology/NucMed ZDS on ORU)", () => {
   const fixture = loadFixture("va/oru-r01.hl7");
 
-  it("without profile: UNKNOWN_SEGMENT present for ZDS", () => {
+  it("without profile: HL7_UNKNOWN_SEGMENT present for ZDS", () => {
     const without = parseHL7(fixture);
-    expect(without.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(without.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
-  it("with profiles.va: UNKNOWN_SEGMENT absent for declared ZDS", () => {
+  it("with profiles.va: HL7_UNKNOWN_SEGMENT absent for declared ZDS", () => {
     const withP = parseHL7(fixture, profiles.va);
-    const zSegWarnings = withP.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zSegWarnings = withP.warnings.filter(
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
+    );
     expect(zSegWarnings).toHaveLength(0);
   });
 

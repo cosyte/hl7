@@ -94,7 +94,7 @@ table, case and all. Anything else is outside the table: an RXA-20 falls to
 - **Not a table code.** A lowercase `cp` or `d`, `DEL`, `Z`.
 - **The HL7 null.** `""` is present and is not a code.
 - **Whitespace around the code.** `" D"` or `"CP "`. The parser still trims the
-  field and reports `FIELD_WHITESPACE_TRIMMED`, so `actionCode` reads `D`, but
+  field and reports `HL7_FIELD_WHITESPACE_TRIMMED`, so `actionCode` reads `D`, but
   the record is `undetermined`, not `delete-requested`.
 - **A VT or FS byte inside the field.** The parser removes it, as it does for a
   result status; the field did not arrive as exactly one code.

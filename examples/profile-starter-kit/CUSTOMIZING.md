@@ -100,7 +100,7 @@ pnpm typecheck
 Replace `test/fixtures/sample.hl7` with a real (de-identified) message
 from your integration. Update `test/profile.test.ts` to assert:
 
-- Your Z-segments no longer emit `UNKNOWN_SEGMENT` warnings with the
+- Your Z-segments no longer emit `HL7_UNKNOWN_SEGMENT` warnings with the
   profile applied.
 - Named fields are accessible via `segment.get(name)`.
 - Total warning count with the profile is ≤ the count without it.

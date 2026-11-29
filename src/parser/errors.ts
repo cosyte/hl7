@@ -20,26 +20,39 @@ import type { WarningCode } from "./warnings.js";
  *
  * @example
  * ```ts
- * import { parseHL7, FATAL_CODES, Hl7ParseError } from "@cosyte/hl7";
+ * import { parseHL7, HL7_FATAL_CODES, Hl7ParseError } from "@cosyte/hl7";
  * try {
  *   parseHL7("");
  * } catch (err) {
- *   if (err instanceof Hl7ParseError && err.code === FATAL_CODES.EMPTY_INPUT) {
+ *   if (err instanceof Hl7ParseError && err.code === HL7_FATAL_CODES.HL7_EMPTY_INPUT) {
  *     // handle empty input
  *   }
  * }
  * ```
  */
-export const FATAL_CODES = {
-  NO_MSH_SEGMENT: "NO_MSH_SEGMENT",
-  MSH_TOO_SHORT: "MSH_TOO_SHORT",
-  INVALID_ENCODING_CHARACTERS: "INVALID_ENCODING_CHARACTERS",
-  EMPTY_INPUT: "EMPTY_INPUT",
+export const HL7_FATAL_CODES = {
+  HL7_NO_MSH_SEGMENT: "HL7_NO_MSH_SEGMENT",
+  HL7_MSH_TOO_SHORT: "HL7_MSH_TOO_SHORT",
+  HL7_INVALID_ENCODING_CHARACTERS: "HL7_INVALID_ENCODING_CHARACTERS",
+  HL7_EMPTY_INPUT: "HL7_EMPTY_INPUT",
 } as const;
 
 /**
- * The four Tier-3 fatal codes, the type over the `FATAL_CODES` registry.
- * `FATAL_CODES` is locked at four, so an exhaustive `switch` over a
+ * The fatal codes under their names from before the `HL7_` prefix. Each key is an old name and each
+ * value the prefixed code it became, so a comparison written through this object keeps working.
+ *
+ * @deprecated Use {@link HL7_FATAL_CODES}. This object is removed in the next minor release.
+ */
+export const FATAL_CODES = {
+  NO_MSH_SEGMENT: HL7_FATAL_CODES.HL7_NO_MSH_SEGMENT,
+  MSH_TOO_SHORT: HL7_FATAL_CODES.HL7_MSH_TOO_SHORT,
+  INVALID_ENCODING_CHARACTERS: HL7_FATAL_CODES.HL7_INVALID_ENCODING_CHARACTERS,
+  EMPTY_INPUT: HL7_FATAL_CODES.HL7_EMPTY_INPUT,
+} as const;
+
+/**
+ * The four Tier-3 fatal codes, the type over the `HL7_FATAL_CODES` registry.
+ * `HL7_FATAL_CODES` is locked at four, so an exhaustive `switch` over a
  * `FatalCode` value stays exhaustive.
  *
  * **It is not the whole type of `Hl7ParseError.code`.** Under
@@ -53,19 +66,19 @@ export const FATAL_CODES = {
  * import type { FatalCode } from "@cosyte/hl7";
  * function describe(code: FatalCode): string {
  *   switch (code) {
- *     case "EMPTY_INPUT":
+ *     case "HL7_EMPTY_INPUT":
  *       return "input was empty";
- *     case "NO_MSH_SEGMENT":
+ *     case "HL7_NO_MSH_SEGMENT":
  *       return "missing MSH";
- *     case "MSH_TOO_SHORT":
+ *     case "HL7_MSH_TOO_SHORT":
  *       return "MSH truncated";
- *     case "INVALID_ENCODING_CHARACTERS":
+ *     case "HL7_INVALID_ENCODING_CHARACTERS":
  *       return "bad MSH-1/MSH-2";
  *   }
  * }
  * ```
  */
-export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
+export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
 
 /**
  * Thrown by `parseHL7` when the input violates one of the 4 unrecoverable
@@ -102,7 +115,7 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * doing so would move more clinical content into the unredacted field.
  *
  * Test for the fatal codes you handle and treat any other `code` as an
- * escalated warning: `err.code in FATAL_CODES` tells the two apart, and a
+ * escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a
  * `switch` over `err.code` that lists the four fatal codes needs a `default`
  * branch for the escalated warnings.
  *
@@ -112,7 +125,7 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * try {
  *   parseHL7("");
  * } catch (err) {
- *   if (err instanceof Hl7ParseError && err.code === "EMPTY_INPUT") {
+ *   if (err instanceof Hl7ParseError && err.code === "HL7_EMPTY_INPUT") {
  *     // handle empty input: err.position, err.snippet available
  *   }
  * }

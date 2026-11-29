@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { stripMllp, emitIfFramed } from "../src/parser/mllp.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 describe("parser/mllp: stripMllp", () => {
   it("returns input unchanged when no framing bytes are present", () => {
@@ -37,13 +37,13 @@ describe("parser/mllp: stripMllp", () => {
     expect(r.wasFramed).toBe(true);
   });
 
-  it("emitIfFramed fires exactly one MLLP_FRAMING_STRIPPED warning when wasFramed is true", () => {
+  it("emitIfFramed fires exactly one HL7_MLLP_FRAMING_STRIPPED warning when wasFramed is true", () => {
     const warnings: Hl7ParseWarning[] = [];
     emitIfFramed({ stripped: "x", wasFramed: true }, (w) => warnings.push(w), {
       segmentIndex: 0,
     });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.MLLP_FRAMING_STRIPPED);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED);
   });
 
   it("emitIfFramed emits nothing when wasFramed is false", () => {

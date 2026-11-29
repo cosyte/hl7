@@ -15,7 +15,7 @@
  * this on every run rather than trusting the paragraph.
  *
  * The warning codes are read from the registry rather than listed here, so a
- * code added to or removed from `WARNING_CODES` moves the emitted constraint
+ * code added to or removed from `HL7_WARNING_CODES` moves the emitted constraint
  * with it and needs no edit in this file.
  *
  * DECLARATION ORDER IS LOAD-BEARING. The Zod renderer emits one `const` per
@@ -25,7 +25,7 @@
  */
 
 import { compareCodeUnits } from "../../parser/code-order.js";
-import { WARNING_CODES } from "../../parser/warnings.js";
+import { HL7_WARNING_CODES } from "../../parser/warnings.js";
 
 /**
  * One node in the measured shape: a scalar, an enumeration of string values, an
@@ -120,7 +120,7 @@ function optional(name: string, node: ShapeNode): ShapeMember {
  * equality with the registry is what the fidelity check asserts; the ordering
  * is only about a stable diff.
  */
-const WARNING_CODE_VALUES: readonly string[] = Object.values(WARNING_CODES)
+const WARNING_CODE_VALUES: readonly string[] = Object.values(HL7_WARNING_CODES)
   .slice()
   .sort(compareCodeUnits);
 

@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseHL7, ProfileDefinitionError, WARNING_CODES } from "../src/index.js";
+import { parseHL7, ProfileDefinitionError, HL7_WARNING_CODES } from "../src/index.js";
 import type { CustomSegmentDefinition, Profile } from "../src/parser/types.js";
 import { defineProfile, type DefineProfileOptions } from "../src/profiles/define.js";
 
@@ -608,7 +608,7 @@ describe("AC-10: an empty declaration is accepted and does nothing", () => {
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
     expect(msg.segments("PID")[0]?.get("siteMrn")).toBeUndefined();
     expect(msg.segments("PID")[0]?.get("anything")).toBeUndefined();
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(msg.toString()).toBe(CLINICAL_MESSAGE);
   });
 });
@@ -648,7 +648,7 @@ describe("AC-12: unknown-segment warnings are unmoved by an override map", () =>
     const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const raw = BASE_MSH + "PID|1||MRN123\rZZZ|foo\r";
     const msg = parseHL7(raw, profile);
-    const zzz = msg.warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_SEGMENT);
+    const zzz = msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(zzz).toHaveLength(1);
     expect(zzz[0]?.position.segmentIndex).toBe(2);
   });
@@ -656,13 +656,13 @@ describe("AC-12: unknown-segment warnings are unmoved by an override map", () =>
   it("no standard segment named only in the override map warns", () => {
     const profile = defineProfile({ name: "site", segmentOverrides: SITE_OVERRIDES });
     const msg = parseHL7(CLINICAL_MESSAGE, profile);
-    expect(msg.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNKNOWN_SEGMENT);
+    expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 
   it("an override on a standard segment does not claim it the way customSegments claims a Z", () => {
     // The two maps answer different questions and this pins that they stay
     // apart: the override map feeds name resolution only, never the
-    // profile-claim check that suppresses UNKNOWN_SEGMENT.
+    // profile-claim check that suppresses HL7_UNKNOWN_SEGMENT.
     const profile = defineProfile({
       name: "site",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },

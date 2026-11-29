@@ -209,7 +209,7 @@ describe("emitMessage: zero-segment guard", () => {
   it("throws a typed Error when rawSegments is empty", () => {
     // Synthetic message with zero segments: only reachable via direct
     // `new Hl7Message({...})` construction. parseHL7 rejects such inputs
-    // upstream with NO_MSH_SEGMENT.
+    // upstream with HL7_NO_MSH_SEGMENT.
     const empty = new Hl7Message({
       segments: [],
       encodingCharacters: DEFAULT_ENCODING_CHARACTERS,

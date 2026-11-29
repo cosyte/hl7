@@ -24,14 +24,14 @@
  *
  * Only an ABSENT argument (or `undefined`) means "no resolutions". Every other
  * value that is not a list of well-formed resolutions is a defect reported as
- * `PROFILE_MALFORMED`: a string, `null`, a number, a bare single resolution
+ * `HL7_PROFILE_MALFORMED`: a string, `null`, a number, a bare single resolution
  * rather than a list, or a list carrying a member that is not a well-formed
  * resolution. Reading a mis-typed argument as "none" would return a clean
  * zero-finding result for elements that were never checked.
  *
  * ## How many diagnostics co-occurring defects produce
  *
- * One `PROFILE_MALFORMED` finding per DEFECT, and a resolution defect counts
+ * One `HL7_PROFILE_MALFORMED` finding per DEFECT, and a resolution defect counts
  * PER LOCUS rather than per resolution. Where two rules below both fire at one
  * locus, exactly one finding is emitted, and it is the one whose defect makes
  * the resolution unusable WHATEVER its outcome. In precedence order, highest

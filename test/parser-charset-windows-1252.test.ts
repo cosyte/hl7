@@ -18,7 +18,7 @@ import { canonicalCharset, resolveCharset } from "../src/parser/charset.js";
 import { parseHL7 } from "../src/parser/index.js";
 import { chunkDecoder, normalizeBuffer } from "../src/parser/normalize.js";
 import { readMessages, readSegments } from "../src/parser/read.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 /**
  * The WHATWG Encoding index for windows-1252, bytes 0x80 to 0x9F. The five bytes Windows leaves
@@ -86,9 +86,9 @@ function charsetCodes(warnings: readonly Hl7ParseWarning[]): string[] {
     .map((w) => w.code)
     .filter(
       (c) =>
-        c === WARNING_CODES.UNKNOWN_CHARSET ||
-        c === WARNING_CODES.UNSUPPORTED_CHARSET ||
-        c === WARNING_CODES.ENCODING_MISMATCH,
+        c === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET ||
+        c === HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET ||
+        c === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
     );
 }
 
@@ -203,19 +203,19 @@ describe("parseHL7: WINDOWS-1252 declared in MSH-18 or asked for in options.char
     expect(msg.get("PID.5.1")?.codePointAt(3)).toBe(0x80);
   });
 
-  it("warns ENCODING_MISMATCH when options.charset WINDOWS-1252 disagrees with MSH-18 8859/1, and the option wins", () => {
+  it("warns HL7_ENCODING_MISMATCH when options.charset WINDOWS-1252 disagrees with MSH-18 8859/1, and the option wins", () => {
     const msg = parseHL7(messageWithByte("8859/1", 0x80), { charset: "WINDOWS-1252" });
-    expect(charsetCodes(msg.warnings)).toEqual([WARNING_CODES.ENCODING_MISMATCH]);
+    expect(charsetCodes(msg.warnings)).toEqual([HL7_WARNING_CODES.HL7_ENCODING_MISMATCH]);
     expect(msg.get("PID.5.1")?.codePointAt(3)).toBe(0x20ac);
   });
 
-  it("warns ENCODING_MISMATCH the other way round too, and reads latin1", () => {
+  it("warns HL7_ENCODING_MISMATCH the other way round too, and reads latin1", () => {
     const msg = parseHL7(messageWithByte("WINDOWS-1252", 0x80), { charset: "8859/1" });
-    expect(charsetCodes(msg.warnings)).toEqual([WARNING_CODES.ENCODING_MISMATCH]);
+    expect(charsetCodes(msg.warnings)).toEqual([HL7_WARNING_CODES.HL7_ENCODING_MISMATCH]);
     expect(msg.get("PID.5.1")?.codePointAt(3)).toBe(0x80);
   });
 
-  it("raises no ENCODING_MISMATCH for a synonym pair (CP1252 vs WINDOWS-1252)", () => {
+  it("raises no HL7_ENCODING_MISMATCH for a synonym pair (CP1252 vs WINDOWS-1252)", () => {
     const msg = parseHL7(messageWithByte("WINDOWS-1252", 0x93), { charset: "cp1252" });
     expect(charsetCodes(msg.warnings)).toEqual([]);
     expect(msg.get("PID.5.1")?.codePointAt(3)).toBe(0x201c);

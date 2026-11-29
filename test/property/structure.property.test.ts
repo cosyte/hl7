@@ -15,10 +15,10 @@ import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
 import {
-  FATAL_CODES,
+  HL7_FATAL_CODES,
   Hl7ParseError,
   MESSAGE_STRUCTURE_DEFINITIONS,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   parseHL7,
 } from "../../src/index.js";
 import { hostileInput, quirkyMessageRaw, specCleanMessageRaw } from "./_arbitraries.js";
@@ -26,7 +26,7 @@ import { hostileInput, quirkyMessageRaw, specCleanMessageRaw } from "./_arbitrar
 // The pull-request depth this file ran at before the shared runner, kept; the nightly run's
 // COSYTE_PROPERTY_RUNS wins over it (property-depth: kept, not lowered).
 const RUN_CONFIG = { numRuns: 400 } as const;
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(HL7_FATAL_CODES));
 
 /** Every (code, trigger) pair the registry recognizes, plus unmodelled ones. */
 const RECOGNIZED_PAIRS: readonly (readonly [string, string])[] = MESSAGE_STRUCTURE_DEFINITIONS.map(
@@ -87,9 +87,10 @@ describe("AC14: structural findings are additive warnings and never a refusal", 
           expect(msg).toBeDefined();
           // Every structural finding is Tier-2, on the warnings array only.
           const structural =
-            msg?.warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP) ?? [];
+            msg?.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP) ??
+            [];
           for (const w of structural) {
-            expect(w.code).toBe(WARNING_CODES.MISSING_EXPECTED_GROUP);
+            expect(w.code).toBe(HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP);
             expect(typeof w.message).toBe("string");
           }
         },
@@ -127,7 +128,7 @@ describe("AC14: structural findings are additive warnings and never a refusal", 
           const absent = msg.structure.requiredSegments.filter((s) => !present.has(s));
           expect([...msg.structure.missingSegments]).toEqual(absent);
           expect(
-            msg.warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP),
+            msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP),
           ).toHaveLength(absent.length);
         },
       ),
@@ -154,7 +155,7 @@ describe("AC14: structural findings are additive warnings and never a refusal", 
           for (const seg of segments) lines.push(`${seg}|1|${payload}|${payload}`);
           const msg = parseHL7(`${lines.join("\r")}\r`);
           for (const w of msg.warnings) {
-            if (w.code !== WARNING_CODES.MISSING_EXPECTED_GROUP) continue;
+            if (w.code !== HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP) continue;
             expect(w.message).not.toContain(payload);
             expect(w.message).not.toContain("MSGID1");
           }
@@ -170,7 +171,7 @@ describe("AC14: structural findings are additive warnings and never a refusal", 
         const msg = parseOrFatal(raw);
         if (msg === undefined) return;
         const structural = msg.warnings.filter(
-          (w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP,
+          (w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
         );
         // Silence on an unrecognized type; never a finding without an entry.
         if (!msg.structure.recognized) expect(structural).toHaveLength(0);

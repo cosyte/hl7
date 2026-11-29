@@ -5,7 +5,7 @@
  * resolution with a UTF-8 fallback.
  *
  * The canonical preprocessing order is:
- *   1. EMPTY_INPUT check (fatal)
+ *   1. HL7_EMPTY_INPUT check (fatal)
  *   2. BOM strip (silent)
  *   3. MLLP strip
  *   4. Line-ending normalization (this module)
@@ -19,7 +19,7 @@ import { Buffer } from "node:buffer";
 
 import { decodeWindows1252, resolveCharset } from "./charset.js";
 import { Hl7ParseError } from "./errors.js";
-import { WARNING_CODES, unknownCharset, unsupportedCharset } from "./warnings.js";
+import { HL7_WARNING_CODES, unknownCharset, unsupportedCharset } from "./warnings.js";
 import type { Hl7ParseWarning } from "./warnings.js";
 
 /**
@@ -82,7 +82,7 @@ type EmitFn = (warning: Hl7ParseWarning) => void;
  * Converts `\r\n` and standalone `\n` characters to `\r`; existing `\r`
  * characters are preserved. The replacement order matters: `\r\n` is handled
  * first so the sequence is not counted twice. Empty and whitespace-only input
- * is returned unchanged: the `EMPTY_INPUT` fatal is `parseHL7`'s
+ * is returned unchanged: the `HL7_EMPTY_INPUT` fatal is `parseHL7`'s
  * responsibility, as is stripping a leading UTF-8 BOM, which is preserved here.
  *
  * @example
@@ -114,9 +114,9 @@ export function normalize(input: string): string {
  *    `8859/11` are NOT decoded: Node's ICU aliases them to windows-1254/874,
  *    which remap the C1 range: so they take the verbatim path below);
  *  - a **recognized-but-not-decoded** set (the multibyte / ISO-2022 East-Asian
- *    sets, UTF-16/32) preserves the bytes verbatim and emits `UNSUPPORTED_CHARSET`;
+ *    sets, UTF-16/32) preserves the bytes verbatim and emits `HL7_UNSUPPORTED_CHARSET`;
  *  - an **unrecognized** label preserves the bytes verbatim and emits
- *    `UNKNOWN_CHARSET`.
+ *    `HL7_UNKNOWN_CHARSET`.
  *
  * The fail-safe never guesses an encoding and never silently corrupts: an
  * undecoded / un-decodable set is preserved as a `latin1` byte reading, not
@@ -130,7 +130,7 @@ export function normalize(input: string): string {
  * undeclared-UTF-8 feed); non-UTF-8 bytes under that default preserve verbatim +
  * warn rather than corrupt.
  *
- * Callers remain responsible for the `EMPTY_INPUT` fatal check,
+ * Callers remain responsible for the `HL7_EMPTY_INPUT` fatal check,
  * BOM stripping, and MLLP framing removal on the returned text.
  *
  * `latin1`, when given, is `input` already read through `latin1`. The text
@@ -181,12 +181,12 @@ export function normalizeBuffer(
       return normalize(decoder.decode(input));
     } catch {
       // A byte the set does not define: the bytes are kept verbatim below, with
-      // UNSUPPORTED_CHARSET, as for a set the parser does not decode (every set it
+      // HL7_UNSUPPORTED_CHARSET, as for a set the parser does not decode (every set it
       // decodes is a recognized one).
     }
   }
-  // Verbatim path: recognized-but-not-decoded → UNSUPPORTED_CHARSET;
-  // unrecognized label → UNKNOWN_CHARSET.
+  // Verbatim path: recognized-but-not-decoded → HL7_UNSUPPORTED_CHARSET;
+  // unrecognized label → HL7_UNKNOWN_CHARSET.
   if (resolution.recognized) {
     emit(unsupportedCharset(CHARSET_POSITION, resolution.canonical));
   } else {
@@ -223,8 +223,8 @@ function latin1Chunk(bytes: Uint8Array): string {
 
 /**
  * A {@link ChunkDecoder} for `charset`: `latin1` for 8859/1 and for every set the parser keeps
- * verbatim, the parser's own table for WINDOWS-1252, and a strict `TextDecoder` for the others. Reports `UNSUPPORTED_CHARSET` or
- * `UNKNOWN_CHARSET` through `emit` when it is created, as `normalizeBuffer` does.
+ * verbatim, the parser's own table for WINDOWS-1252, and a strict `TextDecoder` for the others. Reports `HL7_UNSUPPORTED_CHARSET` or
+ * `HL7_UNKNOWN_CHARSET` through `emit` when it is created, as `normalizeBuffer` does.
  *
  * @example
  * ```ts
@@ -254,7 +254,7 @@ export function chunkDecoder(charset: string | undefined, emit: EmitFn): ChunkDe
           return strict.decode(bytes, { stream: !final });
         } catch {
           throw new Hl7ParseError(
-            WARNING_CODES.UNSUPPORTED_CHARSET,
+            HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
             `A byte is not valid in the declared character set (${resolution.canonical}). ` +
               "parseHL7 reads such a message verbatim, which a streamed read cannot do once it has " +
               "handed out earlier segments: parse the message whole with parseHL7.",

@@ -33,7 +33,7 @@
  * whether an element must, may, or must not appear:
  *
  * - **`R`**: Required. The element SHALL be present (with a value). Absent →
- *   {@link FINDING_CODES.PROFILE_REQUIRED_ABSENT}.
+ *   {@link HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT}.
  * - **`RE`**: Required but may be Empty. The element is supported and SHALL be
  *   sent when the sender has the data; its **absence is never a violation**
  *   (this engine cannot know whether the sender had the data).
@@ -48,7 +48,7 @@
  *   outcomes. With no predicate, the same non-evaluation as `C`.
  * - **`O`**: Optional. No presence constraint.
  * - **`X`**: Not supported / not permitted. The element SHALL NOT be present.
- *   Present → {@link FINDING_CODES.PROFILE_NOT_PERMITTED}.
+ *   Present → {@link HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED}.
  * - **`B`**: Backward Compatible. Presence is **not evaluated**, exactly as for
  *   `C`; the element's length / value-set / cardinality rules still apply when
  *   it IS present. See the note below on where that behavior comes from.
@@ -74,7 +74,7 @@
  * `implementable` is held to exactly that: `C`, `CE`, `O`, `B`, a conditional
  * whose outcomes are not all drawn from `R` / `RE` / `X`, and a rule that
  * declares no usage at all are each
- * {@link FINDING_CODES.PROFILE_MALFORMED} there, and none of them is refused at
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED} there, and none of them is refused at
  * any other level.
  *
  * @example
@@ -96,7 +96,7 @@ export type SimpleUsageCode = "R" | "RE" | "C" | "CE" | "O" | "X" | "B";
  * exactly one of them: the {@link ConditionPredicate} on its `condition`, which
  * the engine evaluates against the message, or a caller-supplied
  * {@link UsageResolution}. Declaring both at one locus is
- * {@link FINDING_CODES.PROFILE_MALFORMED}, never a silent preference.
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED}, never a silent preference.
  *
  * With neither supplied, the rule is evaluated exactly as a `C` rule with no
  * predicate is: presence not evaluated, every other constraint applied as
@@ -208,7 +208,7 @@ export const USAGE_CODES: readonly UsageCodeRegistryEntry[] = Object.freeze([
  * **The level is the author's CLAIM, checked for internal consistency.** hl7
  * verifies that a profile claiming `implementable` has actually removed the
  * optionality the level asserts is gone, and refuses the claim as
- * {@link FINDING_CODES.PROFILE_MALFORMED} when it has not. Nothing here is an
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED} when it has not. Nothing here is an
  * external or accredited attestation, and zero findings at `implementable`
  * level is still not one: see {@link ConformanceResult}.
  *
@@ -226,7 +226,7 @@ export type ProfileLevel = "standard" | "constrainable" | "implementable";
  *
  * Unlike {@link USAGE_CODES} this listing IS the accept-set: a
  * {@link ConformanceProfile.level} outside it is
- * {@link FINDING_CODES.PROFILE_MALFORMED}, and the {@link ProfileLevel} type
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED}, and the {@link ProfileLevel} type
  * refuses it at compile time where the author writes TypeScript.
  *
  * @example
@@ -273,7 +273,7 @@ export interface UsageOutcomes {
  *
  * A resolution whose locus matches no declared rule, matches more than one, or
  * matches a rule whose usage is not a declared conditional is a profile defect
- * ({@link FINDING_CODES.PROFILE_MALFORMED}), never a silent no-op.
+ * ({@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED}), never a silent no-op.
  *
  * @example
  * ```ts
@@ -300,12 +300,12 @@ export interface UsageResolution {
  * The coordinate narrows from the outside in: a `component` needs a `field`,
  * and a `subcomponent` needs a `component`. A location that skips a level names
  * no addressable element and is refused as
- * {@link FINDING_CODES.PROFILE_MALFORMED}, as is a location whose `segment` is
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED}, as is a location whose `segment` is
  * not a valid segment name.
  *
  * **A comparison statement needs a `field`.** A segment on its own has no
  * single content to compare, so a {@link ComparisonPredicate} whose location
- * stops at the segment is also `PROFILE_MALFORMED`. A
+ * stops at the segment is also `HL7_PROFILE_MALFORMED`. A
  * {@link PresencePredicate} may stop there: it asks whether the segment occurs.
  *
  * @example
@@ -391,7 +391,7 @@ export type PredicateVerb =
  * `does not match`.
  *
  * Unlike {@link USAGE_CODES}, this listing IS the accept-set: a verb outside it
- * is `PROFILE_MALFORMED`, and the {@link PredicateVerb} type refuses it at
+ * is `HL7_PROFILE_MALFORMED`, and the {@link PredicateVerb} type refuses it at
  * compile time where the author writes TypeScript.
  *
  * @example
@@ -474,12 +474,12 @@ export interface PresencePredicate {
  * omitted `component` and `subcomponent` both defaulting to `1` (a coded
  * element's code), exactly as a field rule's own `component` default does.
  * `values` must carry at least one entry: a comparison with no value list is
- * `PROFILE_MALFORMED`, and is a compile error where the author writes
+ * `HL7_PROFILE_MALFORMED`, and is a compile error where the author writes
  * TypeScript.
  *
  * **A comparison against an element the message does not carry is
  * unevaluatable**, not false: there is no content to compare. It is reported as
- * {@link FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE} rather than silently
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE} rather than silently
  * deciding the conditional.
  *
  * **The statement is quantified over repetitions and occurrences.** Where the
@@ -510,7 +510,7 @@ export interface ComparisonPredicate {
   /**
    * The value list, at least one entry. For `matches` / `does not match` each
    * entry is a regular-expression source; anything the platform cannot compile
-   * is `PROFILE_MALFORMED`.
+   * is `HL7_PROFILE_MALFORMED`.
    */
   readonly values: readonly string[];
 }
@@ -553,9 +553,9 @@ export interface ConnectedPredicate {
  * A rule declares one on its `condition`, and only a rule whose usage is
  * conditional (`C`, `CE`, or a declared conditional such as `C(RE/X)`) may
  * carry one: there is nothing for a predicate to decide anywhere else, so a
- * predicate on any other rule is `PROFILE_MALFORMED` rather than a silent
+ * predicate on any other rule is `HL7_PROFILE_MALFORMED` rather than a silent
  * no-op. A rule may not declare a predicate AND take a caller-supplied
- * resolution: that too is `PROFILE_MALFORMED`, so neither source is silently
+ * resolution: that too is `HL7_PROFILE_MALFORMED`, so neither source is silently
  * preferred over the other.
  *
  * **The predicate reads the message only.** It never makes a network call and
@@ -566,7 +566,7 @@ export interface ConnectedPredicate {
  * others.** A key set to `undefined` still declares it, so a statement
  * assembled from an options bag has to leave out the keys it does not use
  * rather than pass them through empty. A statement declaring two of them is
- * `PROFILE_MALFORMED`: the engine will not guess which question was meant,
+ * `HL7_PROFILE_MALFORMED`: the engine will not guess which question was meant,
  * because deciding a conditional element's usage from the wrong question turns
  * a required element into a permitted absence.
  *
@@ -593,7 +593,7 @@ export type ConditionPredicate = PresencePredicate | ComparisonPredicate | Conne
  * unconstrained on that side.
  *
  * **Cardinality `min` is checked only when the element is present.** An absent
- * **Required** element is reported as {@link FINDING_CODES.PROFILE_REQUIRED_ABSENT}
+ * **Required** element is reported as {@link HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT}
  * (a usage finding), not a cardinality finding: so a missing `R` field with
  * `cardinality.min = 1` yields exactly one finding, never two.
  *
@@ -623,13 +623,13 @@ export interface Cardinality {
  * `[1..1]` reduces to "present with a value exactly once" and `[0..0]` to
  * "absent or empty": the observable is a presence finding, never a count
  * finding. Declaring a `cardinality` here is
- * {@link FINDING_CODES.PROFILE_MALFORMED}, not a silently-honored extra
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED}, not a silently-honored extra
  * constraint.
  *
  * **Declaring component rules CLOSES the field's component set.** A field rule
  * that declares them says what that field's components are, so a present
  * repetition carrying a non-empty value at an index the rule does not declare
- * is {@link FINDING_CODES.PROFILE_UNDECLARED_CONTENT}. A field rule that
+ * is {@link HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT}. A field rule that
  * declares NONE declares no depth and is checked exactly as it always was: the
  * undeclared-content check can never fire for it. "None" means no component
  * rule reaches the engine, so an EMPTY list says exactly what omitting the
@@ -659,9 +659,9 @@ export interface ComponentRule {
    * never declared beside it.
    *
    * - **`R`**: a present repetition SHALL carry a non-empty value here.
-   *   Absent ⇒ {@link FINDING_CODES.PROFILE_REQUIRED_ABSENT}.
+   *   Absent ⇒ {@link HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT}.
    * - **`X`**: a present repetition SHALL NOT carry a value here. Present ⇒
-   *   {@link FINDING_CODES.PROFILE_NOT_PERMITTED}.
+   *   {@link HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED}.
    * - **`RE`** / **`O`**: no presence constraint.
    * - **`C`** / **`CE`** / **`B`** / a declared conditional: presence is **not
    *   evaluated**, on exactly the terms an undecided conditional field rule
@@ -740,7 +740,7 @@ export interface FieldRule {
    * one's usage is. Applied **per present repetition**.
    *
    * **Declaring them closes the field's component set**, which is what makes
-   * {@link FINDING_CODES.PROFILE_UNDECLARED_CONTENT} decidable: a present
+   * {@link HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT} decidable: a present
    * repetition carrying a non-empty value at an index no rule here declares is
    * content the profile never specified, and the HL7 conformance methodology
    * counts that as a conformance violation rather than harmless extra content
@@ -772,7 +772,7 @@ export interface FieldRule {
    * all match a binding of `LN`, because each resolves to the same registered
    * acronym. A repetition whose coding-system component resolves to anything
    * else, including nothing at all, is
-   * {@link FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH}.
+   * {@link HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH}.
    *
    * **Opt-in and independent.** Omitting it leaves a `valueSet` rule behaving
    * exactly as it always has. Declaring it adds a SECOND check rather than
@@ -782,7 +782,7 @@ export interface FieldRule {
    *
    * **Recognition is this library's own frozen subset, not the whole
    * registry.** An identifier it does not recognize is refused when the profile
-   * is defined ({@link FINDING_CODES.PROFILE_MALFORMED}), rather than silently
+   * is defined ({@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED}), rather than silently
    * compared against a system that cannot be resolved: so a local or
    * site-specific system cannot be bound, and a consumer with one keeps the
    * bare `valueSet`. A binding declared without a `valueSet` is refused the
@@ -893,7 +893,7 @@ export interface ConformanceProfile {
    * be `R`, `RE` or `X`, or a declared conditional both of whose outcomes are
    * drawn from those three. A rule left at `C`, `CE`, `O` or `B`, a conditional
    * whose outcomes are not, and a rule that declares no usage at all each refuse
-   * the claim as {@link FINDING_CODES.PROFILE_MALFORMED} rather than being
+   * the claim as {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED} rather than being
    * accepted on the author's word.
    *
    * The level changes NO message check: it alters which findings can fire for a
@@ -907,54 +907,54 @@ export interface ConformanceProfile {
 /**
  * Severity of a {@link ConformanceFinding}. `error` is a constraint violation;
  * `warning` / `info` are author-downgraded advisories (via a rule's
- * `severity`). {@link FINDING_CODES.PROFILE_MALFORMED} is always `error`.
+ * `severity`). {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED} is always `error`.
  */
 export type FindingSeverity = "error" | "warning" | "info";
 
 /**
  * The frozen registry of finding codes. Stable, additive string codes: a
- * consumer compares `finding.code === FINDING_CODES.PROFILE_REQUIRED_ABSENT`.
+ * consumer compares `finding.code === HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT`.
  * Segment-level vs field-level is disambiguated by whether the finding's
  * {@link FindingLocus.field} is present, not by separate codes.
  *
  * @example
  * ```ts
- * import { validateAgainstProfile, FINDING_CODES } from "@cosyte/hl7";
+ * import { validateAgainstProfile, HL7_FINDING_CODES } from "@cosyte/hl7";
  * const { findings } = validateAgainstProfile(msg, profile);
- * const missing = findings.filter((f) => f.code === FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+ * const missing = findings.filter((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
  * ```
  */
-export const FINDING_CODES = {
+export const HL7_FINDING_CODES = {
   /** A Required (`R`) segment or field is absent (or present-but-empty). */
-  PROFILE_REQUIRED_ABSENT: "PROFILE_REQUIRED_ABSENT",
+  HL7_PROFILE_REQUIRED_ABSENT: "HL7_PROFILE_REQUIRED_ABSENT",
   /** A Not-permitted (`X`) segment or field is present. */
-  PROFILE_NOT_PERMITTED: "PROFILE_NOT_PERMITTED",
+  HL7_PROFILE_NOT_PERMITTED: "HL7_PROFILE_NOT_PERMITTED",
   /** A segment-occurrence or field-repetition count is outside its cardinality. */
-  PROFILE_CARDINALITY: "PROFILE_CARDINALITY",
+  HL7_PROFILE_CARDINALITY: "HL7_PROFILE_CARDINALITY",
   /** A checked component value exceeds the declared maximum length. */
-  PROFILE_LENGTH: "PROFILE_LENGTH",
+  HL7_PROFILE_LENGTH: "HL7_PROFILE_LENGTH",
   /** A checked component value is not a member of the consumer-supplied value set. */
-  PROFILE_VALUE_NOT_IN_SET: "PROFILE_VALUE_NOT_IN_SET",
+  HL7_PROFILE_VALUE_NOT_IN_SET: "HL7_PROFILE_VALUE_NOT_IN_SET",
   /**
    * A rule's declared {@link ConditionPredicate} could not be decided against
    * this message, so the rule's usage was never selected and the element's
    * presence was NOT assessed. A distinct code on purpose: an unassessed
    * conditional is filterable by code, without matching a message string.
    */
-  PROFILE_CONDITION_UNEVALUATABLE: "PROFILE_CONDITION_UNEVALUATABLE",
+  HL7_PROFILE_CONDITION_UNEVALUATABLE: "HL7_PROFILE_CONDITION_UNEVALUATABLE",
   /**
    * A present repetition does not carry the coding system the rule binds its
    * value set to: its coding-system component resolves to a different system,
    * to none this library recognizes, or is blank or absent altogether.
    *
    * A distinct code on purpose, because it is a different answer from
-   * {@link FINDING_CODES.PROFILE_VALUE_NOT_IN_SET}: "a code we do not accept"
+   * {@link HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET}: "a code we do not accept"
    * and "a code that looks right but claims the wrong system" are two problems
    * with two remedies, and one code for both would hide the second inside the
    * first. A rule that declares no {@link FieldRule.codingSystem} never emits
    * it.
    */
-  PROFILE_CODING_SYSTEM_MISMATCH: "PROFILE_CODING_SYSTEM_MISMATCH",
+  HL7_PROFILE_CODING_SYSTEM_MISMATCH: "HL7_PROFILE_CODING_SYSTEM_MISMATCH",
   /**
    * A present repetition carries a non-empty value at a component index the
    * field rule does not declare.
@@ -967,16 +967,34 @@ export const FINDING_CODES = {
    * what closes the component set; a rule that declares none (the member
    * omitted, or an empty list) can never emit it.
    */
-  PROFILE_UNDECLARED_CONTENT: "PROFILE_UNDECLARED_CONTENT",
+  HL7_PROFILE_UNDECLARED_CONTENT: "HL7_PROFILE_UNDECLARED_CONTENT",
   /** The profile ITSELF is structurally malformed (a diagnostic, not a message finding). */
-  PROFILE_MALFORMED: "PROFILE_MALFORMED",
+  HL7_PROFILE_MALFORMED: "HL7_PROFILE_MALFORMED",
+} as const;
+
+/**
+ * The conformance finding codes under their names from before the `HL7_` prefix. Each key is an old name and each
+ * value the prefixed code it became, so a comparison written through this object keeps working.
+ *
+ * @deprecated Use {@link HL7_FINDING_CODES}. This object is removed in the next minor release.
+ */
+export const FINDING_CODES = {
+  PROFILE_REQUIRED_ABSENT: HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
+  PROFILE_NOT_PERMITTED: HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
+  PROFILE_CARDINALITY: HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY,
+  PROFILE_LENGTH: HL7_FINDING_CODES.HL7_PROFILE_LENGTH,
+  PROFILE_VALUE_NOT_IN_SET: HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET,
+  PROFILE_CONDITION_UNEVALUATABLE: HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
+  PROFILE_CODING_SYSTEM_MISMATCH: HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH,
+  PROFILE_UNDECLARED_CONTENT: HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
+  PROFILE_MALFORMED: HL7_FINDING_CODES.HL7_PROFILE_MALFORMED,
 } as const;
 
 /**
  * Discriminant union of every {@link ConformanceFinding} code. Enables
  * exhaustive `switch` narrowing (the `switch-exhaustiveness-check` lint rule).
  */
-export type FindingCode = (typeof FINDING_CODES)[keyof typeof FINDING_CODES];
+export type FindingCode = (typeof HL7_FINDING_CODES)[keyof typeof HL7_FINDING_CODES];
 
 /**
  * The **structural** locus a finding refers to: segment name plus, where
@@ -986,7 +1004,7 @@ export type FindingCode = (typeof FINDING_CODES)[keyof typeof FINDING_CODES];
  *
  * A finding with no {@link field} is **segment-level** (presence / cardinality
  * of the segment itself); a finding with a `field` is **field-level**. For a
- * {@link FINDING_CODES.PROFILE_MALFORMED} diagnostic (a defect in the profile,
+ * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED} diagnostic (a defect in the profile,
  * not the message) `segment` may be the sentinel `"(profile)"`.
  */
 export interface FindingLocus {
@@ -1018,7 +1036,7 @@ export interface FindingLocus {
  * ```ts
  * import type { ConformanceFinding } from "@cosyte/hl7";
  * const f: ConformanceFinding = {
- *   code: "PROFILE_VALUE_NOT_IN_SET",
+ *   code: "HL7_PROFILE_VALUE_NOT_IN_SET",
  *   severity: "error",
  *   locus: { segment: "PID", field: 8, component: 1 },
  *   message: 'PID-8 component 1 value is not in the profile value set (3 permitted codes).',
@@ -1059,10 +1077,10 @@ export interface ConformanceResult {
    * could not be read. A profile that declares no level is assessed and echoed
    * as `constrainable`; a profile whose declaration is not one of the three
    * levels is echoed the same way, alongside the
-   * {@link FINDING_CODES.PROFILE_MALFORMED} finding that names it.
+   * {@link HL7_FINDING_CODES.HL7_PROFILE_MALFORMED} finding that names it.
    *
    * **A REFUSED `implementable` claim is never echoed here.** Where the engine
-   * returned `PROFILE_MALFORMED` findings it did not complete the assessment
+   * returned `HL7_PROFILE_MALFORMED` findings it did not complete the assessment
    * the claim asserts, so the level in force falls back to `constrainable`
    * rather than repeating a claim nothing verified.
    */

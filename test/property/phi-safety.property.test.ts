@@ -28,7 +28,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
-import { FATAL_CODES, Hl7ParseError, parseHL7 } from "../../src/index.js";
+import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "../../src/index.js";
 
 // The pull-request depth this file ran at before the shared runner, kept; the nightly run's
 // COSYTE_PROPERTY_RUNS wins over it (property-depth: kept, not lowered).
@@ -80,13 +80,13 @@ function quirkyMessageWithMarkers(markers: readonly string[]): string {
     "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20250101||ADT^A01|CTRL1|P|2.5",
     // PID with markers in PID-3 (MRN repetition) and PID-5 (name).
     `PID|||${m2}~${m1}||${m0}^TestFirstName||19800101|M`,
-    // PID with extras past the segment end → EXTRA_FIELDS, markers in extras.
+    // PID with extras past the segment end → HL7_EXTRA_FIELDS, markers in extras.
     `PID|||X||Y|||${m3}|extra|fields|past|end|with|${m4}`,
-    // Lowercase segment with a marker → SEGMENT_CASE warning.
+    // Lowercase segment with a marker → HL7_SEGMENT_CASE warning.
     `pid|||${m0}`,
-    // Unknown Z-segment with markers → UNKNOWN_SEGMENT warning.
+    // Unknown Z-segment with markers → HL7_UNKNOWN_SEGMENT warning.
     `ZZZ|${m1}|${m3}`,
-    // Unknown escape sequence (\Z99\) near a marker → UNKNOWN_ESCAPE_SEQUENCE.
+    // Unknown escape sequence (\Z99\) near a marker → HL7_UNKNOWN_ESCAPE_SEQUENCE.
     `NTE|1||a note with \\Z99\\ unknown escape near ${m4}`,
     // OBX with a marker in OBX-5 (value).
     `OBX|1|ST|TEST||${m2}|||||F`,
@@ -96,8 +96,8 @@ function quirkyMessageWithMarkers(markers: readonly string[]): string {
 
 /**
  * Build a quirky HL7 message where each marker is embedded with surrounding
- * whitespace (to trigger FIELD_WHITESPACE_TRIMMED) and, separately, behind a
- * stray/unknown escape character (to trigger UNKNOWN_ESCAPE_SEQUENCE): the
+ * whitespace (to trigger HL7_FIELD_WHITESPACE_TRIMMED) and, separately, behind a
+ * stray/unknown escape character (to trigger HL7_UNKNOWN_ESCAPE_SEQUENCE): the
  * two leak vectors this fix targets. Markers appear ONLY as field VALUES.
  */
 function quirkyMessageWithEscapesAndWhitespace(markers: readonly string[]): string {
@@ -105,9 +105,9 @@ function quirkyMessageWithEscapesAndWhitespace(markers: readonly string[]): stri
 
   const segments = [
     "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20250101||ADT^A01|CTRL1|P|2.5",
-    // Leading/trailing whitespace around a marker -> FIELD_WHITESPACE_TRIMMED.
+    // Leading/trailing whitespace around a marker -> HL7_FIELD_WHITESPACE_TRIMMED.
     `NTE|1||  ${m0}  `,
-    // Marker behind an unknown vendor escape -> UNKNOWN_ESCAPE_SEQUENCE.
+    // Marker behind an unknown vendor escape -> HL7_UNKNOWN_ESCAPE_SEQUENCE.
     `NTE|2||free text \\Z${m1}\\ more text`,
     // Marker after a stray, unterminated escape char (no closing partner).
     `OBX|1|ST|TEST||free text \\${m2}`,
@@ -316,7 +316,7 @@ describe("Hl7ParseError.snippet length bound", () => {
     );
   });
 
-  it("EMPTY_INPUT fatal carries a bounded (length-0) snippet", () => {
+  it("HL7_EMPTY_INPUT fatal carries a bounded (length-0) snippet", () => {
     try {
       parseHL7("");
       // Reaching here is a contract violation; parseHL7("") MUST throw.
@@ -324,7 +324,7 @@ describe("Hl7ParseError.snippet length bound", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe(FATAL_CODES.EMPTY_INPUT);
+        expect(err.code).toBe(HL7_FATAL_CODES.HL7_EMPTY_INPUT);
         expect(err.snippet.length).toBeLessThanOrEqual(SNIPPET_BOUND);
       }
     }
@@ -332,7 +332,7 @@ describe("Hl7ParseError.snippet length bound", () => {
 
   it("oversized MSH-shaped fatal input yields a bounded snippet", () => {
     // A long line beginning with `MSH` but with bad encoding chars triggers
-    // INVALID_ENCODING_CHARACTERS; the input is well over 40 chars so the
+    // HL7_INVALID_ENCODING_CHARACTERS; the input is well over 40 chars so the
     // bound is exercised against truncation, not against short inputs.
     const big = "MSH" + "X".repeat(2000);
     try {
@@ -357,11 +357,11 @@ describe("property: PHI safety on the Buffer / MSH-18 charset path", () => {
    * before the first `\r`/`\n`. On a message carrying no segment terminators
    * (the flattened-feed corruption this parser exists to tolerate) that token
    * is not MSH-18 at all but the 18th `|`-token of the whole message, which is
-   * routinely a data field. It reaches `UNKNOWN_CHARSET` as the "requested"
+   * routinely a data field. It reaches `HL7_UNKNOWN_CHARSET` as the "requested"
    * label.
    *
    * A shape test is the wrong instrument here and no regex can fix it:
-   * Table 0211 is a CLOSED enumerated table, `UNKNOWN_CHARSET` fires precisely
+   * Table 0211 is a CLOSED enumerated table, `HL7_UNKNOWN_CHARSET` fires precisely
    * when the label is absent from it, and `UNICODE UTF-8` and `123 MAIN ST`
    * are shape-siblings. The bound has to be registry membership, not spelling.
    *
@@ -417,10 +417,10 @@ describe("property: PHI safety on the Buffer / MSH-18 charset path", () => {
         // firing, and the test passes green having asserted nothing. That is
         // the same vacuity mode pinned in the sibling strict property, and it
         // was missed here when that fix was applied.
-        throw new Error("expected strict mode to escalate UNKNOWN_CHARSET to a throw");
+        throw new Error("expected strict mode to escalate HL7_UNKNOWN_CHARSET to a throw");
       } catch (err) {
         if (!(err instanceof Hl7ParseError)) throw err;
-        expect(err.code).toBe("UNKNOWN_CHARSET");
+        expect(err.code).toBe("HL7_UNKNOWN_CHARSET");
         expect(
           err.message.includes(marker),
           `strict-mode .message leaked ${JSON.stringify(marker)}: ${err.message}`,

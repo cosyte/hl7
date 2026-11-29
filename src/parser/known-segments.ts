@@ -1,7 +1,7 @@
 /**
- * Registry of standard HL7 v2 segment names used for UNKNOWN_SEGMENT
+ * Registry of standard HL7 v2 segment names used for HL7_UNKNOWN_SEGMENT
  * warning detection. Any segment name NOT in this set AND NOT declared in
- * the active profile's customSegments map emits UNKNOWN_SEGMENT.
+ * the active profile's customSegments map emits HL7_UNKNOWN_SEGMENT.
  *
  * Source. Every standard segment name of HL7 v2.1 through v2.9, each with the
  * version that introduced it, taken from two published lists vendored
@@ -98,7 +98,7 @@ export const RETAINED_UNLISTED_SEGMENTS: readonly string[] = ["FAM"];
 /**
  * Frozen set of every standard HL7 v2 segment name the library recognizes.
  * Consumers parsing any segment whose name is neither in this set nor
- * declared by the active profile will see `UNKNOWN_SEGMENT` in
+ * declared by the active profile will see `HL7_UNKNOWN_SEGMENT` in
  * `msg.warnings`.
  *
  * @example
@@ -143,7 +143,7 @@ const SEGMENT_NAME_LENGTH = 3;
  * demographics of a segment the sender never sent would be read as real. The
  * same trap exists for `"ı"`, `"ﬁ"` and the Kelvin sign. Only `a`-`z` are
  * mapped here, so a non-ASCII lookalike stays unrecognized and falls out as
- * `UNKNOWN_SEGMENT`, which is the honest answer.
+ * `HL7_UNKNOWN_SEGMENT`, which is the honest answer.
  *
  * **Anything not exactly {@link SEGMENT_NAME_LENGTH} characters is returned
  * untouched, and that bound is load-bearing rather than a micro-optimization.**

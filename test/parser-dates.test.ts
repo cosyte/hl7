@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  AMBIGUOUS_DATE_ORDER,
+  HL7_AMBIGUOUS_DATE_ORDER,
   BUILTIN_DATE_FALLBACKS,
   dtmToDate,
   formatDtm,
@@ -18,7 +18,7 @@ import {
   tokenizeDateFormat,
 } from "../src/parser/date-tokens.js";
 import { defineProfile, parseHL7 } from "../src/index.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 import type { DateFormatToken } from "../src/parser/date-tokens.js";
 import type { Hl7Position } from "../src/parser/types.js";
 
@@ -210,7 +210,7 @@ describe("parser/dates: parseDtmCascade: lenient fallback for non-composite call
     expect(warnings).toHaveLength(0);
   });
 
-  it("emits TIMESTAMP_FALLBACK_FORMAT and records the matched format", () => {
+  it("emits HL7_TIMESTAMP_FALLBACK_FORMAT and records the matched format", () => {
     const { emit, warnings } = collect();
     const p = parseDtmCascade("01/02/2025", { userFormats: ["MM/DD/YYYY"], emit, position: pos });
     expect(p).toMatchObject({
@@ -221,7 +221,7 @@ describe("parser/dates: parseDtmCascade: lenient fallback for non-composite call
       matchedFormat: "MM/DD/YYYY",
     });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.TIMESTAMP_FALLBACK_FORMAT);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT);
     expect(warnings[0]?.message).toMatch(/MM\/DD\/YYYY/);
   });
 
@@ -304,7 +304,7 @@ describe("parser/dates: parseDtmCascade: lenient fallback for non-composite call
     const { emit, warnings } = collect();
     const p = parseDtmCascade("05/07/1988", { userFormats: [], emit, position: pos });
     expect(p.valid).toBe(false);
-    expect(p.ambiguity?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(p.ambiguity?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
     expect(warnings).toHaveLength(0);
   });
 });
@@ -858,7 +858,7 @@ describe("parser/dates: the widened vocabulary and the message path hold togethe
   it("an undeclared order-ambiguous slash date is still refused, never resolved", () => {
     const ts = parseHL7(ambiguousHeader).meta.timestamp;
     expect(ts?.valid).toBe(false);
-    expect(ts?.ambiguity?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(ts?.ambiguity?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
     expect(ts?.month).toBeUndefined();
   });
 

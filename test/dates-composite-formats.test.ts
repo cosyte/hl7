@@ -24,7 +24,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { AMBIGUOUS_DATE_ORDER, parseHL7, type ParseOptions, type TS } from "../src/index.js";
+import { HL7_AMBIGUOUS_DATE_ORDER, parseHL7, type ParseOptions, type TS } from "../src/index.js";
 import { BUILTIN_DATE_FALLBACKS } from "../src/parser/dates.js";
 import { defineProfile } from "../src/profiles/define.js";
 
@@ -373,7 +373,7 @@ describe("dates/composite: built-in fallbacks never reach a typed datetime (AC-4
     expect(dob?.ambiguity).toBeUndefined();
 
     expect(msg.meta.timestamp?.valid).toBe(false);
-    expect(msg.meta.timestamp?.ambiguity?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(msg.meta.timestamp?.ambiguity?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
   });
 
   it("declaring the order resolves the typed field and reports no ambiguity", () => {

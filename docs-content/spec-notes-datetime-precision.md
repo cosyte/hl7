@@ -60,14 +60,14 @@ invisible.
 
 A slash-separated numeric date whose first two components are **both in 1 to 12** has two legal
 readings. When no declared format has matched, the built-ins now resolve **neither**: the result is
-`valid: false` with an `ambiguity` report (`code: AMBIGUOUS_DATE_ORDER`, the raw value, and both
+`valid: false` with an `ambiguity` report (`code: HL7_AMBIGUOUS_DATE_ORDER`, the raw value, and both
 `candidates` as `{ format, month, day, isoDate }`). `msg.meta.timestamp` carries it, so
 `ambiguity` distinguishes "refused" from "malformed" (no timestamp at all) and from "resolved via a
 fallback" (`valid: true` + `matchedFormat`).
 
 - **Declared formats still win.** `parseHL7(raw, { dateFormats: ["DD/MM/YYYY"] })` and a profile's
   `dateFormats` are tried ahead of the built-ins, resolve the value, keep the existing
-  `TIMESTAMP_FALLBACK_FORMAT` semantics, and never report ambiguity. Options precede profile.
+  `HL7_TIMESTAMP_FALLBACK_FORMAT` semantics, and never report ambiguity. Options precede profile.
 - **One reading still resolves.** `07/25/1988` (no month 25) and `05/05/1988` (both readings agree)
   are unaffected, as are strict DTM, ISO-8601, and `YYYY-MM-DD`.
 - **The built-in list did not change.** `DD/MM/YYYY` is used only as a probe for the second reading
@@ -157,7 +157,7 @@ day-first `05/07/1988` date of birth as a confident May 7. A declared format is 
 what their sender means; a built-in fallback is the library guessing, and it does not guess on a
 clinical datetime. A value matching no declared format stays `valid: false` with `raw` intact.
 
-**No warning marks a fallback.** `TIMESTAMP_FALLBACK_FORMAT` exists as a code and
+**No warning marks a fallback.** `HL7_TIMESTAMP_FALLBACK_FORMAT` exists as a code and
 `parseDtmCascade` can emit it, but no parse supplies the emit hook it needs, so it does not appear
 on `msg.warnings`. `matchedFormat` on the `TS` is the caller-visible signal, and it is a structural
 value rather than a warning for the same reason missing-tz is (no noise on the overwhelmingly

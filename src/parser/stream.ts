@@ -110,10 +110,10 @@ export type Hl7StreamSource =
  *
  * @example
  * ```ts
- * import { parseStream, WARNING_CODES } from "@cosyte/hl7";
+ * import { parseStream, HL7_WARNING_CODES } from "@cosyte/hl7";
  * for await (const entry of parseStream(source)) {
  *   for (const w of entry.streamWarnings) {
- *     if (w.code === WARNING_CODES.UNTERMINATED_STREAM_MESSAGE) {
+ *     if (w.code === HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE) {
  *       // the feed may have been cut off mid-message
  *     }
  *   }
@@ -452,7 +452,7 @@ export async function* parseStream(
       return flushed;
     }
     // Message body: or stray content before the first MSH, which is kept (never
-    // dropped) and surfaces as a NO_MSH_SEGMENT failure entry on flush.
+    // dropped) and surfaces as a HL7_NO_MSH_SEGMENT failure entry on flush.
     if (currentLines.length === 0) {
       // A blank line between messages is inter-message whitespace: skip it (its
       // index is still consumed above so positions stay stable).

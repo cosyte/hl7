@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_ENCODING_CHARACTERS } from "../src/parser/delimiters.js";
 import { tokenize } from "../src/parser/tokenize.js";
 import type { EncodingCharacters } from "../src/parser/types.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 const defaultEnc = DEFAULT_ENCODING_CHARACTERS;
 
@@ -108,15 +108,15 @@ describe("parser/tokenize: empty vs null", () => {
 });
 
 describe("parser/tokenize: whitespace trim", () => {
-  it("emits FIELD_WHITESPACE_TRIMMED when trimFields=true and non-trivial whitespace surrounds content", () => {
+  it("emits HL7_FIELD_WHITESPACE_TRIMMED when trimFields=true and non-trivial whitespace surrounds content", () => {
     const { emit, warnings } = collect();
     const tree = tokenize(["MSH|^~\\&", "PID|  hi  "], defaultEnc, emit, true);
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.FIELD_WHITESPACE_TRIMMED);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED);
     expect(tree[1]?.fields[1]?.repetitions[0]?.components[0]?.subcomponents[0]).toBe("hi");
   });
 
-  it("FIELD_WHITESPACE_TRIMMED message reports counts only: never the PHI field value", () => {
+  it("HL7_FIELD_WHITESPACE_TRIMMED message reports counts only: never the PHI field value", () => {
     const { emit, warnings } = collect();
     // "  SECRETPATIENTNAME ": 2 leading spaces, 1 trailing.
     const tree = tokenize(["MSH|^~\\&", "PID|  SECRETPATIENTNAME "], defaultEnc, emit, true);
@@ -131,14 +131,14 @@ describe("parser/tokenize: whitespace trim", () => {
     );
   });
 
-  it("does NOT emit FIELD_WHITESPACE_TRIMMED when trimFields=false", () => {
+  it("does NOT emit HL7_FIELD_WHITESPACE_TRIMMED when trimFields=false", () => {
     const { emit, warnings } = collect();
     const tree = tokenize(["MSH|^~\\&", "PID|  hi  "], defaultEnc, emit, false);
     expect(warnings).toHaveLength(0);
     expect(tree[1]?.fields[1]?.repetitions[0]?.components[0]?.subcomponents[0]).toBe("  hi  ");
   });
 
-  it("does NOT emit FIELD_WHITESPACE_TRIMMED for an all-whitespace field value", () => {
+  it("does NOT emit HL7_FIELD_WHITESPACE_TRIMMED for an all-whitespace field value", () => {
     const { emit, warnings } = collect();
     tokenize(["MSH|^~\\&", "PID|   "], defaultEnc, emit, true);
     expect(warnings).toHaveLength(0);

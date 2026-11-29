@@ -61,7 +61,7 @@ interpretAck(ack).errors[0]?.conditionText; // => "Required field missing"
 
 When the inbound message has no MSH-10, the ACK cannot be matched to it. `buildAck` then leaves
 MSA-2 empty, turns a requested `AA` into `AE` (and `CA` into `CE`), and the ACK carries an
-`ACK_NO_CORRELATION_ID` warning. It never writes a positive ACK nobody can verify.
+`HL7_ACK_NO_CORRELATION_ID` warning. It never writes a positive ACK nobody can verify.
 
 ```ts runnable
 import { buildAck, parseHL7 } from "@cosyte/hl7";
@@ -71,7 +71,7 @@ const inbound = parseHL7("MSH|^~\\&|LAB|MAIN|EHR|REF|20260419143000||ORU^R01|");
 const ack = buildAck(inbound, { code: "AA" });
 
 ack.toString().split("\r")[1]; // => "MSA|AE|"
-ack.warnings.map((w) => w.code); // => ["ACK_NO_CORRELATION_ID"]
+ack.warnings.map((w) => w.code); // => ["HL7_ACK_NO_CORRELATION_ID"]
 ```
 
 ## Read an ACK you receive
@@ -103,4 +103,4 @@ One ACK answers one message. Batch acknowledgment is out of scope.
   [`Acknowledgment`](./api/src/README.md#acknowledgment),
   [`isPositiveAck`](./api/src/README.md#ispositiveack),
   [`detectAckMode`](./api/src/README.md#detectackmode)
-- [`ACK_NO_CORRELATION_ID`](./warning-and-fatal-codes.md)
+- [`HL7_ACK_NO_CORRELATION_ID`](./warning-and-fatal-codes.md)

@@ -13,10 +13,10 @@ the message: MLLP framing bytes, a batch or file envelope, and a feed too large 
 ## Strip MLLP framing
 
 MLLP wraps each message in a start byte (VT, `0x0b`) and an end pair (FS, `0x1c`, then CR) for TCP.
-The parser strips the framing by default and records an `MLLP_FRAMING_STRIPPED` warning.
+The parser strips the framing by default and records an `HL7_MLLP_FRAMING_STRIPPED` warning.
 
 ```ts runnable
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const message =
   "MSH|^~\\&|LAB|MAIN|EHR|REF|20260419143000||ADT^A08|EX00060|P|2.5\r" +
@@ -26,7 +26,7 @@ const framed = "\x0b" + message + "\x1c\r";
 const msg = parseHL7(framed);
 
 msg.meta.controlId; // => "EX00060"
-msg.warnings.some((w) => w.code === WARNING_CODES.MLLP_FRAMING_STRIPPED); // => true
+msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED); // => true
 
 const strict = parseHL7(message, { stripMllpFraming: false });
 strict.meta.controlId; // => "EX00060"
@@ -54,16 +54,16 @@ const file = "BHS|^~\\&|LAB\r" + message("B1") + "MSH|^\r" + message("B3") + "BT
 const { messages, warnings } = splitBatch(file);
 
 messages.length; // => 3
-messages.map((e) => (e.ok ? e.message.meta.controlId : e.error.code)); // => ["B1", "MSH_TOO_SHORT", "B3"]
+messages.map((e) => (e.ok ? e.message.meta.controlId : e.error.code)); // => ["B1", "HL7_MSH_TOO_SHORT", "B3"]
 
-warnings.map((w) => w.code); // => ["BATCH_COUNT_MISMATCH"]
+warnings.map((w) => w.code); // => ["HL7_BATCH_COUNT_MISMATCH"]
 ```
 
-The trailer above declares four messages and the file holds three, so `BATCH_COUNT_MISMATCH` is
+The trailer above declares four messages and the file holds three, so `HL7_BATCH_COUNT_MISMATCH` is
 raised and all three are still returned. A batch warning carries counts and positions, never message
 text. A message with no envelope comes back as a one-message result.
 
-`splitBatch` splits; it does not enforce. It warns on a missing trailer (`BATCH_MISSING_TRAILER`) and
+`splitBatch` splits; it does not enforce. It warns on a missing trailer (`HL7_BATCH_MISSING_TRAILER`) and
 leaves accepting or rejecting the file to you, it does not write batch acknowledgments, and it does
 not remove transport framing. The second argument is passed to `parseHL7` for each message (a
 profile, `strict`, `charset`). [Batch and file envelopes](./spec-notes-batch.md) has the rules and
@@ -101,12 +101,12 @@ for await (const entry of parseStream(source)) {
 }
 
 seen; // => ["S1", "S2", "S3"]
-flags; // => ["UNTERMINATED_STREAM_MESSAGE"]
+flags; // => ["HL7_UNTERMINATED_STREAM_MESSAGE"]
 ```
 
 Each message is parsed by `parseHL7`, so a streamed message is the same one `splitBatch` returns for
 the same bytes. A message that fails is a failure entry and later messages still stream. A last
-message with no terminator is still yielded, with `UNTERMINATED_STREAM_MESSAGE` on that entry's
+message with no terminator is still yielded, with `HL7_UNTERMINATED_STREAM_MESSAGE` on that entry's
 `streamWarnings`. Envelope segments (`FHS`, `BHS`, `BTS`, `FTS`) mark boundaries and are never
 yielded; checking their counts is `splitBatch`'s job. [Streaming large files](./spec-notes-stream.md)
 explains the memory bound and the boundary rules.
@@ -118,5 +118,5 @@ explains the memory bound and the boundary rules.
 - [`parseStream`](./api/src/README.md#parsestream), [`StreamMessageEntry`](./api/src/README.md#streammessageentry),
   [`Hl7StreamSource`](./api/src/README.md#hl7streamsource)
 - [`ParseOptions`](./api/src/README.md#parseoptions) (`stripMllpFraming`)
-- [`MLLP_FRAMING_STRIPPED`, `BATCH_COUNT_MISMATCH`, `BATCH_MISSING_TRAILER` and
-  `UNTERMINATED_STREAM_MESSAGE`](./warning-and-fatal-codes.md)
+- [`HL7_MLLP_FRAMING_STRIPPED`, `HL7_BATCH_COUNT_MISMATCH`, `HL7_BATCH_MISSING_TRAILER` and
+  `HL7_UNTERMINATED_STREAM_MESSAGE`](./warning-and-fatal-codes.md)

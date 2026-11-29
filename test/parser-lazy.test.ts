@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { Hl7ParseError, WARNING_CODES, parseHL7 } from "../src/index.js";
+import { Hl7ParseError, HL7_WARNING_CODES, parseHL7 } from "../src/index.js";
 import type { Hl7Message, Hl7ParseWarning } from "../src/index.js";
 import { PendingSegment } from "../src/parser/segment-source.js";
 import { fieldArrivedAltered } from "../src/parser/wire-fidelity.js";
@@ -215,9 +215,9 @@ describe("a lazy parse (the default)", () => {
     const msg = parseHL7(text, { onWarning: (w) => seen.push(w) });
     const atParse = seen.map((w) => w.code);
     expect(atParse).toEqual([
-      WARNING_CODES.FIELD_WHITESPACE_TRIMMED,
-      WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.UNKNOWN_SEGMENT,
+      HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+      HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     ]);
     expect(msg.warnings.map((w) => w.code)).toEqual(atParse);
     void msg.rawSegments;
@@ -235,7 +235,7 @@ describe("a lazy parse (the default)", () => {
       thrown = e;
     }
     expect(thrown).toBeInstanceOf(Hl7ParseError);
-    expect((thrown as Hl7ParseError).code).toBe(WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE);
+    expect((thrown as Hl7ParseError).code).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE);
     expect((thrown as Hl7ParseError).position.segmentIndex).toBe(7);
   });
 

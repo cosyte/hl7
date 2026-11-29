@@ -58,7 +58,7 @@ msg.get("PID.5.1"); // => "Doe" /* synthetic */
 
 ## Warnings carry stable codes
 
-Each tolerance warning carries a stable code you can branch on. The warning codes in `WARNING_CODES` are a
+Each tolerance warning carries a stable code you can branch on. The warning codes in `HL7_WARNING_CODES` are a
 public, versioned contract: they are not renamed without a breaking release.
 
 ```ts runnable
@@ -73,7 +73,7 @@ const raw =
 
 const msg = parseHL7(raw);
 
-msg.warnings.map((w) => w.code); // => ["SEGMENT_CASE"]
+msg.warnings.map((w) => w.code); // => ["HL7_SEGMENT_CASE"]
 msg.warnings[0]?.position; // => { segmentIndex: 3 }
 
 // The segment still resolves as the OBX it names, and is written back as it arrived.

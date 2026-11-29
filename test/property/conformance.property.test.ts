@@ -20,7 +20,7 @@ import fc from "fast-check";
 import { checkProperty } from "../_helpers/property.js";
 
 import {
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   PREDICATE_CONNECTORS,
   PREDICATE_VERBS,
   PROFILE_LEVELS,
@@ -604,7 +604,7 @@ describe("property: the wider vocabulary and caller-supplied resolutions", () =>
     );
   });
 
-  it("a result carrying any PROFILE_MALFORMED carries no message-level finding", () => {
+  it("a result carrying any HL7_PROFILE_MALFORMED carries no message-level finding", () => {
     checkProperty(
       fc.property(
         fc.nat({ max: MESSAGE_POOL.length - 1 }),
@@ -614,9 +614,13 @@ describe("property: the wider vocabulary and caller-supplied resolutions", () =>
           const msg = MESSAGE_POOL[idx];
           if (msg === undefined) return;
           const { findings } = runWith(msg, profile, resolutions);
-          const malformed = findings.some((f) => f.code === FINDING_CODES.PROFILE_MALFORMED);
+          const malformed = findings.some(
+            (f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED,
+          );
           if (!malformed) return;
-          expect(findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+          expect(findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(
+            true,
+          );
         },
       ),
       RUN_CONFIG,
@@ -880,7 +884,7 @@ describe("property: condition predicates", () => {
     );
   });
 
-  it("a result carrying any PROFILE_MALFORMED still carries no message-level finding", () => {
+  it("a result carrying any HL7_PROFILE_MALFORMED still carries no message-level finding", () => {
     checkProperty(
       fc.property(
         fc.nat({ max: MESSAGE_POOL.length - 1 }),
@@ -889,8 +893,10 @@ describe("property: condition predicates", () => {
           const msg = MESSAGE_POOL[idx];
           if (msg === undefined) return;
           const { findings } = runWith(msg, profile, undefined);
-          if (!findings.some((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)) return;
-          expect(findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+          if (!findings.some((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)) return;
+          expect(findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(
+            true,
+          );
         },
       ),
       RUN_CONFIG,
@@ -956,7 +962,7 @@ describe("property: condition predicates", () => {
           // whichever discriminant the engine happened to look at first, and
           // not an empty findings list either.
           expect(runWith(msg, profile, undefined).findings.map((f) => f.code)).toEqual([
-            FINDING_CODES.PROFILE_MALFORMED,
+            HL7_FINDING_CODES.HL7_PROFILE_MALFORMED,
           ]);
         },
       ),
@@ -980,7 +986,7 @@ describe("property: condition predicates", () => {
         };
         const { findings } = validateAgainstProfile(msg, profile);
         expect(
-          findings.filter((f) => f.code === FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE),
+          findings.filter((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE),
         ).toEqual([]);
       }),
       RUN_CONFIG,
@@ -1073,7 +1079,7 @@ describe("property: condition predicates", () => {
           const { findings } = validateAgainstProfile(parseHL7(raw), profile);
           // The claim is never LN, so the mismatch always fires.
           expect(
-            findings.some((f) => f.code === FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH),
+            findings.some((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH),
           ).toBe(true);
           for (const f of findings) {
             expect(f.message).not.toContain(claimedSystem);
@@ -1111,7 +1117,9 @@ describe("property: condition predicates", () => {
           };
           const { findings } = runWith(msg, profile, undefined);
           expect(findings.length).toBeGreaterThan(0);
-          expect(findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+          expect(findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(
+            true,
+          );
           for (const f of findings) expect(f.message).not.toContain(secret);
         },
       ),
@@ -1237,7 +1245,7 @@ describe("property: coding-system bindings", () => {
         for (const f of findings) {
           expect(["error", "warning", "info"]).toContain(f.severity);
           expect(f.message.length).toBeGreaterThan(0);
-          if (f.code !== FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH) continue;
+          if (f.code !== HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH) continue;
           expect(typeof f.locus.field).toBe("number");
           expect(typeof f.locus.component).toBe("number");
           expect(typeof f.locus.repetition).toBe("number");
@@ -1256,9 +1264,9 @@ describe("property: coding-system bindings", () => {
         const msg = MESSAGE_POOL[idx];
         if (msg === undefined) return;
         const { findings } = runWith(msg, profile, undefined);
-        expect(findings.some((f) => f.code === FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH)).toBe(
-          false,
-        );
+        expect(
+          findings.some((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH),
+        ).toBe(false);
       }),
       RUN_CONFIG,
     );
@@ -1335,7 +1343,7 @@ describe("property: profile levels", () => {
   });
 
   it("implementable is echoed ONLY when the profile was accepted whole", () => {
-    // The fail-safe, generatively: a result carrying any PROFILE_MALFORMED
+    // The fail-safe, generatively: a result carrying any HL7_PROFILE_MALFORMED
     // never says implementable, whatever the profile claimed, so a consumer
     // cannot read a claim of completeness off a run that assessed nothing.
     checkProperty(
@@ -1343,7 +1351,7 @@ describe("property: profile levels", () => {
         const msg = MESSAGE_POOL[idx];
         if (msg === undefined) return;
         const { findings, level } = runWith(msg, profile, undefined);
-        if (findings.some((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)) {
+        if (findings.some((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)) {
           expect(level).not.toBe("implementable");
         } else {
           expect(level).toBe(profile.level);

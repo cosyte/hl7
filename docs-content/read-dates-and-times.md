@@ -222,14 +222,14 @@ declared, the header timestamp resolves neither: it comes back `valid: false` wi
 report naming both readings.
 
 ```ts runnable
-import { AMBIGUOUS_DATE_ORDER, parseHL7 } from "@cosyte/hl7";
+import { HL7_AMBIGUOUS_DATE_ORDER, parseHL7 } from "@cosyte/hl7";
 
 const raw = "MSH|^~\\&|CLINIC|MAIN|LAB|REF|05/07/1988||ADT^A01|EX00033|P|2.5";
 
 const ts = parseHL7(raw).meta.timestamp;
 
 ts?.valid; // => false
-ts?.ambiguity?.code === AMBIGUOUS_DATE_ORDER; // => true
+ts?.ambiguity?.code === HL7_AMBIGUOUS_DATE_ORDER; // => true
 ts?.ambiguity?.candidates.map((c) => c.isoDate); // => ["1988-05-07", "1988-07-05"] /* synthetic */
 
 parseHL7(raw, { dateFormats: ["DD/MM/YYYY"] }).meta.timestamp?.month; // => 7
@@ -248,5 +248,5 @@ reports no timestamp and no ambiguity.
   [`toObject`](./api/src/README.md#toobject), [`toISO`](./api/src/README.md#toiso),
   [`toDate`](./api/src/README.md#todate), [`dtmToDate`](./api/src/README.md#dtmtodate)
 - [`BUILTIN_DATE_FALLBACKS`](./api/src/README.md#builtin_date_fallbacks),
-  [`AMBIGUOUS_DATE_ORDER`](./api/src/README.md#ambiguous_date_order),
+  [`HL7_AMBIGUOUS_DATE_ORDER`](./api/src/README.md#ambiguous_date_order),
   [Date token grammar](./date-token-grammar.md)

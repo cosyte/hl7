@@ -19,15 +19,15 @@ describe("MyProfile: starter kit sample", () => {
     expect(MyProfile.description).toContain("{{YOUR_ORG}}");
   });
 
-  it("parses the sample ADT with no UNKNOWN_SEGMENT warning for ZAL", () => {
+  it("parses the sample ADT with no HL7_UNKNOWN_SEGMENT warning for ZAL", () => {
     const without = parseHL7(raw);
     const withP = parseHL7(raw, MyProfile);
 
     const zalUnknownWithout = without.warnings.filter(
-      (w) => w.code === "UNKNOWN_SEGMENT" && w.message.includes("ZAL"),
+      (w) => w.code === "HL7_UNKNOWN_SEGMENT" && w.message.includes("ZAL"),
     );
     const zalUnknownWith = withP.warnings.filter(
-      (w) => w.code === "UNKNOWN_SEGMENT" && w.message.includes("ZAL"),
+      (w) => w.code === "HL7_UNKNOWN_SEGMENT" && w.message.includes("ZAL"),
     );
 
     expect(zalUnknownWithout.length).toBeGreaterThanOrEqual(1);

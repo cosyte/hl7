@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   Hl7ParseError,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   defineProfile,
   parseHL7,
   readMessages,
@@ -346,7 +346,7 @@ describe("readMessages: a batch", () => {
     expect(w5?.ok === true && w5.message.meta.controlId).toBe("W5");
     const [w6] = await drain(readMessages(`${adt("W6")}${letters}`));
     expect(w6?.streamWarnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.UNTERMINATED_STREAM_MESSAGE,
+      HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE,
     ]);
   });
 
@@ -364,9 +364,9 @@ describe("readMessages: a message that fails", () => {
   it("is an item with its byte position, and reading goes on", async () => {
     const items = await drain(readMessages(text));
     expect(items.map((item) => (item.ok ? item.message.meta.controlId : item.error.code))).toEqual([
-      "NO_MSH_SEGMENT",
+      "HL7_NO_MSH_SEGMENT",
       "E1",
-      "MSH_TOO_SHORT",
+      "HL7_MSH_TOO_SHORT",
       "E2",
     ]);
     const bad = items[2];
@@ -400,7 +400,7 @@ describe("readMessages: a message that fails", () => {
     expect(strictItems.map((item) => item.ok)).toEqual([true, false]);
     const failed = strictItems[1];
     expect(failed !== undefined && !failed.ok && failed.error.code).toBe(
-      WARNING_CODES.UNKNOWN_SEGMENT,
+      HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
     );
     const lenient = await drain(readMessages(warned));
     expect(lenient.map((item) => item.ok)).toEqual([true, true, true]);
@@ -431,7 +431,7 @@ describe("readMessages: the end of the source", () => {
     const items = await drain(readMessages(adt("T1") + adt("T2").trimEnd()));
     expect(items[0]?.streamWarnings).toEqual([]);
     expect(items[1]?.streamWarnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.UNTERMINATED_STREAM_MESSAGE,
+      HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE,
     ]);
     expect(Object.isFrozen(items[1]?.streamWarnings)).toBe(true);
   });
@@ -503,7 +503,7 @@ describe("readMessages: MLLP frames", () => {
     }
     const first = (await drain(readMessages(framed)))[0];
     expect(first?.ok === true && first.message.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MLLP_FRAMING_STRIPPED,
+      HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
     ]);
     expect(first?.byteOffset).toBe(0);
     expect(first?.byteLength).toBe(encodeFrame(Buffer.from(adt("F1"))).length);
@@ -525,7 +525,7 @@ describe("readMessages: MLLP frames", () => {
     expect(items.map((item) => (item.ok ? item.message.meta.controlId : item.error.code))).toEqual([
       "G1",
       "G2",
-      "EMPTY_INPUT",
+      "HL7_EMPTY_INPUT",
     ]);
     for (let cut = 0; cut <= text.length; cut++) {
       expect((await drain(readMessages(cutAt(text, [cut])))).map(itemView)).toEqual(
@@ -630,7 +630,10 @@ describe("readSegments: one message", () => {
       [],
       [],
       [],
-      [WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE, WARNING_CODES.FIELD_WHITESPACE_TRIMMED].sort(
+      [
+        HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
+        HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED,
+      ].sort(
         (a, b) =>
           parseHL7(LARGE)
             .warnings.map((w) => w.code)
@@ -639,9 +642,9 @@ describe("readSegments: one message", () => {
             .warnings.map((w) => w.code)
             .indexOf(b),
       ),
-      [WARNING_CODES.SEGMENT_CASE],
-      [WARNING_CODES.UNKNOWN_SEGMENT],
-      [WARNING_CODES.UNKNOWN_SEGMENT],
+      [HL7_WARNING_CODES.HL7_SEGMENT_CASE],
+      [HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT],
+      [HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT],
       [],
     ]);
     for (const item of items) expect(Object.isFrozen(item)).toBe(true);
@@ -691,13 +694,17 @@ describe("readSegments: one message", () => {
     await expectSegmentsMatch(cutBytes(latin1, [70]), latin1);
     const ascii = Buffer.from(latin1.toString("latin1").replace("Ren\u00e9e", "Renee"), "latin1");
     const items = await expectSegmentsMatch(ascii, ascii, { charset: "UNICODE UTF-8" });
-    expect(items[0]?.warnings.map((w) => w.code)).toEqual([WARNING_CODES.ENCODING_MISMATCH]);
+    expect(items[0]?.warnings.map((w) => w.code)).toEqual([
+      HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
+    ]);
     const unknown = Buffer.from(
       "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|C2|P|2.5||||||NOT A SET\rPID|1\r",
       "latin1",
     );
     const flagged = await expectSegmentsMatch(unknown, unknown);
-    expect(flagged[0]?.warnings.map((w) => w.code)).toEqual([WARNING_CODES.UNKNOWN_CHARSET]);
+    expect(flagged[0]?.warnings.map((w) => w.code)).toEqual([
+      HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET,
+    ]);
     const wide = Buffer.from(
       "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|C3|P|2.5||||||UNICODE UTF-16\rPID|1\r",
       "latin1",
@@ -722,13 +729,15 @@ describe("readSegments: one message", () => {
         "latin1",
       );
       const items = await expectSegmentsMatch(text, text);
-      expect(items[0]?.warnings.map((w) => w.code)).toEqual([WARNING_CODES.UNSUPPORTED_CHARSET]);
+      expect(items[0]?.warnings.map((w) => w.code)).toEqual([
+        HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
+      ]);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("throws UNSUPPORTED_CHARSET at a byte that is not valid in the declared set", async () => {
+  it("throws HL7_UNSUPPORTED_CHARSET at a byte that is not valid in the declared set", async () => {
     const bad = Buffer.concat([
       Buffer.from(
         "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|U1|P|2.5||||||UNICODE UTF-8\rPID|1||",
@@ -738,10 +747,12 @@ describe("readSegments: one message", () => {
       Buffer.from("\rPV1|1\r", "latin1"),
     ]);
     // parseHL7 reads the whole message verbatim instead, which a stream cannot.
-    expect(parseHL7(bad).warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect(parseHL7(bad).warnings.map((w) => w.code)).toContain(
+      HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
+    );
     const error = await drain(readSegments(bad)).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Hl7ParseError);
-    expect((error as Hl7ParseError).code).toBe(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect((error as Hl7ParseError).code).toBe(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
   });
 
   it("applies the profile: claimed segments, named fields and date formats", async () => {
@@ -870,7 +881,7 @@ describe("readSegments: MLLP framing", () => {
       for (let cut = 0; cut <= framed.length; cut += 5) {
         const items = await expectSegmentsMatch(cutAt(framed, [cut]), framed);
         expect(items[0]?.warnings.map((w) => w.code)).toEqual([
-          WARNING_CODES.MLLP_FRAMING_STRIPPED,
+          HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
         ]);
       }
       await expectSegmentsMatch(framed, framed, { stripMllpFraming: false });
@@ -888,7 +899,7 @@ describe("readSegments: MLLP framing", () => {
         expect(
           items[0]?.warnings.map((w) => w.code),
           JSON.stringify(ending),
-        ).toEqual([WARNING_CODES.MLLP_FRAMING_STRIPPED]);
+        ).toEqual([HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED]);
       }
     }
     // The case the review found: four segments, as parseHL7 gives, not five.
@@ -920,7 +931,7 @@ describe("readSegments: MLLP framing", () => {
     const items = await expectSegmentsMatch(cutAt(late, [late.length - 2]), late);
     expect(items[0]?.warnings).toEqual([]);
     expect(items.at(-1)?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.MLLP_FRAMING_STRIPPED,
+      HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED,
     ]);
   });
 

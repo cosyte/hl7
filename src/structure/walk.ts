@@ -75,7 +75,7 @@ import type {
   PublishedStructureSchema,
   StructureExpectationNode,
 } from "../parser/structure-types.js";
-import { STRUCTURE_FINDING_CODES, type StructureFinding } from "./types.js";
+import { HL7_STRUCTURE_FINDING_CODES, type StructureFinding } from "./types.js";
 
 /** One segment as the message carries it, with its 0-indexed occurrence. */
 export interface ObservedSegment {
@@ -606,7 +606,7 @@ export function findingsForSchema(
     if (!bounds.has(segment.name)) {
       unexpected.push(
         frozen({
-          code: STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_UNEXPECTED,
+          code: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
           severity: "warning",
           locus: { segment: segment.name, occurrence: segment.occurrence, structureId },
           message:
@@ -629,7 +629,7 @@ export function findingsForSchema(
       reported.set(name, "minimum");
       cardinality.push(
         frozen({
-          code: STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+          code: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
           severity: "error",
           locus: { segment: name, structureId },
           message:
@@ -643,7 +643,7 @@ export function findingsForSchema(
       reported.set(name, "maximum");
       cardinality.push(
         frozen({
-          code: STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY,
+          code: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
           severity: "error",
           // The first occurrence past the maximum is 0-indexed at the maximum.
           locus: { segment: name, occurrence: bound.max, structureId },
@@ -662,7 +662,7 @@ export function findingsForSchema(
     const misplaced = misplacedSegment(automaton, named, divergence);
     ordering.push(
       frozen({
-        code: STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+        code: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
         severity: "error",
         locus: { segment: misplaced.name, occurrence: misplaced.occurrence, structureId },
         message:

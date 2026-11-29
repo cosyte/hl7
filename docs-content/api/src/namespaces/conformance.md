@@ -24,7 +24,7 @@ conformance.validateAgainstProfile(parseHL7(raw), profile).findings; // []
 **`Internal`**
 
 One structural defect in a profile: the PHI-free `detail` plus a best-effort
-[FindingLocus](../README.md#findinglocus) (so the engine can attach it to a `PROFILE_MALFORMED`
+[FindingLocus](../README.md#findinglocus) (so the engine can attach it to a `HL7_PROFILE_MALFORMED`
 finding). When the defect is above segment level, `locus.segment` is the
 sentinel `"(profile)"`.
 
@@ -156,6 +156,12 @@ Re-exports [FindingSeverity](../README.md#findingseverity)
 ### findMessageProfiles
 
 Re-exports [findMessageProfiles](../README.md#findmessageprofiles)
+
+***
+
+### HL7\_FINDING\_CODES
+
+Re-exports [HL7_FINDING_CODES](../README.md#hl7_finding_codes)
 
 ***
 

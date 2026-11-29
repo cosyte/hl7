@@ -15,7 +15,7 @@
  * preserve verbatim** sequences whose intent is presentational or sender-
  * specific: decoding them would either lose information (formatting/charset)
  * or invent a rendering policy the spec leaves to the consumer. Either way,
- * a recognized standard sequence never emits `UNKNOWN_ESCAPE_SEQUENCE`;
+ * a recognized standard sequence never emits `HL7_UNKNOWN_ESCAPE_SEQUENCE`;
  * that warning is reserved for genuinely-unknown bodies (`\Z..\`, garbage).
  *
  * Decoded sequences (consumed by `expandSequence`):
@@ -57,7 +57,7 @@ import {
  * transparently.
  *
  * Unknown or malformed sequences are preserved VERBATIM in the output and
- * emit an `UNKNOWN_ESCAPE_SEQUENCE` warning via `emit`. Unterminated escapes
+ * emit an `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning via `emit`. Unterminated escapes
  * (an escape character with no closing partner before end-of-input) are also
  * preserved in full and warn once: the scan is strictly O(n) and cannot
  * infinite-loop on malformed input.
@@ -138,7 +138,7 @@ const RECOGNIZED_PRESERVED_SET: ReadonlySet<string> = new Set([
 /**
  * Returns true for a spec-defined escape body the parser recognizes but
  * deliberately does not decode: recognizing it suppresses the
- * `UNKNOWN_ESCAPE_SEQUENCE` warning while preserving the sequence verbatim
+ * `HL7_UNKNOWN_ESCAPE_SEQUENCE` warning while preserving the sequence verbatim
  * so the serializer round-trips it byte-for-byte. Covers HL7 v2 §2.7.1
  * highlight, §2.7.6 formatting commands, and §2.7.4 charset switches
  * (`\Cxxyy\` single-byte, `\Mxxyyzz\` multi-byte; xx/yy/zz are hex digit
@@ -194,7 +194,7 @@ function expandSequence(seq: string, enc: EncodingCharacters): string | null {
     return decoded;
   }
   // \Z..\ is vendor-specific; the parser keeps no allow-list, so callers
-  // receive `null` and emit the UNKNOWN_ESCAPE_SEQUENCE warning.
+  // receive `null` and emit the HL7_UNKNOWN_ESCAPE_SEQUENCE warning.
   return null;
 }
 

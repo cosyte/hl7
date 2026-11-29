@@ -26,7 +26,7 @@ import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   defineProfile,
   parseStream,
   splitBatch,
@@ -187,7 +187,7 @@ describe("parseStream: malformed-mid-stream isolation (never drops the tail)", (
     expect(entries[0]?.ok).toBe(true);
     expect(entries[1]?.ok).toBe(false);
     if (entries[1] && !entries[1].ok) {
-      expect(entries[1].error.code).toBe("MSH_TOO_SHORT");
+      expect(entries[1].error.code).toBe("HL7_MSH_TOO_SHORT");
       expect(entries[1].raw.startsWith("MSH|^~")).toBe(true);
     }
     // The tail after the malformed message is present and correct.
@@ -228,7 +228,7 @@ describe("parseStream: per-message parse === whole-buffer splitBatch", () => {
 
 describe("parseStream: forwards options / profile to parseHL7 per message", () => {
   it("strict mode surfaces a would-be warning as an isolated failure entry", async () => {
-    // A lowercase segment name trips SEGMENT_CASE (Tier-2) → strict promotes it.
+    // A lowercase segment name trips HL7_SEGMENT_CASE (Tier-2) → strict promotes it.
     const withQuirk = "MSH|^~\\&|A|F|B|G|20260101||ADT^A01|STRICT1|P|2.5\rpid|1||FAKE^^^H^MR\r";
     const lenient = await collect([withQuirk]);
     expect(lenient[0]?.ok).toBe(true);
@@ -252,7 +252,7 @@ describe("parseStream: unterminated final message (surfaced, never dropped, neve
     expect(entries).toHaveLength(1);
     expect(entries[0]?.ok).toBe(true);
     expect(entries[0]?.streamWarnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.UNTERMINATED_STREAM_MESSAGE,
+      HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE,
     ]);
     // The tail segment was NOT dropped: PID is present.
     if (entries[0]?.ok) {
@@ -288,7 +288,7 @@ describe("parseStream: unterminated final message (surfaced, never dropped, neve
     expect(entries).toHaveLength(2);
     expect(entries[0]?.streamWarnings).toHaveLength(0);
     expect(entries[1]?.streamWarnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.UNTERMINATED_STREAM_MESSAGE,
+      HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE,
     ]);
   });
 });
@@ -314,9 +314,9 @@ describe("parseStream: guards and immutability", () => {
     expect(Object.isFrozen(entries[0]?.streamWarnings)).toBe(true);
   });
 
-  it("exposes the UNTERMINATED_STREAM_MESSAGE factory with a PHI-free message", () => {
+  it("exposes the HL7_UNTERMINATED_STREAM_MESSAGE factory with a PHI-free message", () => {
     const w = unterminatedStreamMessage({ segmentIndex: 3 });
-    expect(w.code).toBe(WARNING_CODES.UNTERMINATED_STREAM_MESSAGE);
+    expect(w.code).toBe(HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE);
     expect(w.position.segmentIndex).toBe(3);
     expect(w.message.length).toBeGreaterThan(0);
   });

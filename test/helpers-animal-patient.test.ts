@@ -90,17 +90,17 @@ describe("msg.patient: PID-35 to PID-38", () => {
     expect(p?.strain).toBe("Test strain 4");
     expect(p?.warnings).toEqual([
       {
-        code: "NON_REPEATING_FIELD_REPEATED",
+        code: "HL7_NON_REPEATING_FIELD_REPEATED",
         message: "Field PID-35 may not repeat but holds 2 repetitions; only the first is read.",
         position: { segmentIndex: 1, fieldIndex: 35 },
       },
       {
-        code: "NON_REPEATING_FIELD_REPEATED",
+        code: "HL7_NON_REPEATING_FIELD_REPEATED",
         message: "Field PID-36 may not repeat but holds 3 repetitions; only the first is read.",
         position: { segmentIndex: 1, fieldIndex: 36 },
       },
       {
-        code: "NON_REPEATING_FIELD_REPEATED",
+        code: "HL7_NON_REPEATING_FIELD_REPEATED",
         message: "Field PID-37 may not repeat but holds 2 repetitions; only the first is read.",
         position: { segmentIndex: 1, fieldIndex: 37 },
       },

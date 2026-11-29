@@ -21,12 +21,12 @@ import type { EncodingCharacters, ParseOptions } from "../parser/types.js";
 import type { Hl7Message } from "../model/message.js";
 
 import { forbiddenCharacterAt } from "./chars.js";
-import { Hl7XmlError, XML_ERROR_CODES, safePath, type XmlErrorCode } from "./errors.js";
+import { Hl7XmlError, HL7_XML_ERROR_CODES, safePath, type XmlErrorCode } from "./errors.js";
 
 /**
  * Caps on what the XML reader accepts. Each is optional and falls back to
  * {@link DEFAULT_XML_LIMITS}. A cap that is given must be a number: NaN or a value of another
- * type is refused with `INVALID_OPTIONS`, and `Infinity` lifts the cap.
+ * type is refused with `HL7_XML_INVALID_OPTIONS`, and `Infinity` lifts the cap.
  *
  * @example
  * ```ts
@@ -256,7 +256,10 @@ function isXmlChar(code: number): boolean {
 function resolveLimit(key: keyof XmlLimits, value: unknown): number {
   if (value === undefined) return DEFAULT_XML_LIMITS[key];
   if (typeof value !== "number" || Number.isNaN(value)) {
-    throw new Hl7XmlError(XML_ERROR_CODES.INVALID_OPTIONS, `The limit ${key} is not a number.`);
+    throw new Hl7XmlError(
+      HL7_XML_ERROR_CODES.HL7_XML_INVALID_OPTIONS,
+      `The limit ${key} is not a number.`,
+    );
   }
   return value;
 }
@@ -307,12 +310,15 @@ class XmlToPipe {
   public run(): string {
     const src = this.src;
     if (Buffer.byteLength(src) > this.limits.maxInputBytes) {
-      this.fail(XML_ERROR_CODES.INPUT_TOO_LARGE, "The document is larger than the limit.");
+      this.fail(
+        HL7_XML_ERROR_CODES.HL7_XML_INPUT_TOO_LARGE,
+        "The document is larger than the limit.",
+      );
     }
     const forbidden = forbiddenCharacterAt(src);
     if (forbidden !== -1) {
       this.fail(
-        XML_ERROR_CODES.FORBIDDEN_CHARACTER,
+        HL7_XML_ERROR_CODES.HL7_XML_FORBIDDEN_CHARACTER,
         "The document holds a character XML 1.0 does not allow.",
         undefined,
         forbidden,
@@ -328,13 +334,19 @@ class XmlToPipe {
       this.markup();
     }
     if (this.tags.length > 0) {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "The document ends inside an element.");
+      this.fail(
+        HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
+        "The document ends inside an element.",
+      );
     }
     if (!this.rootSeen) {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "The document has no root element.");
+      this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "The document has no root element.");
     }
     if (this.segments.length === 0) {
-      this.fail(XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS, "The document holds no MSH segment.");
+      this.fail(
+        HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
+        "The document holds no MSH segment.",
+      );
     }
     return this.segments.join("\r") + "\r";
   }
@@ -349,17 +361,21 @@ class XmlToPipe {
     }
     if (src.startsWith("<![CDATA[", at)) {
       const close = src.indexOf("]]>", at + 9);
-      if (close === -1) this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "A CDATA section does not end.");
+      if (close === -1)
+        this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "A CDATA section does not end.");
       this.text(src.slice(at + 9, close), false);
       this.pos = close + 3;
       return;
     }
     if (src.startsWith("<!", at)) {
       if (src.startsWith("<!DOCTYPE", at) || src.startsWith("<!ENTITY", at)) {
-        this.fail(XML_ERROR_CODES.DTD_NOT_ALLOWED, "The document declares a DTD or an entity.");
+        this.fail(
+          HL7_XML_ERROR_CODES.HL7_XML_DTD_NOT_ALLOWED,
+          "The document declares a DTD or an entity.",
+        );
       }
       this.fail(
-        XML_ERROR_CODES.NOT_WELL_FORMED,
+        HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
         "The document holds a declaration XML does not allow here.",
       );
     }
@@ -372,7 +388,7 @@ class XmlToPipe {
       const name = this.name();
       this.skipSpace();
       if (src.charAt(this.pos) !== ">") {
-        this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An end tag is not closed.");
+        this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "An end tag is not closed.");
       }
       this.pos++;
       this.endElement(name, at);
@@ -394,7 +410,8 @@ class XmlToPipe {
         this.endElement(name, at);
         return;
       }
-      if (!hadSpace) this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "A start tag is malformed.");
+      if (!hadSpace)
+        this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "A start tag is malformed.");
       this.attribute(attributes);
     }
   }
@@ -403,7 +420,10 @@ class XmlToPipe {
   private after(terminator: string, from: number): number {
     const close = this.src.indexOf(terminator, from);
     if (close === -1) {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "A comment or instruction does not end.");
+      this.fail(
+        HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
+        "A comment or instruction does not end.",
+      );
     }
     return close + terminator.length;
   }
@@ -425,7 +445,8 @@ class XmlToPipe {
     name.lastIndex = start;
     name.test(this.src);
     this.pos = name.lastIndex;
-    if (this.pos === start) this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "A tag has no name.");
+    if (this.pos === start)
+      this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "A tag has no name.");
     return this.src.slice(start, this.pos);
   }
 
@@ -440,7 +461,7 @@ class XmlToPipe {
     const name = this.name();
     if (attributes.has(name)) {
       this.fail(
-        XML_ERROR_CODES.NOT_WELL_FORMED,
+        HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
         "An element repeats an attribute.",
         undefined,
         start,
@@ -448,21 +469,21 @@ class XmlToPipe {
     }
     this.skipSpace();
     if (src.charAt(this.pos) !== "=") {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An attribute has no value.");
+      this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "An attribute has no value.");
     }
     this.pos++;
     this.skipSpace();
     const quote = src.charAt(this.pos);
     if (quote !== '"' && quote !== "'") {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An attribute value is not quoted.");
+      this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "An attribute value is not quoted.");
     }
     const close = src.indexOf(quote, this.pos + 1);
     if (close === -1) {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An attribute value does not end.");
+      this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "An attribute value does not end.");
     }
     const raw = src.slice(this.pos + 1, close);
     if (raw.includes("<")) {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An attribute value holds a '<'.");
+      this.fail(HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED, "An attribute value holds a '<'.");
     }
     const value = this.decode(raw, this.pos + 1);
     this.pos = close + 1;
@@ -478,7 +499,7 @@ class XmlToPipe {
     for (const [attribute, value] of attributes) {
       if (attribute === "xmlns" && value !== "" && value !== V2_XML_NAMESPACE) {
         this.fail(
-          XML_ERROR_CODES.NAMESPACE_NOT_SUPPORTED,
+          HL7_XML_ERROR_CODES.HL7_XML_NAMESPACE_NOT_SUPPORTED,
           "An element declares a default namespace other than the v2 XML one.",
           name,
           at,
@@ -495,7 +516,7 @@ class XmlToPipe {
     const local = name.slice(colon + 1);
     if (scope.get(name.slice(0, colon)) !== V2_XML_NAMESPACE || local.includes(":")) {
       this.fail(
-        XML_ERROR_CODES.NAMESPACE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_NAMESPACE_NOT_SUPPORTED,
         "An element's namespace prefix is not bound to the v2 XML namespace.",
         undefined,
         at,
@@ -517,7 +538,12 @@ class XmlToPipe {
       if (amp === -1) return out + text.slice(from);
       const semi = text.indexOf(";", amp);
       if (semi === -1) {
-        this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An '&' starts no reference.", undefined, at);
+        this.fail(
+          HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
+          "An '&' starts no reference.",
+          undefined,
+          at,
+        );
       }
       out += text.slice(from, amp) + this.reference(text.slice(amp + 1, semi), at);
       from = semi + 1;
@@ -533,17 +559,22 @@ class XmlToPipe {
     else if (/^#x[0-9A-Fa-f]{1,6}$/u.test(body)) code = Number.parseInt(body.slice(2), 16);
     else if (/^[A-Za-z_][A-Za-z0-9._-]*$/u.test(body)) {
       this.fail(
-        XML_ERROR_CODES.ENTITY_NOT_ALLOWED,
+        HL7_XML_ERROR_CODES.HL7_XML_ENTITY_NOT_ALLOWED,
         "The document references an entity.",
         undefined,
         at,
       );
     } else {
-      this.fail(XML_ERROR_CODES.NOT_WELL_FORMED, "An '&' starts no reference.", undefined, at);
+      this.fail(
+        HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
+        "An '&' starts no reference.",
+        undefined,
+        at,
+      );
     }
     if (!isXmlChar(code)) {
       this.fail(
-        XML_ERROR_CODES.FORBIDDEN_CHARACTER,
+        HL7_XML_ERROR_CODES.HL7_XML_FORBIDDEN_CHARACTER,
         "A character reference names a character XML 1.0 does not allow.",
         undefined,
         at,
@@ -560,14 +591,14 @@ class XmlToPipe {
       if (isWhitespace(raw)) return;
       if (top === undefined) {
         this.fail(
-          XML_ERROR_CODES.NOT_WELL_FORMED,
+          HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
           "Text stands outside the root element.",
           undefined,
           at,
         );
       }
       this.fail(
-        XML_ERROR_CODES.MIXED_CONTENT,
+        HL7_XML_ERROR_CODES.HL7_XML_MIXED_CONTENT,
         "Text stands between segments or fields.",
         top.name,
         at,
@@ -576,7 +607,7 @@ class XmlToPipe {
     if (top.kind === "escape") {
       if (isWhitespace(raw)) return;
       this.fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "An escape element holds text.",
         undefined,
         at,
@@ -585,7 +616,7 @@ class XmlToPipe {
     if (top.parts !== undefined) {
       if (isWhitespace(raw)) return;
       this.fail(
-        XML_ERROR_CODES.MIXED_CONTENT,
+        HL7_XML_ERROR_CODES.HL7_XML_MIXED_CONTENT,
         "An element holds both text and elements.",
         top.name,
         at,
@@ -599,7 +630,7 @@ class XmlToPipe {
     this.elements += count;
     if (this.elements > this.limits.maxElements) {
       this.fail(
-        XML_ERROR_CODES.ELEMENT_LIMIT_EXCEEDED,
+        HL7_XML_ERROR_CODES.HL7_XML_ELEMENT_LIMIT_EXCEEDED,
         "The document has more elements than the limit.",
         undefined,
         at,
@@ -615,7 +646,7 @@ class XmlToPipe {
   ): void {
     if (this.stack.length >= this.limits.maxDepth) {
       this.fail(
-        XML_ERROR_CODES.DEPTH_LIMIT_EXCEEDED,
+        HL7_XML_ERROR_CODES.HL7_XML_DEPTH_LIMIT_EXCEEDED,
         "Elements nest deeper than the limit.",
         undefined,
         at,
@@ -627,7 +658,7 @@ class XmlToPipe {
     if (top === undefined) {
       if (this.rootSeen) {
         this.fail(
-          XML_ERROR_CODES.NOT_WELL_FORMED,
+          HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
           "The document has two root elements.",
           undefined,
           at,
@@ -643,7 +674,7 @@ class XmlToPipe {
       this.openField(top, name, at);
     } else if (top.kind === "escape") {
       this.fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "An escape element holds an element.",
         undefined,
         at,
@@ -652,7 +683,7 @@ class XmlToPipe {
       this.openEscape(top, attributes, at);
     } else if (top.kind === "subcomponent") {
       this.fail(
-        XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+        HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
         "An element nests below a subcomponent.",
         top.name,
         at,
@@ -673,7 +704,7 @@ class XmlToPipe {
   ): void {
     if (parent.kind === "field" && parent.segment.name === "MSH" && parent.pos <= 2) {
       this.fail(
-        XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+        HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
         "MSH.1 and MSH.2 hold text only.",
         parent.name,
         at,
@@ -681,7 +712,7 @@ class XmlToPipe {
     }
     if (parent.parts !== undefined) {
       this.fail(
-        XML_ERROR_CODES.MIXED_CONTENT,
+        HL7_XML_ERROR_CODES.HL7_XML_MIXED_CONTENT,
         "An element holds both text and elements.",
         parent.name,
         at,
@@ -691,7 +722,7 @@ class XmlToPipe {
     const code = String(attributes.get("V"));
     if (!isFormattingEscape(code)) {
       this.fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "An escape element's V is not a formatting escape.",
         parent.name,
         at,
@@ -708,7 +739,7 @@ class XmlToPipe {
     if (isSegmentName(name)) {
       if (this.segments.length === 0 && name !== "MSH") {
         this.fail(
-          XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+          HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
           "The first segment is not MSH.",
           undefined,
           at,
@@ -719,7 +750,7 @@ class XmlToPipe {
       // wrong without an error.
       if (this.segments.length > 0 && name === "MSH") {
         this.fail(
-          XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+          HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
           "The document holds a second MSH segment.",
           undefined,
           at,
@@ -733,7 +764,7 @@ class XmlToPipe {
       return;
     }
     this.fail(
-      XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+      HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
       "An element in a message or group is not a segment or group.",
       undefined,
       at,
@@ -745,7 +776,7 @@ class XmlToPipe {
     const position = positionOf(name);
     if (position?.prefix !== segment.name) {
       this.fail(
-        XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+        HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
         "An element in a segment is not one of its fields.",
         name,
         at,
@@ -756,7 +787,7 @@ class XmlToPipe {
       const wanted = segment.lastPos < 2 ? segment.lastPos + 1 : undefined;
       if (wanted === undefined ? pos < 3 : pos !== wanted) {
         this.fail(
-          XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+          HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
           "MSH must open with MSH.1 and MSH.2, once each.",
           name,
           at,
@@ -765,7 +796,7 @@ class XmlToPipe {
     }
     if (pos < segment.lastPos) {
       this.fail(
-        XML_ERROR_CODES.OUT_OF_ORDER,
+        HL7_XML_ERROR_CODES.HL7_XML_OUT_OF_ORDER,
         "A field comes before one it should follow.",
         name,
         at,
@@ -789,7 +820,7 @@ class XmlToPipe {
   private openPart(parent: FieldFrame | ComponentFrame, name: string, at: number): void {
     if (parent.kind === "field" && parent.segment.name === "MSH" && parent.pos <= 2) {
       this.fail(
-        XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+        HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
         "MSH.1 and MSH.2 hold text only.",
         parent.name,
         at,
@@ -798,7 +829,7 @@ class XmlToPipe {
     const position = positionOf(name);
     if (position === undefined) {
       this.fail(
-        XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+        HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
         parent.kind === "field"
           ? "An element in a field is not a component."
           : "An element in a component is not a subcomponent.",
@@ -809,7 +840,7 @@ class XmlToPipe {
     if (parent.parts === undefined) {
       if (!isWhitespace(parent.text) || parent.pipe !== "") {
         this.fail(
-          XML_ERROR_CODES.MIXED_CONTENT,
+          HL7_XML_ERROR_CODES.HL7_XML_MIXED_CONTENT,
           "An element holds both text and elements.",
           parent.name,
           at,
@@ -820,7 +851,7 @@ class XmlToPipe {
     const segment = parent.kind === "field" ? parent.segment : parent.field.segment;
     if (position.prefix === segment.name || isSegmentId(position.prefix)) {
       this.fail(
-        XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+        HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
         "A component or subcomponent is named for a segment, not a data type.",
         name,
         at,
@@ -828,7 +859,7 @@ class XmlToPipe {
     }
     if (parent.partType !== undefined && parent.partType !== position.prefix) {
       this.fail(
-        XML_ERROR_CODES.UNEXPECTED_ELEMENT,
+        HL7_XML_ERROR_CODES.HL7_XML_UNEXPECTED_ELEMENT,
         "The components or subcomponents of one value name two data types.",
         name,
         at,
@@ -838,7 +869,7 @@ class XmlToPipe {
     const pos = position.pos;
     if (pos <= parent.lastPart) {
       this.fail(
-        XML_ERROR_CODES.OUT_OF_ORDER,
+        HL7_XML_ERROR_CODES.HL7_XML_OUT_OF_ORDER,
         "A component or subcomponent repeats or comes out of order.",
         name,
         at,
@@ -869,7 +900,7 @@ class XmlToPipe {
     const enc = this.enc as EncodingCharacters;
     if (text.includes(enc.escape)) {
       this.fail(
-        XML_ERROR_CODES.ESCAPE_NOT_SUPPORTED,
+        HL7_XML_ERROR_CODES.HL7_XML_ESCAPE_NOT_SUPPORTED,
         "A value holds the message's escape character.",
         path,
         at,
@@ -882,7 +913,7 @@ class XmlToPipe {
   private endElement(name: string, at: number): void {
     if (this.tags.pop() !== name) {
       this.fail(
-        XML_ERROR_CODES.NOT_WELL_FORMED,
+        HL7_XML_ERROR_CODES.HL7_XML_NOT_WELL_FORMED,
         "An end tag does not match its start tag.",
         undefined,
         at,
@@ -933,7 +964,7 @@ class XmlToPipe {
     if (field.pos === 1) {
       if (text.length !== 1) {
         this.fail(
-          XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+          HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
           "MSH.1 is not one character.",
           field.name,
           at,
@@ -944,7 +975,7 @@ class XmlToPipe {
     }
     if (text.length !== 4 && text.length !== 5) {
       this.fail(
-        XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+        HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
         "MSH.2 is not four or five characters.",
         field.name,
         at,
@@ -960,7 +991,7 @@ class XmlToPipe {
   private closeSegment(segment: SegmentFrame, at: number): void {
     if (segment.name === "MSH" && segment.lastPos < 2) {
       this.fail(
-        XML_ERROR_CODES.INVALID_ENCODING_CHARACTERS,
+        HL7_XML_ERROR_CODES.HL7_XML_INVALID_ENCODING_CHARACTERS,
         "MSH has no MSH.1 and MSH.2.",
         undefined,
         at,
@@ -997,11 +1028,11 @@ export function xmlToPipe(xml: string, limits?: XmlLimits, onType?: TypeSink): s
  *
  * The reader is hardened: it refuses a DTD or entity declaration, any entity beyond the five XML
  * predefines, a character XML 1.0 forbids, and a document past the size, depth or element caps
- * of `limits` (a limit that is not a number, NaN included, is refused with `INVALID_OPTIONS`;
+ * of `limits` (a limit that is not a number, NaN included, is refused with `HL7_XML_INVALID_OPTIONS`;
  * `Infinity` lifts a cap). It refuses, rather than guess, what the published rules leave open:
  * the message's escape character (MSH.2's third character) in text, and an `escape` element
  * whose `V` is not a formatting escape. Every refusal is an {@link Hl7XmlError} with a code from
- * `XML_ERROR_CODES`; errors from reading the pipe form are `parseHL7`'s own.
+ * `HL7_XML_ERROR_CODES`; errors from reading the pipe form are `parseHL7`'s own.
  *
  * @param xml The document, as text.
  * @param options `parseHL7`'s options and the reader's caps.

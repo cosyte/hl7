@@ -151,7 +151,7 @@ export function detectAckMode(inbound: Hl7Message): AckMode {
  * ACK cannot be correlated. `buildAck` then leaves MSA-2 empty and, if a
  * positive accept (`AA`/`CA`) was requested, **downgrades it** to the matching
  * error code (`AE`/`CE`): it never fabricates an unverifiable positive ACK.
- * The returned message carries an `ACK_NO_CORRELATION_ID` warning. (This is the
+ * The returned message carries an `HL7_ACK_NO_CORRELATION_ID` warning. (This is the
  * inbound-side complement to `@cosyte/mllp`'s "no commit ⇒ never AA".)
  *
  * Pure aside from the generated control id + timestamp; never throws except on

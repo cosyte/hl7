@@ -27,7 +27,7 @@
  *                      are left alone. A link into the generated API reference is written
  *                      `./api/<page>.md`, optionally anchored, and both the page and the anchor
  *                      must exist: an export renamed or removed breaks exactly those links.
- *   6. CODE CONTRACT   exactly one page carries all of `WARNING_CODES` and `FATAL_CODES`, each with
+ *   6. CODE CONTRACT   exactly one page carries all of `HL7_WARNING_CODES` and `HL7_FATAL_CODES`, each with
  *                      real prose beside it, and that page invents no code the source does not
  *                      define. `troubleshooting.md` points per-code questions at that page and at
  *                      nothing else.
@@ -74,7 +74,7 @@ const TROUBLESHOOTING_PAGE = "troubleshooting.md";
  * SCREAMING_SNAKE names that live on the code-reference page but are not codes: they are the
  * registries themselves. Everything else of that shape has to be a code the source defines.
  */
-const NOT_A_CODE = new Set(["WARNING_CODES", "FATAL_CODES"]);
+const NOT_A_CODE = new Set(["HL7_WARNING_CODES", "HL7_FATAL_CODES"]);
 
 /**
  * A paragraph that sends a reader looking for per-code meanings somewhere. A finite phrase list is
@@ -888,8 +888,8 @@ function main(): void {
   }
 
   // --- 6. Code contract ---------------------------------------------------------------------
-  const warningCodes = extractCodes(warningsFile, "WARNING_CODES");
-  const fatalCodes = extractCodes(errorsFile, "FATAL_CODES");
+  const warningCodes = extractCodes(warningsFile, "HL7_WARNING_CODES");
+  const fatalCodes = extractCodes(errorsFile, "HL7_FATAL_CODES");
   const allCodes = [...warningCodes, ...fatalCodes];
   const known = new Set(allCodes);
 

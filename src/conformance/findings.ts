@@ -15,7 +15,7 @@
  */
 
 import {
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   type ConformanceFinding,
   type FindingLocus,
   type FindingSeverity,
@@ -56,7 +56,7 @@ export function describeLocus(locus: FindingLocus): string {
  */
 export function requiredAbsent(locus: FindingLocus, severity: FindingSeverity): ConformanceFinding {
   return {
-    code: FINDING_CODES.PROFILE_REQUIRED_ABSENT,
+    code: HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT,
     severity,
     locus,
     message: `Required ${elementKind(locus)} ${describeLocus(locus)} is absent or empty (usage R).`,
@@ -72,7 +72,7 @@ export function requiredAbsent(locus: FindingLocus, severity: FindingSeverity): 
 export function notPermitted(locus: FindingLocus, severity: FindingSeverity): ConformanceFinding {
   const kind = elementKind(locus);
   return {
-    code: FINDING_CODES.PROFILE_NOT_PERMITTED,
+    code: HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     severity,
     locus,
     message: `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${describeLocus(
@@ -106,7 +106,7 @@ export function undeclaredContent(
   severity: FindingSeverity,
 ): ConformanceFinding {
   return {
-    code: FINDING_CODES.PROFILE_UNDECLARED_CONTENT,
+    code: HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
     severity,
     locus,
     message:
@@ -146,7 +146,7 @@ export function cardinality(
   if (bound.min !== undefined) parts.push(`min ${showNumber(bound.min)}`);
   if (bound.max !== undefined) parts.push(`max ${bound.max === "*" ? "*" : showNumber(bound.max)}`);
   return {
-    code: FINDING_CODES.PROFILE_CARDINALITY,
+    code: HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY,
     severity,
     locus,
     message: `${describeLocus(locus)} has ${String(actual)} ${unit}(s), outside the declared cardinality (${parts.join(
@@ -159,7 +159,7 @@ export function cardinality(
  * A checked component value exceeds the declared maximum length. The message
  * reports the declared `max` and the observed length **count**: never the
  * value, and never any substring of it (a length count is a coarse shape fact,
- * consistent with the parser's `FIELD_WHITESPACE_TRIMMED` count-only policy).
+ * consistent with the parser's `HL7_FIELD_WHITESPACE_TRIMMED` count-only policy).
  * The declared `max` comes from the profile, so one above 9999 is not shown.
  *
  * @internal
@@ -171,7 +171,7 @@ export function length(
   severity: FindingSeverity,
 ): ConformanceFinding {
   return {
-    code: FINDING_CODES.PROFILE_LENGTH,
+    code: HL7_FINDING_CODES.HL7_PROFILE_LENGTH,
     severity,
     locus,
     message: `${describeLocus(locus)} value length ${String(
@@ -193,7 +193,7 @@ export function valueNotInSet(
   severity: FindingSeverity,
 ): ConformanceFinding {
   return {
-    code: FINDING_CODES.PROFILE_VALUE_NOT_IN_SET,
+    code: HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET,
     severity,
     locus,
     message: `${describeLocus(
@@ -232,7 +232,7 @@ export function codingSystemMismatch(
   severity: FindingSeverity,
 ): ConformanceFinding {
   return {
-    code: FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH,
+    code: HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH,
     severity,
     locus,
     message: `${describeLocus(
@@ -266,7 +266,7 @@ export function conditionUnevaluatable(
   const at =
     undecidedAt.length === 0 ? "" : ` (no content to compare at ${undecidedAt.join(", ")})`;
   return {
-    code: FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+    code: HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
     severity,
     locus,
     message:
@@ -286,7 +286,7 @@ export function conditionUnevaluatable(
  */
 export function malformed(locus: FindingLocus, detail: string): ConformanceFinding {
   return {
-    code: FINDING_CODES.PROFILE_MALFORMED,
+    code: HL7_FINDING_CODES.HL7_PROFILE_MALFORMED,
     severity: "error",
     locus,
     message: `Malformed conformance profile: ${detail}`,

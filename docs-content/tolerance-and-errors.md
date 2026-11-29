@@ -13,11 +13,11 @@ Production HL7 traffic routinely violates the published spec: trailing whitespac
 
 Every input the parser reads falls into one of three tiers:
 
-| Tier | Behavior       | When                           | Example codes           |
-| ---- | -------------- | ------------------------------ | ----------------------- |
-| 1    | Accepted       | Spec-clean input               | (none)                  |
-| 2    | Warning        | Recoverable deviation          | `MLLP_FRAMING_STRIPPED` |
-| 3    | Fatal (always) | Unrecoverable structural error | `NO_MSH_SEGMENT`        |
+| Tier | Behavior       | When                           | Example codes               |
+| ---- | -------------- | ------------------------------ | --------------------------- |
+| 1    | Accepted       | Spec-clean input               | (none)                      |
+| 2    | Warning        | Recoverable deviation          | `HL7_MLLP_FRAMING_STRIPPED` |
+| 3    | Fatal (always) | Unrecoverable structural error | `HL7_NO_MSH_SEGMENT`        |
 
 Outside the tiers, a few trivial deviations are normalized silently, with no warning: a segment
 ended by LF or CRLF instead of CR reads as one ended by CR.
@@ -25,21 +25,21 @@ ended by LF or CRLF instead of CR reads as one ended by CR.
 Tier-2 warnings are plain data attached to `msg.warnings`. Every warning carries a stable string `code`, a human-readable `message`, and a `position` so you can programmatically react to specific deviations. In `position`, `segmentIndex` counts the message's segments from 0 (MSH is segment 0), while `fieldIndex`, `repetitionIndex`, `componentIndex`, and `subcomponentIndex` are 1-indexed HL7 positions:
 
 ```ts runnable
-import { parseHL7, WARNING_CODES } from "@cosyte/hl7";
+import { parseHL7, HL7_WARNING_CODES } from "@cosyte/hl7";
 
 const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5\rZZZ|1");
 
 const [w] = msg.warnings;
-w?.code === WARNING_CODES.UNKNOWN_SEGMENT; // => true
+w?.code === HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT; // => true
 w?.position; // => { segmentIndex: 1 }
 ```
 
 [Warning and fatal codes](./warning-and-fatal-codes.md) lists every Tier-2 code. Compare against
-`WARNING_CODES` rather than string literals, so a typo fails to compile.
+`HL7_WARNING_CODES` rather than string literals, so a typo fails to compile.
 
 Need zero tolerance instead? `parseHL7(raw, { strict: true })` escalates every Tier-2 deviation to a thrown `Hl7ParseError` whose `code` is the warning's own code ([When a warning becomes a throw](#when-a-warning-becomes-a-throw)). Use strict in CI validators; leave it off for production ingestion.
 
-The 4 Tier-3 fatal codes (`NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`, `EMPTY_INPUT`) always throw regardless of mode. They represent inputs the parser can't meaningfully recover from.
+The 4 Tier-3 fatal codes (`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`, `HL7_EMPTY_INPUT`) always throw regardless of mode. They represent inputs the parser can't meaningfully recover from.
 
 ## Error handling
 
@@ -61,7 +61,7 @@ Six kinds of error are thrown, and each is a top-level export or a built-in:
 Thrown by `parseHL7` when the input hits one of the four Tier-3 fatal codes, or any warning under `{ strict: true }`. Carries positional context plus a short snippet taken from the start of the input (up to 40 characters, plus an ellipsis when truncated).
 
 ```ts runnable
-import { FATAL_CODES, Hl7ParseError, parseHL7 } from "@cosyte/hl7";
+import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "@cosyte/hl7";
 
 let error: unknown;
 try {
@@ -71,7 +71,7 @@ try {
 }
 
 error instanceof Hl7ParseError; // => true
-(error as Hl7ParseError).code === FATAL_CODES.EMPTY_INPUT; // => true
+(error as Hl7ParseError).code === HL7_FATAL_CODES.HL7_EMPTY_INPUT; // => true
 (error as Hl7ParseError).position; // => { segmentIndex: 0 }
 (error as Hl7ParseError).snippet; // => ""
 ```
@@ -86,12 +86,12 @@ Under `{ strict: true }` an escalated Tier-2 warning is thrown as an `Hl7ParseEr
 
 ### When a warning becomes a throw
 
-Under `{ strict: true }` every Tier-2 warning is thrown as an `Hl7ParseError` whose `code` is **the warning's own code**, such as `UNKNOWN_SEGMENT`, not a member of `FATAL_CODES`. The warning is not also added to `msg.warnings`, and `onWarning` does not fire for it.
+Under `{ strict: true }` every Tier-2 warning is thrown as an `Hl7ParseError` whose `code` is **the warning's own code**, such as `HL7_UNKNOWN_SEGMENT`, not a member of `HL7_FATAL_CODES`. The warning is not also added to `msg.warnings`, and `onWarning` does not fire for it.
 
-So `Hl7ParseError.code` is typed `FatalCode | WarningCode`, not `FatalCode` alone. Test for the fatal codes you handle and treat any other `code` as an escalated warning: `err.code in FATAL_CODES` tells the two apart, and a `switch` over `err.code` that lists the four fatal codes needs a `default` branch.
+So `Hl7ParseError.code` is typed `FatalCode | WarningCode`, not `FatalCode` alone. Test for the fatal codes you handle and treat any other `code` as an escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a `switch` over `err.code` that lists the four fatal codes needs a `default` branch.
 
 ```ts runnable
-import { FATAL_CODES, Hl7ParseError, parseHL7 } from "@cosyte/hl7";
+import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "@cosyte/hl7";
 
 let code: string | undefined;
 let fatal: boolean | undefined;
@@ -100,11 +100,11 @@ try {
 } catch (err) {
   if (err instanceof Hl7ParseError) {
     code = err.code;
-    fatal = err.code in FATAL_CODES;
+    fatal = err.code in HL7_FATAL_CODES;
   }
 }
 
-code; // => "UNKNOWN_SEGMENT"
+code; // => "HL7_UNKNOWN_SEGMENT"
 fatal; // => false
 ```
 
@@ -118,9 +118,9 @@ import { type Hl7ParseWarning, parseHL7, type WarningCode } from "@cosyte/hl7";
 function label(w: Hl7ParseWarning): string {
   const c: WarningCode = w.code;
   switch (c) {
-    case "MLLP_FRAMING_STRIPPED":
+    case "HL7_MLLP_FRAMING_STRIPPED":
       return "framed input";
-    case "UNKNOWN_SEGMENT":
+    case "HL7_UNKNOWN_SEGMENT":
       return "unknown segment";
     default:
       return c;
@@ -160,7 +160,7 @@ The cases that make `defineProfile()` throw:
 3. **Unsupported `dateFormats` tokens**: tokens must be drawn from `SUPPORTED_DATE_TOKENS` (re-exported from the package barrel for introspection).
 4. **Unknown option keys**: the options bag is closed; typos throw with "did you mean" hints.
 
-The five error classes, the `FATAL_CODES`, `WARNING_CODES` and `XML_ERROR_CODES` registries and the `SUPPORTED_DATE_TOKENS` set are all top-level exports.
+The five error classes, the `HL7_FATAL_CODES`, `HL7_WARNING_CODES` and `HL7_XML_ERROR_CODES` registries and the `SUPPORTED_DATE_TOKENS` set are all top-level exports.
 
 ## Put it to use
 

@@ -4,7 +4,7 @@
  * ISO-8859 decode, the repeating-MSH-18 "first occurrence is the default" rule,
  * the verbatim fail-safe for recognized-but-undecoded and unrecognized sets,
  * the `\Mxxyyzz\` switch-escape recognition, and the `options.charset`
- * override / `ENCODING_MISMATCH` interaction.
+ * override / `HL7_ENCODING_MISMATCH` interaction.
  *
  * All fixtures are synthetic: no PHI. Latin-1 / multibyte byte streams are
  * built as raw Buffers here (a non-UTF-8 byte stream cannot be stored losslessly
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { Buffer } from "node:buffer";
 
 import { parseHL7 } from "../src/parser/index.js";
-import { WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
+import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 
 const FIXTURE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "charset");
 
@@ -28,9 +28,9 @@ function charsetWarnings(warnings: readonly Hl7ParseWarning[]): string[] {
     .map((w) => w.code)
     .filter(
       (c) =>
-        c === WARNING_CODES.UNKNOWN_CHARSET ||
-        c === WARNING_CODES.UNSUPPORTED_CHARSET ||
-        c === WARNING_CODES.ENCODING_MISMATCH,
+        c === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET ||
+        c === HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET ||
+        c === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
     );
 }
 
@@ -88,18 +88,18 @@ describe("parseHL7 charset: MSH-18 is repeating (first occurrence = default)", (
 });
 
 describe("parseHL7 charset: verbatim fail-safe (never guess an encoding)", () => {
-  it("emits UNSUPPORTED_CHARSET and preserves bytes for a recognized multibyte set", () => {
+  it("emits HL7_UNSUPPORTED_CHARSET and preserves bytes for a recognized multibyte set", () => {
     const bytes = buildBuffer("ISO IR87", "Yamada", "latin1");
     const msg = parseHL7(bytes);
-    expect(charsetWarnings(msg.warnings)).toEqual([WARNING_CODES.UNSUPPORTED_CHARSET]);
+    expect(charsetWarnings(msg.warnings)).toEqual([HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET]);
     // ASCII content is preserved unchanged.
     expect(msg.get("PID.5.1")).toBe("Yamada");
   });
 
-  it("emits UNKNOWN_CHARSET for a label that is not an HL7 Table-0211 code", () => {
+  it("emits HL7_UNKNOWN_CHARSET for a label that is not an HL7 Table-0211 code", () => {
     const bytes = buildBuffer("COBOL-EBCDIC", "Smith", "latin1");
     const msg = parseHL7(bytes);
-    expect(charsetWarnings(msg.warnings)).toEqual([WARNING_CODES.UNKNOWN_CHARSET]);
+    expect(charsetWarnings(msg.warnings)).toEqual([HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET]);
   });
 
   it("preserves a non-ASCII byte losslessly (reversibly) under an undecoded set", () => {
@@ -116,7 +116,7 @@ describe("parseHL7 charset: verbatim fail-safe (never guess an encoding)", () =>
     // Strict UTF-8 fails → bytes preserved losslessly + flagged, never corrupted.
     const bytes = buildBuffer("US-ASCII", "Renée", "latin1");
     const msg = parseHL7(bytes);
-    expect(charsetWarnings(msg.warnings)).toEqual([WARNING_CODES.UNSUPPORTED_CHARSET]);
+    expect(charsetWarnings(msg.warnings)).toEqual([HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET]);
     expect(msg.get("PID.5.1")).toBe("Renée");
     expect(msg.get("PID.5.1")).not.toContain("�");
   });
@@ -127,7 +127,7 @@ describe("parseHL7 charset: multibyte framing limitation (documented, pinned)", 
     // A recognized-but-undecoded multibyte set is preserved as latin1 and still
     // tokenized, so a content byte equal to CR (0x0D) is framed as a segment
     // terminator. This is the documented reason multibyte DECODE is deferred,
-    // pinned here so the limitation is explicit, not silent. The UNSUPPORTED_CHARSET
+    // pinned here so the limitation is explicit, not silent. The HL7_UNSUPPORTED_CHARSET
     // warning tells the consumer the charset was not decoded.
     const head = Buffer.from(
       "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5||||||ISO IR87\rPID|1||123||Wang",
@@ -139,14 +139,14 @@ describe("parseHL7 charset: multibyte framing limitation (documented, pinned)", 
       Buffer.from("Lee^^^^^^L\r", "latin1"),
     ]);
     const msg = parseHL7(buf);
-    expect(charsetWarnings(msg.warnings)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect(charsetWarnings(msg.warnings)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
     // Known consequence: the CR framed a boundary, so PID-5.1 is truncated.
     expect(msg.get("PID.5.1")).toBe("Wang");
   });
 });
 
 describe("parseHL7 charset: switch escapes are recognized (preserved, not decoded)", () => {
-  it("recognizes a \\Mxxyyzz\\ charset-switch escape (no UNKNOWN_ESCAPE_SEQUENCE) and preserves it", () => {
+  it("recognizes a \\Mxxyyzz\\ charset-switch escape (no HL7_UNKNOWN_ESCAPE_SEQUENCE) and preserves it", () => {
     // ISO-2022 charset switch inside a field: \M2442\ ... \M2842\. The escape
     // layer recognizes it, no warning, and the parsed value keeps
     // the sequence verbatim. Full stateful decode of the switched bytes is a
@@ -157,21 +157,21 @@ describe("parseHL7 charset: switch escapes are recognized (preserved, not decode
       "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|1||123||\\M2442\\ABC\\M2842\\";
     const msg = parseHL7(raw);
     const escapeWarnings = msg.warnings.filter(
-      (w) => w.code === WARNING_CODES.UNKNOWN_ESCAPE_SEQUENCE,
+      (w) => w.code === HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
     );
     expect(escapeWarnings).toEqual([]);
     expect(msg.get("PID.5")).toBe("\\M2442\\ABC\\M2842\\");
   });
 });
 
-describe("parseHL7 charset: options.charset override + ENCODING_MISMATCH", () => {
-  it("emits ENCODING_MISMATCH when the override disagrees with MSH-18", () => {
+describe("parseHL7 charset: options.charset override + HL7_ENCODING_MISMATCH", () => {
+  it("emits HL7_ENCODING_MISMATCH when the override disagrees with MSH-18", () => {
     const bytes = buildBuffer("UNICODE UTF-8", "Smith", "utf-8");
     const msg = parseHL7(bytes, { charset: "8859/1" });
-    expect(charsetWarnings(msg.warnings)).toContain(WARNING_CODES.ENCODING_MISMATCH);
+    expect(charsetWarnings(msg.warnings)).toContain(HL7_WARNING_CODES.HL7_ENCODING_MISMATCH);
   });
 
-  it("does NOT emit ENCODING_MISMATCH for a synonym pair (UNICODE UTF-8 vs UTF-8)", () => {
+  it("does NOT emit HL7_ENCODING_MISMATCH for a synonym pair (UNICODE UTF-8 vs UTF-8)", () => {
     const bytes = buildBuffer("UNICODE UTF-8", "Smith", "utf-8");
     const msg = parseHL7(bytes, { charset: "UTF-8" });
     expect(charsetWarnings(msg.warnings)).toEqual([]);

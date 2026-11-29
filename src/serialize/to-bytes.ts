@@ -28,7 +28,7 @@ import type { Hl7Message } from "../model/message.js";
 import { decodeWindows1252, resolveCharset } from "../parser/charset.js";
 import { resolveSegment } from "../parser/segment-source.js";
 import type { Hl7Position, RawSegment } from "../parser/types.js";
-import { WARNING_CODES, safeCharsetLabel, type Hl7ParseWarning } from "../parser/warnings.js";
+import { HL7_WARNING_CODES, safeCharsetLabel, type Hl7ParseWarning } from "../parser/warnings.js";
 import { emitField } from "./emit-field.js";
 import { emitMessage } from "./to-string.js";
 
@@ -51,23 +51,48 @@ export interface ToBytesOptions {
    * A message the parser kept as a latin1 byte reading cannot be moved to another set: its
    * segments are bytes in the set they were read in. Under an option naming another set, or when
    * that set is not known (the read followed a `charset` option that disagreed with MSH-18, or
-   * MSH-18 was blank), a non-ASCII byte is refused with `UNENCODABLE_CHARACTER`; call `toBytes()`
+   * MSH-18 was blank), a non-ASCII byte is refused with `HL7_ENCODE_UNENCODABLE_CHARACTER`; call `toBytes()`
    * with no option to get the bytes back as they were read.
    */
   readonly charset?: string;
 }
 
 /**
- * Why `toBytes` refused: `UNENCODABLE_CHARACTER` for a character the set cannot hold,
- * `UNSUPPORTED_CHARSET` for a set the writer has no encoder for (a table this runtime lacks, or
- * UTF-16 and UTF-32, which it writes only as the bytes a message was read from).
+ * Every code an {@link Hl7EncodeError} carries: `HL7_ENCODE_UNENCODABLE_CHARACTER` for a
+ * character the set cannot hold, `HL7_ENCODE_UNSUPPORTED_CHARSET` for a set the writer has no
+ * encoder for (a table this runtime lacks, or UTF-16 and UTF-32, which it writes only as the bytes
+ * a message was read from).
+ *
+ * @example
+ * ```ts
+ * import { HL7_ENCODE_ERROR_CODES, Hl7EncodeError } from "@cosyte/hl7";
+ * try {
+ *   msg.toBytes();
+ * } catch (err) {
+ *   if (
+ *     err instanceof Hl7EncodeError &&
+ *     err.code === HL7_ENCODE_ERROR_CODES.HL7_ENCODE_UNSUPPORTED_CHARSET
+ *   ) {
+ *     // fall back to another character set
+ *   }
+ * }
+ * ```
  */
-export type Hl7EncodeErrorCode = "UNENCODABLE_CHARACTER" | "UNSUPPORTED_CHARSET";
+export const HL7_ENCODE_ERROR_CODES = {
+  HL7_ENCODE_UNENCODABLE_CHARACTER: "HL7_ENCODE_UNENCODABLE_CHARACTER",
+  HL7_ENCODE_UNSUPPORTED_CHARSET: "HL7_ENCODE_UNSUPPORTED_CHARSET",
+} as const;
+
+/**
+ * Why `toBytes` refused: one code of {@link HL7_ENCODE_ERROR_CODES}.
+ */
+export type Hl7EncodeErrorCode =
+  (typeof HL7_ENCODE_ERROR_CODES)[keyof typeof HL7_ENCODE_ERROR_CODES];
 
 /**
  * Thrown by `Hl7Message.toBytes` when the message cannot be written in its character set: a
- * character the set has no byte for (`UNENCODABLE_CHARACTER`), or a set the writer has no
- * encoder for (`UNSUPPORTED_CHARSET`): a table this Node.js build lacks, or UTF-16 and UTF-32. The writer refuses rather than write a substitute byte.
+ * character the set has no byte for (`HL7_ENCODE_UNENCODABLE_CHARACTER`), or a set the writer has no
+ * encoder for (`HL7_ENCODE_UNSUPPORTED_CHARSET`): a table this Node.js build lacks, or UTF-16 and UTF-32. The writer refuses rather than write a substitute byte.
  *
  * The error names where the character is (segment and field) and the set, never the character or
  * any field text. A label outside the registry `resolveCharset` reads is shown as `<withheld>`,
@@ -79,7 +104,7 @@ export type Hl7EncodeErrorCode = "UNENCODABLE_CHARACTER" | "UNSUPPORTED_CHARSET"
  * try {
  *   msg.toBytes();
  * } catch (err) {
- *   if (err instanceof Hl7EncodeError && err.code === "UNENCODABLE_CHARACTER") {
+ *   if (err instanceof Hl7EncodeError && err.code === "HL7_ENCODE_UNENCODABLE_CHARACTER") {
  *     console.warn(err.charset, err.position.segmentIndex, err.position.fieldIndex);
  *   }
  * }
@@ -104,7 +129,7 @@ export class Hl7EncodeError extends Error {
     charset: string,
   ) {
     super(
-      code === "UNENCODABLE_CHARACTER"
+      code === "HL7_ENCODE_UNENCODABLE_CHARACTER"
         ? `Cannot write segment ${String(position.segmentIndex)} field ${String(position.fieldIndex)} in character set "${charset}": it holds a character the set has no byte for.`
         : `Cannot write character set "${charset}": the writer has no encoder for it.`,
     );
@@ -166,13 +191,15 @@ function declaredCharset(segments: readonly RawSegment[], msg: Hl7Message): stri
 
 /**
  * Whether the reader kept a message's bytes as a latin1 reading and said so: it raised
- * `UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`.
+ * `HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`.
  *
  * @internal
  */
 export function readAsBytes(warnings: readonly Hl7ParseWarning[]): boolean {
   return warnings.some(
-    (w) => w.code === WARNING_CODES.UNSUPPORTED_CHARSET || w.code === WARNING_CODES.UNKNOWN_CHARSET,
+    (w) =>
+      w.code === HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET ||
+      w.code === HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET,
   );
 }
 
@@ -241,7 +268,7 @@ function writeSingleByte(
     else if (high === "latin1") byte = unit <= 0xff ? unit : undefined;
     else if (high !== "refuse") byte = high.get(unit);
     if (byte === undefined) {
-      throw new Hl7EncodeError("UNENCODABLE_CHARACTER", positionOf(text, i, msg), shown);
+      throw new Hl7EncodeError("HL7_ENCODE_UNENCODABLE_CHARACTER", positionOf(text, i, msg), shown);
     }
     out[i] = byte;
     if (unit === 0x0d && i + 1 < text.length) high = highAt(++segment);
@@ -256,7 +283,11 @@ function isWide(canonical: string): boolean {
 
 /** The error for a set this writer has no encoder for. @internal */
 function unsupported(shown: string): Hl7EncodeError {
-  return new Hl7EncodeError("UNSUPPORTED_CHARSET", { segmentIndex: 0, fieldIndex: 18 }, shown);
+  return new Hl7EncodeError(
+    "HL7_ENCODE_UNSUPPORTED_CHARSET",
+    { segmentIndex: 0, fieldIndex: 18 },
+    shown,
+  );
 }
 
 /**
@@ -281,7 +312,7 @@ function writeByteReading(
   const shown = safeCharsetLabel(target.canonical);
   const readLabel = declaredCharset(asRead, msg);
   const readSet = resolveCharset(readLabel).canonical;
-  const overridden = msg.warnings.some((w) => w.code === WARNING_CODES.ENCODING_MISMATCH);
+  const overridden = msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_ENCODING_MISMATCH);
   const sameSet =
     options.charset === undefined
       ? target.canonical === readSet
@@ -325,7 +356,11 @@ export function emitBytes(
     }
     const bad = loneSurrogate(text);
     if (bad !== -1) {
-      throw new Hl7EncodeError("UNENCODABLE_CHARACTER", positionOf(text, bad, msg), shown);
+      throw new Hl7EncodeError(
+        "HL7_ENCODE_UNENCODABLE_CHARACTER",
+        positionOf(text, bad, msg),
+        shown,
+      );
     }
     return Buffer.from(text);
   }

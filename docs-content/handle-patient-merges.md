@@ -39,7 +39,7 @@ event?.warnings; // => []
 ## Route an incomplete event for review
 
 When the pair is incomplete (no MRG, an MRG with no PID, or a PID with no surviving identifier),
-the event carries what is present and a `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning. Act on an event
+the event carries what is present and a `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning. Act on an event
 only when both sides are there and it carries no warning.
 
 ```ts runnable
@@ -54,7 +54,7 @@ const raw = [
 const [event] = parseHL7(raw).identityEvents();
 
 event?.prior; // => undefined
-event?.warnings.map((w) => w.code); // => ["MERGE_MISSING_PRIOR_OR_SURVIVOR"]
+event?.warnings.map((w) => w.code); // => ["HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR"]
 
 const safeToApply =
   event?.kind === "merge" && event.prior !== undefined && event.surviving !== undefined;
@@ -78,4 +78,4 @@ the version rules.
 - [`IdentityEvent`](./api/src/README.md#identityevent),
   [`IdentityParty`](./api/src/README.md#identityparty),
   [`IdentityEventKind`](./api/src/README.md#identityeventkind)
-- [`MERGE_MISSING_PRIOR_OR_SURVIVOR`](./warning-and-fatal-codes.md)
+- [`HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR`](./warning-and-fatal-codes.md)

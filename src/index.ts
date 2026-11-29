@@ -17,9 +17,15 @@ export const VERSION: string = "0.1.17";
 
 export { parseHL7 } from "./parser/index.js";
 export { Hl7Message } from "./model/message.js";
-export { FATAL_CODES, Hl7ParseError, ProfileDefinitionError } from "./parser/errors.js";
+export {
+  HL7_FATAL_CODES,
+  FATAL_CODES,
+  Hl7ParseError,
+  ProfileDefinitionError,
+} from "./parser/errors.js";
 export type { FatalCode } from "./parser/errors.js";
 export {
+  HL7_WARNING_CODES,
   WARNING_CODES,
   mllpFramingStripped,
   fieldWhitespaceTrimmed,
@@ -58,6 +64,7 @@ export type {
   RawComponent,
 } from "./parser/types.js";
 export {
+  HL7_AMBIGUOUS_DATE_ORDER,
   AMBIGUOUS_DATE_ORDER,
   BUILTIN_DATE_FALLBACKS,
   parseDtm,
@@ -262,7 +269,7 @@ export type { BuildMessageInit } from "./builder/build-message.js";
 export type { SerializedMessage } from "./serialize/to-json.js";
 // `Hl7Message.toBytes()` writes a message in the character set MSH-18 declares and refuses a
 // character the set cannot hold with this error.
-export { Hl7EncodeError } from "./serialize/to-bytes.js";
+export { HL7_ENCODE_ERROR_CODES, Hl7EncodeError } from "./serialize/to-bytes.js";
 export type { Hl7EncodeErrorCode, ToBytesOptions } from "./serialize/to-bytes.js";
 
 // Schema emission for the serialized projection. The library authors the
@@ -412,7 +419,7 @@ export type { DefinedProfile, ProfileFieldName, ProfiledMessage } from "./profil
 export { SUPPORTED_DATE_TOKENS } from "./parser/dates.js";
 
 // The KNOWN_SEGMENTS re-export so advanced consumers can
-// inspect the UNKNOWN_SEGMENT detection set (read-only).
+// inspect the HL7_UNKNOWN_SEGMENT detection set (read-only).
 export { KNOWN_SEGMENTS } from "./parser/known-segments.js";
 
 // Coding-system provenance (HL7 Table 0396, read-only). A frozen
@@ -450,7 +457,7 @@ export type {
 
 // Message-type & structure awareness: a conservative misroute/
 // truncation safety net. `Hl7Message.structure` surfaces the read-side
-// summary; the parser emits an additive `MISSING_EXPECTED_GROUP` warning when
+// summary; the parser emits an additive `HL7_MISSING_EXPECTED_GROUP` warning when
 // a recognized type lacks a segment the published structure definition gives a
 // minimum of one. The derived registry, its provenance and the pure analyzer
 // are exposed read-only for introspection.
@@ -489,6 +496,7 @@ export type {
 // conformance attestation.
 export { validateMessageStructure } from "./structure/validate.js";
 export {
+  HL7_STRUCTURE_FINDING_CODES,
   STRUCTURE_FINDING_CODES,
   STRUCTURE_NOT_VALIDATED_REASONS,
   type StructureFinding,
@@ -532,14 +540,14 @@ export { batchCountMismatch, batchMissingTrailer } from "./parser/warnings.js";
 // a verb from the closed set (or a presence statement), a value list the profile
 // author supplies, and AND/OR/XOR connectors. Still no network call and still no
 // code set; a predicate the message cannot decide is reported as
-// PROFILE_CONDITION_UNEVALUATABLE rather than guessed either way.
+// HL7_PROFILE_CONDITION_UNEVALUATABLE rather than guessed either way.
 // A field rule may additionally bind its value set to the coding system its
 // codes must come from (`codingSystem`, with `codingSystemComponent` where the
 // default code+2 offset does not hold). The message's own coding-system
 // component is compared by RESOLVED identity through the Table 0396 provenance
 // map this library already ships, so `loinc`/`LOINC`/`LN` all match a binding
 // of `LN`; a mismatch, an unrecognized claim, a blank one and an absent one are
-// all PROFILE_CODING_SYSTEM_MISMATCH, distinct from PROFILE_VALUE_NOT_IN_SET.
+// all HL7_PROFILE_CODING_SYSTEM_MISMATCH, distinct from HL7_PROFILE_VALUE_NOT_IN_SET.
 // An identifier the map does not recognize is refused when the profile is
 // DEFINED, never compared against a system that cannot be resolved. Still no
 // code set and no network call: it checks the sender's claim, not the code.
@@ -548,7 +556,7 @@ export { batchCountMismatch, batchMissingTrailer } from "./parser/warnings.js";
 // IMPLIED rather than declared (`R` is [1..1], `RE`/`O` are [0..1], `X` is
 // [0..0]; a component has no repetition construct, so those reduce to presence).
 // Declaring them CLOSES the field's component set, so a present repetition
-// carrying content at an undeclared index is PROFILE_UNDECLARED_CONTENT. A
+// carrying content at an undeclared index is HL7_PROFILE_UNDECLARED_CONTENT. A
 // field rule that declares none (the member omitted, or an EMPTY list, which
 // carries no component rule and so says the same thing) is checked exactly as
 // before and can never emit it. The usage/cardinality coherence the methodology
@@ -565,7 +573,7 @@ export { batchCountMismatch, batchMissingTrailer } from "./parser/warnings.js";
 // silence never reads as implementable. A claim of implementable is CHECKED
 // rather than believed: every segment, field and component rule must declare a
 // usage, and it must be R/RE/X or a declared conditional whose outcomes are
-// drawn from those three, else PROFILE_MALFORMED; a refused claim is never the
+// drawn from those three, else HL7_PROFILE_MALFORMED; a refused claim is never the
 // level echoed. Zero findings at implementable level is still not an
 // attestation, and the level changes no message check whatsoever.
 export { validateAgainstProfile } from "./conformance/validate-against-profile.js";
@@ -586,6 +594,7 @@ export type {
   MessageProfileMiss,
 } from "./conformance/message-profile.js";
 export {
+  HL7_FINDING_CODES,
   FINDING_CODES,
   PREDICATE_CONNECTORS,
   PREDICATE_VERBS,
@@ -643,7 +652,7 @@ export * as conformance from "./conformance/index.js";
 // isolating a malformed message (typed failure entry) without dropping the tail,
 // and reusing `parseHL7` for each message (no second grammar). Batch-envelope
 // segments are boundaries, never yielded, so yielded count == MSH count. The
-// additive `UNTERMINATED_STREAM_MESSAGE` warning surfaces a truncated final
+// additive `HL7_UNTERMINATED_STREAM_MESSAGE` warning surfaces a truncated final
 // message on the entry's `streamWarnings` (never on `Hl7Message.warnings`).
 export { parseStream } from "./parser/stream.js";
 export type { Hl7StreamSource, StreamMessageEntry } from "./parser/stream.js";
@@ -664,5 +673,5 @@ export { toHl7Xml } from "./xml/write.js";
 export type { ToHl7XmlOptions } from "./xml/write.js";
 export { XML_GROUP_TABLES } from "./xml/groups.js";
 export type { XmlGroupDefinition, XmlMessageStructure, XmlStructureItem } from "./xml/groups.js";
-export { Hl7XmlError, XML_ERROR_CODES } from "./xml/errors.js";
+export { Hl7XmlError, HL7_XML_ERROR_CODES, XML_ERROR_CODES } from "./xml/errors.js";
 export type { XmlErrorCode } from "./xml/errors.js";

@@ -8,7 +8,7 @@
  * `it(...)` block per fixture confirms strict-mode equivalence.
  *
  * Adding a new fatal-code fixture (after a v2 code lands in
- * `FATAL_CODES`) auto-joins the sweep via `readdirSync`: no edits
+ * `HL7_FATAL_CODES`) auto-joins the sweep via `readdirSync`: no edits
  * to this file required.
  */
 
@@ -38,7 +38,7 @@ function loadFixture(file: string): string {
 }
 
 describe("malformed fixture sweep", () => {
-  it("the directory contains exactly 4 FATAL_CODES fixtures", () => {
+  it("the directory contains exactly 4 HL7_FATAL_CODES fixtures", () => {
     expect(fixtures).toHaveLength(4);
   });
 
@@ -57,7 +57,7 @@ describe("malformed fixture sweep", () => {
           // position is a plain object; just assert it's present and an object.
           expect(err.position).toBeDefined();
           expect(typeof err.position).toBe("object");
-          // snippet may be the empty string for EMPTY_INPUT: presence
+          // snippet may be the empty string for HL7_EMPTY_INPUT: presence
           // (defined, typed as string) is what the error shape requires.
           expect(err.snippet).toBeDefined();
           expect(typeof err.snippet).toBe("string");

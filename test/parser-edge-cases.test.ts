@@ -90,9 +90,9 @@ describe("edge-cases: consecutive delimiters", () => {
 });
 
 describe("edge-cases: unknown escape sequences", () => {
-  it("emits UNKNOWN_ESCAPE_SEQUENCE warning for \\Z99\\", () => {
+  it("emits HL7_UNKNOWN_ESCAPE_SEQUENCE warning for \\Z99\\", () => {
     const msg = parseHL7(loadFixture("unknown-escapes"));
-    expect(msg.warnings.map((w) => w.code)).toContain("UNKNOWN_ESCAPE_SEQUENCE");
+    expect(msg.warnings.map((w) => w.code)).toContain("HL7_UNKNOWN_ESCAPE_SEQUENCE");
   });
 
   it("preserves the unknown escape's payload verbatim in the parsed value", () => {
@@ -163,10 +163,10 @@ describe("edge-cases: Unicode names (UTF-8 preservation)", () => {
 });
 
 describe("v2.7+ truncation char (5-char MSH-2)", () => {
-  it("MSH-2 of length 5 parses without fatal (was INVALID_ENCODING_CHARACTERS)", () => {
+  it("MSH-2 of length 5 parses without fatal (was HL7_INVALID_ENCODING_CHARACTERS)", () => {
     const msg = parseHL7(loadFixture("truncation-char-msh2"));
     // Pre-fix: a v2.7 `^~\&#` 5-char MSH-2 was rejected with the
-    // INVALID_ENCODING_CHARACTERS Tier-3 fatal: a fail-unsafe rejection of
+    // HL7_INVALID_ENCODING_CHARACTERS Tier-3 fatal: a fail-unsafe rejection of
     // spec-conformant input. After fix, parsing succeeds and the truncation
     // character is surfaced.
     expect(msg.encodingCharacters.field).toBe("|");
@@ -182,9 +182,9 @@ describe("v2.7+ truncation char (5-char MSH-2)", () => {
     const obx = msg.rawSegments.find((s) => s.name === "OBX");
     const obx5 = obx?.fields[5]?.repetitions[0]?.components[0]?.subcomponents[0];
     // Fixture authored OBX-5 as "truncated\P\at end": \P\ must expand
-    // to the truncation character `#` (no UNKNOWN_ESCAPE_SEQUENCE warning).
+    // to the truncation character `#` (no HL7_UNKNOWN_ESCAPE_SEQUENCE warning).
     expect(obx5).toBe("truncated#at end");
-    expect(msg.warnings.find((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
+    expect(msg.warnings.find((w) => w.code === "HL7_UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
   });
 
   it("a 4-char MSH-2 still parses unchanged (pre-v2.7 messages)", () => {
@@ -211,9 +211,9 @@ describe("v2.7+ truncation char (5-char MSH-2)", () => {
 });
 
 describe("highlight + formatting + charset escapes recognized", () => {
-  it("\\H\\…\\N\\ is recognized: no UNKNOWN_ESCAPE_SEQUENCE warning emitted", () => {
+  it("\\H\\…\\N\\ is recognized: no HL7_UNKNOWN_ESCAPE_SEQUENCE warning emitted", () => {
     const msg = parseHL7(loadFixture("escape-highlight"));
-    expect(msg.warnings.find((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
+    expect(msg.warnings.find((w) => w.code === "HL7_UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
   });
 
   it("\\H\\ / \\N\\ preserved verbatim in the decoded value for the renderer", () => {
@@ -226,9 +226,9 @@ describe("highlight + formatting + charset escapes recognized", () => {
     expect(obx5).toContain("\\H\\value\\N\\");
   });
 
-  it("formatting + charset escapes are all recognized (no UNKNOWN_ESCAPE_SEQUENCE)", () => {
+  it("formatting + charset escapes are all recognized (no HL7_UNKNOWN_ESCAPE_SEQUENCE)", () => {
     const msg = parseHL7(loadFixture("escape-formatting"));
-    expect(msg.warnings.find((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
+    expect(msg.warnings.find((w) => w.code === "HL7_UNKNOWN_ESCAPE_SEQUENCE")).toBeUndefined();
   });
 
   it("formatting commands preserved verbatim in OBX-5", () => {

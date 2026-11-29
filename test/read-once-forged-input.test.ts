@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ENCODING_CHARACTERS,
   Hl7Message,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   buildAdt,
   buildOru,
   parseHL7,
@@ -35,7 +35,7 @@ function changesAfterFirstRead<T>(first: T, later: unknown): PropertyDescriptor 
   };
 }
 
-describe("a FIELD_WHITESPACE_TRIMMED warning changed by an onWarning callback", () => {
+describe("a HL7_FIELD_WHITESPACE_TRIMMED warning changed by an onWarning callback", () => {
   const MSH = "MSH|^~\\&|APP|FAC|||20250102||ORU^R01|1|P|2.5";
   const OBR = "OBR|1|PLACER1|FILLER1|GLU^Test^L";
   // OBX-11 is " F": the parser trims it to "F", which no longer is what the sender wrote.
@@ -47,7 +47,7 @@ describe("a FIELD_WHITESPACE_TRIMMED warning changed by an onWarning callback", 
   const statusAfter = (change: (w: Mutable) => void): string | undefined =>
     parseHL7(RAW, {
       onWarning: (w: Hl7ParseWarning) => {
-        if (w.code === WARNING_CODES.FIELD_WHITESPACE_TRIMMED) change(w);
+        if (w.code === HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED) change(w);
       },
     }).observations()[0]?.resultStatus.classification;
 

@@ -7,7 +7,7 @@
  * segments the published structure definition gives a minimum of one actually
  * present?"** When a required segment is absent (e.g. an `ORU^R01` carrying no
  * `OBR`: the classic signature of a truncated or misrouted feed), the parser
- * emits a single additive Tier-2 `MISSING_EXPECTED_GROUP` warning naming that
+ * emits a single additive Tier-2 `HL7_MISSING_EXPECTED_GROUP` warning naming that
  * segment. It never throws, never refuses, never rewrites the message.
  *
  * Design constraints, all accuracy-driven:
@@ -158,7 +158,7 @@ function findDefinition(
  * registry. Pure: it takes the message code, trigger event, and the set of
  * segment names actually present, and returns a `MessageStructure` summary. It
  * decides nothing about whether to warn: the caller (parser) emits one
- * `MISSING_EXPECTED_GROUP` warning per name in `missingSegments`.
+ * `HL7_MISSING_EXPECTED_GROUP` warning per name in `missingSegments`.
  *
  * @param messageCode - MSH-9.1 (e.g. `"ORU"`); empty string if absent.
  * @param triggerEvent - MSH-9.2 (e.g. `"R01"`); empty string if absent.

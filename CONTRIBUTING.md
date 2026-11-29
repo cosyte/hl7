@@ -104,9 +104,9 @@ exactly one Tier-2 warning code. Filename convention: the kebab-case
 form of the UPPER_SNAKE warning code, with a `.hl7` extension. For
 example:
 
-- `MLLP_FRAMING_STRIPPED` → `mllp-framing-stripped.hl7`
-- `UNKNOWN_ESCAPE_SEQUENCE` → `unknown-escape-sequence.hl7`
-- `TIMESTAMP_FALLBACK_FORMAT` → `timestamp-fallback-format.hl7`
+- `HL7_MLLP_FRAMING_STRIPPED` → `mllp-framing-stripped.hl7`
+- `HL7_UNKNOWN_ESCAPE_SEQUENCE` → `unknown-escape-sequence.hl7`
+- `HL7_TIMESTAMP_FALLBACK_FORMAT` → `timestamp-fallback-format.hl7`
 
 Fixture rules:
 

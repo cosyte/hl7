@@ -93,7 +93,7 @@ still returned:
   the table such as `Q`.
 - **Whitespace around the code.** `" F"` or `"F "`. With the default field
   trimming the parser still trims the field and reports
-  `FIELD_WHITESPACE_TRIMMED`, so `status` and `code` read `F`; the
+  `HL7_FIELD_WHITESPACE_TRIMMED`, so `status` and `code` read `F`; the
   classification stays `undetermined` because the field did not arrive as
   exactly one code.
 - **A VT or FS byte inside the field.** The parser removes every VT (`0x0B`)

@@ -65,7 +65,7 @@ export class Segment<FieldName extends string = string> {
    * **Canonical ASCII uppercase.** A sender that ships `pid` or `Obx`, which
    * no segment identifier in the HL7 v2 standard does but which real feeds do,
    * reports here as `PID` / `OBX`, so `msg.segments("PID")` matches it and a
-   * `SEGMENT_CASE` warning records the deviation. Read
+   * `HL7_SEGMENT_CASE` warning records the deviation. Read
    * {@link Segment.raw}`.name` for the spelling that actually arrived.
    *
    * **Bounded, and it is `"<withheld>"` when the raw name is not that shape.**

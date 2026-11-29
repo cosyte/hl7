@@ -10,7 +10,7 @@
  * - `Hl7Message.structure` is a parse-time **presence** net. It asks only
  *   whether a segment the publication gives a minimum of one is present at all,
  *   it runs on every parse, and it is the source of the additive
- *   `MISSING_EXPECTED_GROUP` warning. It reads no order and no maximum.
+ *   `HL7_MISSING_EXPECTED_GROUP` warning. It reads no order and no maximum.
  * - `validateAgainstProfile` runs a profile the **caller authored**: usage,
  *   cardinality, length and a caller-supplied value set, down to the component.
  *   It knows nothing about HL7's published message structures.
@@ -41,23 +41,23 @@ import type { FindingSeverity } from "../conformance/types.js";
 /**
  * The frozen registry of published-structure finding codes. Stable, additive
  * string codes: a consumer compares
- * `finding.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_CARDINALITY`.
+ * `finding.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY`.
  *
- * Deliberately separate from the conformance engine's `FINDING_CODES`. Those
+ * Deliberately separate from the conformance engine's `HL7_FINDING_CODES`. Those
  * report a violation of a profile the CALLER wrote; these report a divergence
  * from the publication itself, and a consumer routing the two to the same place
  * is making a decision rather than inheriting one.
  *
  * @example
  * ```ts
- * import { validateMessageStructure, STRUCTURE_FINDING_CODES } from "@cosyte/hl7";
+ * import { validateMessageStructure, HL7_STRUCTURE_FINDING_CODES } from "@cosyte/hl7";
  * const { findings } = validateMessageStructure(msg);
  * const misordered = findings.filter(
- *   (f) => f.code === STRUCTURE_FINDING_CODES.STRUCTURE_SEGMENT_OUT_OF_ORDER,
+ *   (f) => f.code === HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
  * );
  * ```
  */
-export const STRUCTURE_FINDING_CODES = {
+export const HL7_STRUCTURE_FINDING_CODES = {
   /**
    * A segment appears where the published structure does not allow it: the
    * message's segment sequence stops being a beginning the published order
@@ -84,12 +84,12 @@ export const STRUCTURE_FINDING_CODES = {
    * names the segment that belonged where the reading stopped, and failing that
    * the one that could not be placed.
    */
-  STRUCTURE_SEGMENT_OUT_OF_ORDER: "STRUCTURE_SEGMENT_OUT_OF_ORDER",
+  HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER: "HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER",
   /**
    * A segment occurs fewer times than the published structure's minimum along
    * the path from the structure root, or more times than its maximum.
    */
-  STRUCTURE_SEGMENT_CARDINALITY: "STRUCTURE_SEGMENT_CARDINALITY",
+  HL7_STRUCTURE_SEGMENT_CARDINALITY: "HL7_STRUCTURE_SEGMENT_CARDINALITY",
   /**
    * A segment the published structure does not name anywhere, a `Z` segment
    * included. Distinct from the other two on purpose: a segment the publication
@@ -98,9 +98,21 @@ export const STRUCTURE_FINDING_CODES = {
    * A line carrying no segment name at all is not one of these. A message
    * ending with a segment terminator parses as a trailing segment whose type is
    * the empty string, and the publication names segments rather than blank
-   * lines; the parse reports that line, under `UNKNOWN_SEGMENT`.
+   * lines; the parse reports that line, under `HL7_UNKNOWN_SEGMENT`.
    */
-  STRUCTURE_SEGMENT_UNEXPECTED: "STRUCTURE_SEGMENT_UNEXPECTED",
+  HL7_STRUCTURE_SEGMENT_UNEXPECTED: "HL7_STRUCTURE_SEGMENT_UNEXPECTED",
+} as const;
+
+/**
+ * The published-structure finding codes under their names from before the `HL7_` prefix. Each key is an old name and each
+ * value the prefixed code it became, so a comparison written through this object keeps working.
+ *
+ * @deprecated Use {@link HL7_STRUCTURE_FINDING_CODES}. This object is removed in the next minor release.
+ */
+export const STRUCTURE_FINDING_CODES = {
+  STRUCTURE_SEGMENT_OUT_OF_ORDER: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_OUT_OF_ORDER,
+  STRUCTURE_SEGMENT_CARDINALITY: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_CARDINALITY,
+  STRUCTURE_SEGMENT_UNEXPECTED: HL7_STRUCTURE_FINDING_CODES.HL7_STRUCTURE_SEGMENT_UNEXPECTED,
 } as const;
 
 /**
@@ -110,11 +122,11 @@ export const STRUCTURE_FINDING_CODES = {
  * @example
  * ```ts
  * import type { StructureFindingCode } from "@cosyte/hl7";
- * const code: StructureFindingCode = "STRUCTURE_SEGMENT_UNEXPECTED";
+ * const code: StructureFindingCode = "HL7_STRUCTURE_SEGMENT_UNEXPECTED";
  * ```
  */
 export type StructureFindingCode =
-  (typeof STRUCTURE_FINDING_CODES)[keyof typeof STRUCTURE_FINDING_CODES];
+  (typeof HL7_STRUCTURE_FINDING_CODES)[keyof typeof HL7_STRUCTURE_FINDING_CODES];
 
 /**
  * The **structural** locus a published-structure finding refers to: a segment
@@ -157,7 +169,7 @@ export interface StructureFindingLocus {
  * ```ts
  * import type { StructureFinding } from "@cosyte/hl7";
  * const f: StructureFinding = {
- *   code: "STRUCTURE_SEGMENT_CARDINALITY",
+ *   code: "HL7_STRUCTURE_SEGMENT_CARDINALITY",
  *   severity: "error",
  *   locus: { segment: "EVN", structureId: "ADT_A01-A" },
  *   message: 'Segment "EVN" occurs 0 times; published structure ADT_A01-A requires at least 1.',

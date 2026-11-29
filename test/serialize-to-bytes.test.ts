@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   Hl7EncodeError,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   buildMessage,
   parseHL7,
   readMessages,
@@ -105,7 +105,7 @@ describe("toBytes: a message leaves in the set it declares", () => {
     // 0xE9 alone is not UTF-8, so the reader kept the bytes as a latin1 reading and warned.
     const bytes = messageBytes("UNICODE UTF-8", [0x52, 0xe9, 0x65]);
     const msg = parseHL7(bytes);
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
     expect(msg.toBytes()).toEqual(bytes);
   });
 
@@ -149,7 +149,10 @@ describe("toBytes: a message leaves in the set it declares", () => {
     const bytes = messageBytes("UNICODE UTF-8", [0x52, 0xe9, 0x65]);
     const msg = parseHL7(bytes, { charset: "ASCII" });
     expect(msg.warnings.map((w) => w.code)).toEqual(
-      expect.arrayContaining([WARNING_CODES.ENCODING_MISMATCH, WARNING_CODES.UNSUPPORTED_CHARSET]),
+      expect.arrayContaining([
+        HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
+        HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
+      ]),
     );
     expect(msg.toBytes()).toEqual(bytes);
   });
@@ -179,7 +182,7 @@ describe("toBytes: a message leaves in the set it declares", () => {
   it("writes UTF-8 for a message whose only warnings are not about its character set", () => {
     const text = messageText("UNICODE UTF-8", "NTE|1||Renée");
     const msg = parseHL7(`\u000b${text}\u001c\r`);
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.MLLP_FRAMING_STRIPPED);
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED);
     expect(msg.toBytes()).toEqual(Buffer.from(text, "utf8"));
   });
 
@@ -214,7 +217,7 @@ describe("toBytes: the limit of a byte reading, line-ending bytes", () => {
   it("writes a lone 0x0A byte back as 0x0D, and frames a segment on it", async () => {
     const bytes = name([0x0a, 0x01]);
     const msg = parseHL7(bytes);
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
     const expected = Buffer.from(bytes);
     expected[at(bytes, 0x0a)] = 0x0d;
     expect(msg.toBytes()).toEqual(expected);
@@ -253,7 +256,7 @@ describe("toBytes: the limit of a byte reading, line-ending bytes", () => {
     const bytes = messageBytes(set, chars);
     expect(bytes.includes(0x0a)).toBe(false);
     const msg = parseHL7(bytes);
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
     expect(msg.rawSegments.length).toBe(2);
     expect(msg.toBytes()).toEqual(bytes);
     const read: (Buffer | false)[] = [];
@@ -268,7 +271,7 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     const msg = parseHL7(messageText("8859/1|", "NTE|1||Price€note"));
     expect(msg.toString().split("\r")[0]?.endsWith("|")).toBe(true);
     const err = caught(() => msg.toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.charset).toBe("8859/1");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 3 });
     expect(err.message).toBe(
@@ -298,7 +301,7 @@ describe("toBytes: refuses a character the set cannot hold", () => {
   it("refuses a lone surrogate in UTF-8 rather than writing a replacement character", () => {
     const msg = parseHL7(messageText("UNICODE UTF-8", "NTE|1||A\ud800B"));
     const err = caught(() => msg.toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 3 });
     expect(err.charset).toBe("UTF-8");
   });
@@ -311,14 +314,14 @@ describe("toBytes: refuses a character the set cannot hold", () => {
   ])("refuses %s in UTF-8", (_name, value) => {
     const msg = parseHL7(messageText("", `NTE|1||${value}`));
     const err = caught(() => msg.toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 3 });
   });
 
   it("refuses a character above U+00FF in a set kept as a byte reading", () => {
     const msg = parseHL7(messageText("ISO IR87", "NTE|1||山"));
     const err = caught(() => msg.toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.charset).toBe("ISO IR87");
   });
 
@@ -331,14 +334,14 @@ describe("toBytes: refuses a character the set cannot hold", () => {
 
   it("refuses the replacement character in a set that has no byte for it", () => {
     const msg = parseHL7(messageText("8859/3", "NTE|1||A�B"));
-    expect(caught(() => msg.toBytes()).code).toBe("UNENCODABLE_CHARACTER");
+    expect(caught(() => msg.toBytes()).code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
   });
 
   it("refuses a Latin-1 letter in 8859/9 read from a string rather than write its 8859/1 byte", () => {
     // 0xDD is I with a dot above in 8859/9, not Y-acute: the parser has no 8859/9 table.
     const msg = parseHL7(messageText("8859/9", "NTE|1||Ý"));
     const err = caught(() => msg.toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.charset).toBe("8859/9");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 3 });
   });
@@ -349,7 +352,7 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     ["NOSUCH-SET", "NTE|1||é"],
   ])("refuses a character above U+007F in %s from a string", (label, nte) => {
     expect(caught(() => parseHL7(messageText(label, nte)).toBytes()).code).toBe(
-      "UNENCODABLE_CHARACTER",
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
     );
   });
 
@@ -363,14 +366,14 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     "refuses %s from a string, which one byte per character is not",
     (label) => {
       const err = caught(() => parseHL7(messageText(label, "NTE|1||plain")).toBytes());
-      expect(err.code).toBe("UNSUPPORTED_CHARSET");
+      expect(err.code).toBe("HL7_ENCODE_UNSUPPORTED_CHARSET");
       expect(err.position).toEqual({ segmentIndex: 0, fieldIndex: 18 });
     },
   );
 
   it("refuses non-ASCII text under an explicit ASCII declaration rather than write UTF-8", () => {
     const err = caught(() => parseHL7(messageText("ASCII", "NTE|1||Zörb")).toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.charset).toBe("ASCII");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 3 });
   });
@@ -384,7 +387,7 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     const msg = parseHL7(messageBytes("CP850", [0x52, 0x82, 0x65]));
     msg.setField("PID.5.2", "Renée");
     const err = caught(() => msg.toBytes());
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 5 });
   });
 
@@ -397,13 +400,13 @@ describe("toBytes: refuses a character the set cannot hold", () => {
   it("refuses an edited segment of a UTF-16 byte reading, which ASCII bytes cannot be", () => {
     const msg = parseHL7(messageBytes("UNICODE UTF-16", [0x41]));
     msg.setField("PID.5.2", "Jo");
-    expect(caught(() => msg.toBytes()).code).toBe("UNSUPPORTED_CHARSET");
+    expect(caught(() => msg.toBytes()).code).toBe("HL7_ENCODE_UNSUPPORTED_CHARSET");
   });
 
   it("refuses a byte reading's bytes under an option naming another set", () => {
     const msg = parseHL7(messageBytes("CP850", [0x52, 0xe9, 0x65]));
     const err = caught(() => msg.toBytes({ charset: "UNICODE UTF-8" }));
-    expect(err.code).toBe("UNENCODABLE_CHARACTER");
+    expect(err.code).toBe("HL7_ENCODE_UNENCODABLE_CHARACTER");
     expect(err.charset).toBe("UTF-8");
     expect(err.position).toEqual({ segmentIndex: 1, fieldIndex: 5 });
   });
@@ -418,7 +421,9 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     // The parser read in the option's set, not MSH-18's, and keeps no record of which it was.
     const bytes = messageBytes("UNICODE UTF-8", [0x52, 0xe9, 0x65]);
     const msg = parseHL7(bytes, { charset: "ASCII" });
-    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe("UNENCODABLE_CHARACTER");
+    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe(
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
+    );
   });
 
   it("refuses an option on a byte reading whose MSH stops before MSH-18", () => {
@@ -427,16 +432,20 @@ describe("toBytes: refuses a character the set cannot hold", () => {
       Buffer.of(0x52, 0x82, 0x65, 0x0d),
     ]);
     const msg = parseHL7(bytes, { charset: "CP850" });
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_CHARSET);
-    expect(caught(() => msg.toBytes({ charset: "CP850" })).code).toBe("UNENCODABLE_CHARACTER");
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET);
+    expect(caught(() => msg.toBytes({ charset: "CP850" })).code).toBe(
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
+    );
     expect(msg.toBytes()).toEqual(bytes);
   });
 
   it("refuses an option on a byte reading whose MSH-18 is blank", () => {
     const bytes = messageBytes("", [0x52, 0xe9, 0x65]);
     const msg = parseHL7(bytes);
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
-    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe("UNENCODABLE_CHARACTER");
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
+    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe(
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
+    );
     expect(msg.toBytes()).toEqual(bytes);
   });
 
@@ -444,8 +453,10 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     // Read in CP437 by the option, not in the CP850 that MSH-18 names.
     const bytes = messageBytes("CP850", [0x52, 0x82, 0x65]);
     const msg = parseHL7(bytes, { charset: "CP437" });
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.ENCODING_MISMATCH);
-    expect(caught(() => msg.toBytes({ charset: "CP850" })).code).toBe("UNENCODABLE_CHARACTER");
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_ENCODING_MISMATCH);
+    expect(caught(() => msg.toBytes({ charset: "CP850" })).code).toBe(
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
+    );
     expect(msg.toBytes()).toEqual(bytes);
   });
 
@@ -456,8 +467,10 @@ describe("toBytes: refuses a character the set cannot hold", () => {
       Buffer.of(0x52, 0x82, 0x65, 0x0d),
     ]);
     const msg = parseHL7(bytes);
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
-    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe("UNENCODABLE_CHARACTER");
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
+    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe(
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
+    );
     expect(msg.toBytes()).toEqual(bytes);
   });
 
@@ -465,8 +478,10 @@ describe("toBytes: refuses a character the set cannot hold", () => {
     // Untrimmed, MSH-18 is " ": blank, so the ASCII default governed the read, not a declared set.
     const bytes = messageBytes(" ", [0x52, 0x82, 0x65]);
     const msg = parseHL7(bytes, { trimFields: false });
-    expect(msg.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNSUPPORTED_CHARSET);
-    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe("UNENCODABLE_CHARACTER");
+    expect(msg.warnings.map((w) => w.code)).toContain(HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET);
+    expect(caught(() => msg.toBytes({ charset: "ASCII" })).code).toBe(
+      "HL7_ENCODE_UNENCODABLE_CHARACTER",
+    );
     expect(msg.toBytes()).toEqual(bytes);
   });
 

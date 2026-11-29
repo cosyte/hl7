@@ -298,7 +298,7 @@ export class Hl7Message {
   /**
    * Lazily built `Meta` view (memoized). Dropped wholesale
    * by `invalidateCaches`. `Meta` is always defined (MSH absence
-   * throws `NO_MSH_SEGMENT` at parse time) so no null-sentinel is needed.
+   * throws `HL7_NO_MSH_SEGMENT` at parse time) so no null-sentinel is needed.
    * @internal
    */
   private _meta: Meta | undefined;
@@ -363,7 +363,7 @@ export class Hl7Message {
     if (init.customSegments !== undefined) this._customSegments = init.customSegments;
     // The standard-segment half of the same map. Stored separately, never
     // folded into `_customSegments`: that map also answers "did the profile
-    // claim this segment?" for UNKNOWN_SEGMENT suppression, and a standard
+    // claim this segment?" for HL7_UNKNOWN_SEGMENT suppression, and a standard
     // name inside it would change that answer.
     if (init.segmentOverrides !== undefined) this._segmentOverrides = init.segmentOverrides;
     // Merged dateFormats list (options ++ profile). Empty array when
@@ -464,7 +464,7 @@ export class Hl7Message {
    * **Segment names are matched ignoring ASCII case, on both sides.** A sender
    * that ships `obx` is returned by `segments("OBX")`, and `segments("obx")`
    * returns the same array (one cache entry, so the instance-identity guarantee
-   * does not split across spellings). A `SEGMENT_CASE` warning records the
+   * does not split across spellings). A `HL7_SEGMENT_CASE` warning records the
    * sender's deviation; `Segment.raw.name` is the spelling that arrived.
    *
    * @example
@@ -645,7 +645,7 @@ export class Hl7Message {
    * MSH-derived message metadata (type, controlId, timestamp, version, etc.).
    * Plain object. Memoized: `msg.meta === msg.meta` across
    * reads until mutation invalidates. Always defined (MSH absence
-   * throws `NO_MSH_SEGMENT` at parse time).
+   * throws `HL7_NO_MSH_SEGMENT` at parse time).
    *
    * @example
    * ```ts
@@ -664,7 +664,7 @@ export class Hl7Message {
    * Reports, per the message's recognized (MSH-9.1, MSH-9.2) type, which
    * Required segment groups are present and which are entirely absent
    * (`missingGroups`: the same set the parser flags as
-   * `MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
+   * `HL7_MISSING_EXPECTED_GROUP` warnings). For an unmodeled type, `recognized`
    * is `false` and `missingGroups` is empty. Memoized.
    *
    * @example
@@ -776,7 +776,7 @@ export class Hl7Message {
    * recognized set is floored by the published message structures: every ADT
    * trigger event whose structure requires MRG is recognized. Not
    * memoized. Never throws; incomplete merge pairs surface a
-   * `MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
+   * `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` warning on the event.
    *
    * @example
    * ```ts
@@ -1007,7 +1007,7 @@ export class Hl7Message {
    *
    * A set the parser does not decode (`8859/9`, `8859/11`, the East Asian sets, an unrecognized
    * label) has no table here either. When the parser kept a message's bytes as a latin1 reading
-   * (it raised `UNSUPPORTED_CHARSET` or `UNKNOWN_CHARSET`), a segment not edited since the read is
+   * (it raised `HL7_UNSUPPORTED_CHARSET` or `HL7_UNKNOWN_CHARSET`), a segment not edited since the read is
    * written back as the bytes it was read from, as long as MSH-18 still names the set it named then
    * (or `options.charset` names that same set). Every other segment, and a message from a string or
    * a builder that declares such a set, must be ASCII. `UNICODE UTF-16` and `UNICODE UTF-32` are

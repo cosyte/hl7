@@ -54,31 +54,31 @@ describe("parser/delimiters: readDelimiters (happy path)", () => {
 });
 
 describe("parser/delimiters: readDelimiters (fatal paths)", () => {
-  it("throws NO_MSH_SEGMENT when the first segment is not MSH", () => {
+  it("throws HL7_NO_MSH_SEGMENT when the first segment is not MSH", () => {
     try {
       readDelimiters("PID|123");
       expect.fail("should throw");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("NO_MSH_SEGMENT");
+        expect(err.code).toBe("HL7_NO_MSH_SEGMENT");
       }
     }
   });
 
-  it("throws MSH_TOO_SHORT when the MSH segment has fewer than 8 chars", () => {
+  it("throws HL7_MSH_TOO_SHORT when the MSH segment has fewer than 8 chars", () => {
     try {
       readDelimiters("MSH|^");
       expect.fail("should throw");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("MSH_TOO_SHORT");
+        expect(err.code).toBe("HL7_MSH_TOO_SHORT");
       }
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS when MSH-2 holds fewer than 4 code points", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS when MSH-2 holds fewer than 4 code points", () => {
     // An astral character (emoji) is two UTF-16 code units, so the 4-unit
     // slice(4,8) decodes to only 3 Unicode code points: not a valid 4-char
     // encoding set. Counting by code point (not code unit) is the correct
@@ -89,13 +89,13 @@ describe("parser/delimiters: readDelimiters (fatal paths)", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("INVALID_ENCODING_CHARACTERS");
+        expect(err.code).toBe("HL7_INVALID_ENCODING_CHARACTERS");
         expect(err.message).toMatch(/4 \(v2\.1 to v2\.6\) or 5 \(v2\.7\+/u);
       }
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS when a 5-char MSH-2 has duplicates", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS when a 5-char MSH-2 has duplicates", () => {
     // The same distinctness rule applies to the v2.7+ 5-char form: the
     // truncation char must not collide with any of the other four.
     try {
@@ -104,56 +104,56 @@ describe("parser/delimiters: readDelimiters (fatal paths)", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("INVALID_ENCODING_CHARACTERS");
+        expect(err.code).toBe("HL7_INVALID_ENCODING_CHARACTERS");
         expect(err.message).toMatch(/5 distinct characters/u);
       }
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS when MSH-2 has duplicate chars", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS when MSH-2 has duplicate chars", () => {
     try {
       readDelimiters("MSH|^^^^|APP");
       expect.fail("should throw");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("INVALID_ENCODING_CHARACTERS");
+        expect(err.code).toBe("HL7_INVALID_ENCODING_CHARACTERS");
       }
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS when MSH-1 is whitespace", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS when MSH-1 is whitespace", () => {
     try {
       readDelimiters("MSH abcd|APP");
       expect.fail("should throw");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("INVALID_ENCODING_CHARACTERS");
+        expect(err.code).toBe("HL7_INVALID_ENCODING_CHARACTERS");
       }
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS when MSH-2 contains whitespace", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS when MSH-2 contains whitespace", () => {
     try {
       readDelimiters("MSH|^ ~\\|APP");
       expect.fail("should throw");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("INVALID_ENCODING_CHARACTERS");
+        expect(err.code).toBe("HL7_INVALID_ENCODING_CHARACTERS");
       }
     }
   });
 
-  it("throws INVALID_ENCODING_CHARACTERS when the field separator appears in MSH-2", () => {
+  it("throws HL7_INVALID_ENCODING_CHARACTERS when the field separator appears in MSH-2", () => {
     try {
       readDelimiters("MSH||^~\\|APP");
       expect.fail("should throw");
     } catch (err) {
       expect(err).toBeInstanceOf(Hl7ParseError);
       if (err instanceof Hl7ParseError) {
-        expect(err.code).toBe("INVALID_ENCODING_CHARACTERS");
+        expect(err.code).toBe("HL7_INVALID_ENCODING_CHARACTERS");
       }
     }
   });

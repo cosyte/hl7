@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_ENCODING_CHARACTERS,
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   Hl7Message,
   ProfileDefinitionError,
   conformance,
@@ -61,7 +61,7 @@ describe("cardinality findings", () => {
       name: "min-only",
       segments: [{ segment: "OBX", cardinality: { min: 2 } }],
     });
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_CARDINALITY]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY]);
     expect(findings[0]?.message).toContain("(min 2)");
     expect(findings[0]?.message).not.toContain("max");
   });
@@ -74,7 +74,7 @@ describe("predicate locations deeper than the message carries", () => {
       message("PID|1||||Doe^John|||M"),
       pid8When({ location: { segment: "PID", field: 5, component: 4 }, presence: "is valued" }),
     );
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
   });
 
   it("a presence statement at a subcomponent reads that subcomponent", () => {
@@ -82,7 +82,7 @@ describe("predicate locations deeper than the message carries", () => {
     const condition = { location: at, presence: "is valued" };
     expect(findingsOf(message("PID|1||||Doe&Jr^John|||M"), pid8When(condition))).toEqual([]);
     expect(codes(findingsOf(message("PID|1||||Doe^John|||M"), pid8When(condition)))).toEqual([
-      FINDING_CODES.PROFILE_NOT_PERMITTED,
+      HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED,
     ]);
   });
 
@@ -91,7 +91,7 @@ describe("predicate locations deeper than the message carries", () => {
       message("PID|1||||Doe^John|||M"),
       pid8When({ location: { segment: "PID", field: 5, component: 4 }, verb: "is", values: ["X"] }),
     );
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
   });
 
   it("an undecided subcomponent location is named down to the subcomponent", () => {
@@ -103,7 +103,7 @@ describe("predicate locations deeper than the message carries", () => {
         values: ["Jr"],
       }),
     );
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
     expect(findings[0]?.message).toContain("PID-5 component 1 subcomponent 2");
   });
 });
@@ -226,7 +226,7 @@ describe("resolutions against a malformed profile", () => {
   it("are refused as unmatched when the profile is not an object", () => {
     const findings = findingsOf(message("PID|1"), "not a profile", resolution);
     expect(findings.length).toBeGreaterThan(0);
-    expect(findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+    expect(findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(true);
   });
 
   it("skip segment entries and field entries that declare no locus", () => {
@@ -250,7 +250,7 @@ describe("resolutions against a malformed profile", () => {
   it("are refused as unmatched when the profile's segments are not an array", () => {
     const findings = findingsOf(message("PID|1"), { name: "p", segments: "PID" }, resolution);
     expect(findings.length).toBeGreaterThan(0);
-    expect(findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+    expect(findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(true);
   });
 
   it("skip a field entry whose position is not a positive integer", () => {
@@ -298,7 +298,7 @@ describe("a message built by hand", () => {
       name: "p",
       segments: [{ segment: "PID", fields: [{ field: 8, valueSet: ["M", "F"] }] }],
     });
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_VALUE_NOT_IN_SET]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET]);
     expect(findings[0]?.locus.repetition).toBe(1);
   });
 
@@ -322,7 +322,7 @@ describe("a message built by hand", () => {
       name: "p",
       segments: [{ segment: "PID", fields: [{ field: 8, valueSet: ["M", "F"] }] }],
     });
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_VALUE_NOT_IN_SET]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET]);
     expect(findings[0]?.locus.occurrence).toBe(1);
   });
 });
@@ -367,7 +367,7 @@ describe("a profile that changes after its shape check", () => {
     it(`a condition that turns into ${label} is reported undecided, never thrown on`, () => {
       const { msg, profile } = changing(VALUED, after, "condition", { usage: "C" });
       const findings = findingsOf(msg, profile);
-      expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE]);
+      expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE]);
     });
   }
 
@@ -376,7 +376,7 @@ describe("a profile that changes after its shape check", () => {
     for (let i = 0; i < 20; i++) deep = { connector: "AND", left: VALUED, right: deep };
     const { msg, profile } = changing(VALUED, deep, "condition", { usage: "C" });
     expect(codes(findingsOf(msg, profile))).toEqual([
-      FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE,
+      HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE,
     ]);
   });
 
@@ -404,6 +404,6 @@ describe("a profile that changes after its shape check", () => {
     const rule = { segment: "PV1", condition: VALUED };
     Object.defineProperty(rule, "usage", { enumerable: true, get: () => (reading ? "R" : "C") });
     const findings = findingsOf(msg, { name: "changing", segments: [rule] });
-    expect(codes(findings)).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    expect(codes(findings)).toEqual([HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT]);
   });
 });

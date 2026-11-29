@@ -13,9 +13,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AMBIGUOUS_DATE_ORDER,
+  HL7_AMBIGUOUS_DATE_ORDER,
   BUILTIN_DATE_FALLBACKS,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   defineProfile,
   parseHL7,
 } from "../src/index.js";
@@ -64,7 +64,7 @@ describe("AC1: an order-ambiguous MSH-7 resolves to no calendar date", () => {
     expect(Object.isFrozen(p)).toBe(true);
   });
 
-  it("declining emits no TIMESTAMP_FALLBACK_FORMAT: nothing fell back", () => {
+  it("declining emits no HL7_TIMESTAMP_FALLBACK_FORMAT: nothing fell back", () => {
     const { emit, warnings } = collect();
     parseDtmCascade("05/07/1988", { userFormats: [], emit, position: pos });
     expect(warnings).toHaveLength(0);
@@ -75,12 +75,12 @@ describe("AC2: the reason is discoverable under an identifier of its own", () =>
   it("msg.meta.timestamp carries the ambiguity report", () => {
     const ts = parseHL7(messageWith("05/07/1988")).meta.timestamp;
     expect(ts?.ambiguity).toBeDefined();
-    expect(ts?.ambiguity?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(ts?.ambiguity?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
   });
 
-  it("the identifier is stable and is NOT TIMESTAMP_FALLBACK_FORMAT", () => {
-    expect(AMBIGUOUS_DATE_ORDER).toBe("AMBIGUOUS_DATE_ORDER");
-    expect(AMBIGUOUS_DATE_ORDER).not.toBe(WARNING_CODES.TIMESTAMP_FALLBACK_FORMAT);
+  it("the identifier is stable and is NOT HL7_TIMESTAMP_FALLBACK_FORMAT", () => {
+    expect(HL7_AMBIGUOUS_DATE_ORDER).toBe("HL7_AMBIGUOUS_DATE_ORDER");
+    expect(HL7_AMBIGUOUS_DATE_ORDER).not.toBe(HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT);
   });
 
   it("ambiguous, malformed and resolved-via-fallback are three distinguishable states", () => {
@@ -151,7 +151,7 @@ describe("AC4: an ambiguous value with a time component is treated identically",
 
   it("it reports the SAME identifier and both readings", () => {
     const report = parseHL7(messageWith("05/07/1988 13:45:00")).meta.timestamp?.ambiguity;
-    expect(report?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(report?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
     expect(report?.raw).toBe("05/07/1988 13:45:00");
     expect(report?.candidates.map((c) => c.isoDate)).toEqual(["1988-05-07", "1988-07-05"]);
     expect(report?.candidates.map((c) => c.format)).toEqual([
@@ -193,7 +193,7 @@ describe("AC5: a single-reading slash date still resolves exactly as it did", ()
     const { emit, warnings } = collect();
     parseDtmCascade("07/25/1988", { userFormats: [], emit, position: pos });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.TIMESTAMP_FALLBACK_FORMAT);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT);
     expect(warnings[0]?.message).toContain("MM/DD/YYYY");
   });
 });
@@ -246,7 +246,7 @@ describe("AC7: a caller-declared order is the evidence the parser lacked", () =>
     expect(msg.meta.timestamp?.ambiguity).toBeUndefined();
   });
 
-  it("a declared format keeps the existing TIMESTAMP_FALLBACK_FORMAT semantics", () => {
+  it("a declared format keeps the existing HL7_TIMESTAMP_FALLBACK_FORMAT semantics", () => {
     const { emit, warnings } = collect();
     const p = parseDtmCascade("05/07/1988", {
       userFormats: ["DD/MM/YYYY"],
@@ -256,7 +256,7 @@ describe("AC7: a caller-declared order is the evidence the parser lacked", () =>
     expect(p).toMatchObject({ valid: true, month: 7, day: 5, matchedFormat: "DD/MM/YYYY" });
     expect(p.ambiguity).toBeUndefined();
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.TIMESTAMP_FALLBACK_FORMAT);
+    expect(warnings[0]?.code).toBe(HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT);
     expect(warnings[0]?.message).toContain("DD/MM/YYYY");
     expect(warnings[0]?.position).toEqual(pos);
   });
@@ -264,7 +264,7 @@ describe("AC7: a caller-declared order is the evidence the parser lacked", () =>
   it("a declared format that does not match still leaves the built-ins to refuse", () => {
     const msg = parseHL7(messageWith("05/07/1988"), { dateFormats: ["YYYY-MM-DD"] });
     expect(msg.meta.timestamp?.valid).toBe(false);
-    expect(msg.meta.timestamp?.ambiguity?.code).toBe(AMBIGUOUS_DATE_ORDER);
+    expect(msg.meta.timestamp?.ambiguity?.code).toBe(HL7_AMBIGUOUS_DATE_ORDER);
   });
 });
 

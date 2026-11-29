@@ -41,10 +41,10 @@ const fixtures = readdirSync(VQ_DIR)
 /**
  * Warning codes the lenient parser actively emits today. Derived by probing
  * every fixture and recording which `msg.warnings` codes surface. Other codes
- * in `src/parser/warnings.ts::WARNING_CODES` have factory functions but no
- * call site in the parser pipeline (EXTRA_FIELDS,
- * DUPLICATE_REQUIRED_SEGMENT, MISSING_REQUIRED_FIELD, OUT_OF_ORDER_SEGMENT,
- * VERSION_MISMATCH, TIMESTAMP_FALLBACK_FORMAT).
+ * in `src/parser/warnings.ts::HL7_WARNING_CODES` have factory functions but no
+ * call site in the parser pipeline (HL7_EXTRA_FIELDS,
+ * HL7_DUPLICATE_REQUIRED_SEGMENT, HL7_MISSING_REQUIRED_FIELD, HL7_OUT_OF_ORDER_SEGMENT,
+ * HL7_VERSION_MISMATCH, HL7_TIMESTAMP_FALLBACK_FORMAT).
  *
  * When a future plan wires one of those factories into the parser, move its
  * code from the `NON_EMITTING_CODES` set into `EMITTING_CODES` and the
@@ -53,26 +53,26 @@ const fixtures = readdirSync(VQ_DIR)
  * See `test/fixtures/vendor-quirks/README.md` for the full status matrix.
  */
 const EMITTING_CODES: ReadonlySet<string> = new Set<string>([
-  "MLLP_FRAMING_STRIPPED",
-  "FIELD_WHITESPACE_TRIMMED",
-  "UNKNOWN_ESCAPE_SEQUENCE",
-  "UNKNOWN_SEGMENT",
-  "ENCODING_MISMATCH",
-  "UNKNOWN_CHARSET",
+  "HL7_MLLP_FRAMING_STRIPPED",
+  "HL7_FIELD_WHITESPACE_TRIMMED",
+  "HL7_UNKNOWN_ESCAPE_SEQUENCE",
+  "HL7_UNKNOWN_SEGMENT",
+  "HL7_ENCODING_MISMATCH",
+  "HL7_UNKNOWN_CHARSET",
   // Wired when segment-name lookup became case-folding: `segment-case.hl7`
   // ships a lowercase `pid`, which now resolves as PID and reports the
   // deviation here instead of misreporting the segment as absent from the
   // HL7 standard. Promotes this fixture's two `it.todo`s into assertions.
-  "SEGMENT_CASE",
+  "HL7_SEGMENT_CASE",
 ]);
 
 /**
  * Per-fixture parse options. Every fixture is read as a Buffer so the
- * UNKNOWN_CHARSET codepath in `normalizeBuffer` is exercised where
+ * HL7_UNKNOWN_CHARSET codepath in `normalizeBuffer` is exercised where
  * relevant; most fixtures parse with default options. The
  * `encoding-mismatch.hl7` fixture declares MSH-18=`UTF-8` and requires the
  * caller to override with a disagreeing `options.charset` to trigger the
- * ENCODING_MISMATCH emit site in `resolveBufferCharset`.
+ * HL7_ENCODING_MISMATCH emit site in `resolveBufferCharset`.
  */
 const PER_FIXTURE_OPTIONS: Readonly<Record<string, ParseOptions>> = {
   "encoding-mismatch.hl7": { charset: "ASCII" },
@@ -89,7 +89,7 @@ function optionsFor(file: string, extra?: ParseOptions): ParseOptions {
 }
 
 describe("vendor-quirks fixture sweep", () => {
-  it("the directory contains exactly 13 fixtures (one per WARNING_CODES entry)", () => {
+  it("the directory contains exactly 13 fixtures (one per HL7_WARNING_CODES entry)", () => {
     expect(fixtures).toHaveLength(13);
   });
 

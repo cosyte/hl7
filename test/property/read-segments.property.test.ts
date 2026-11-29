@@ -107,7 +107,7 @@ describe("property: readSegments agrees with parseHL7", () => {
         const bytes = typeof input === "string" ? Buffer.from(input, "utf8") : input;
         const lenient = {};
         // A byte that is not valid in the charset the message declares is the one case a stream
-        // cannot read as parseHL7 does; it throws UNSUPPORTED_CHARSET instead, checked below.
+        // cannot read as parseHL7 does; it throws HL7_UNSUPPORTED_CHARSET instead, checked below.
         expect(await readView(text, lenient)).toEqual(wholeView(text, lenient));
         await everyCut(text, text.length, cutText, async (chunks) => readView(chunks, lenient));
         const streamed = await readView(bytes, lenient);
@@ -115,7 +115,7 @@ describe("property: readSegments agrees with parseHL7", () => {
         const fellBack =
           Array.isArray(streamed) &&
           streamed[0] === false &&
-          (streamed[1] as unknown[])[0] === "UNSUPPORTED_CHARSET";
+          (streamed[1] as unknown[])[0] === "HL7_UNSUPPORTED_CHARSET";
         if (!fellBack) expect(streamed).toEqual(whole);
         await everyCut(new Uint8Array(bytes), bytes.length, cutBytes, async (chunks) =>
           readView(chunks, lenient),

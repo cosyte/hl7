@@ -29,7 +29,7 @@ import { describe, expect, it } from "vitest";
 import {
   MESSAGE_STRUCTURE_DEFINITIONS,
   SUPPORTED_OVERLAY_MESSAGES,
-  WARNING_CODES,
+  HL7_WARNING_CODES,
   findMessageStructureDefinition,
   parseHL7,
 } from "../src/index.js";
@@ -468,11 +468,11 @@ describe("typed overlays: a message missing a segment its structure requires", (
     expect(missingBefore).toEqual(["PID"]);
     expect([...msg.structure.missingSegments]).toEqual(missingBefore);
     expect(
-      msg.warnings.filter((w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP),
+      msg.warnings.filter((w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP),
     ).toHaveLength(1);
     expect(
       msg.warnings.some(
-        (w) => w.code === WARNING_CODES.MISSING_EXPECTED_GROUP && w.message.includes("PID"),
+        (w) => w.code === HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP && w.message.includes("PID"),
       ),
     ).toBe(true);
     expect(JSON.stringify(msg.warnings)).toBe(warningsBefore);

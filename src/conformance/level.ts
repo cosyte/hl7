@@ -93,7 +93,7 @@ export function claimsImplementable(profile: unknown): boolean {
  * a REFUSED `implementable` claim falls back to
  * {@link DEFAULT_PROFILE_LEVEL}.
  *
- * `claimRefused` is "this run returned `PROFILE_MALFORMED` findings instead of
+ * `claimRefused` is "this run returned `HL7_PROFILE_MALFORMED` findings instead of
  * assessing the message", which is broader than "a level-derived defect fired"
  * on purpose. A profile the engine refused to run was not assessed at all, and
  * a defect anywhere in it can stop the level gate from ever reaching the rules

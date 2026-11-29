@@ -3,7 +3,7 @@
 One synthetic fixture per built-in vendor profile (`src/profiles/*`). Each pairs
 with a `describe` block in `test/profiles-builtins.test.ts` that asserts:
 
-- the profile's declared Z-segment(s) parse without `UNKNOWN_SEGMENT`,
+- the profile's declared Z-segment(s) parse without `HL7_UNKNOWN_SEGMENT`,
 - the Z-segment fields resolve by their declared names,
 - the vendor's date format resolves (where the profile declares one),
 - parse → serialize round-trips byte-identically with and without the profile.

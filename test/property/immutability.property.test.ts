@@ -85,7 +85,7 @@ describe("property: parsed model immutability", () => {
       fc.property(specCleanMessageRaw(), safeValue(), (raw, value) => {
         const msg = parseHL7(raw);
         const mshBefore = msg.segments("MSH")[0];
-        // MSH must exist (parse would have thrown NO_MSH_SEGMENT otherwise).
+        // MSH must exist (parse would have thrown HL7_NO_MSH_SEGMENT otherwise).
         if (mshBefore === undefined) return;
         const oldField = mshBefore.field(3);
         const oldValue = oldField.value;
@@ -130,7 +130,7 @@ describe("property: parsed model immutability", () => {
         const frozen: readonly Hl7ParseWarning[] = msg.warnings;
         expect(() => {
           Array.prototype.push.call(frozen, {
-            code: "MLLP_FRAMING_STRIPPED",
+            code: "HL7_MLLP_FRAMING_STRIPPED",
             message: "x",
             position: { segmentIndex: 0 },
           });

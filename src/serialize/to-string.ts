@@ -38,7 +38,7 @@ import type { EncodingCharacters, RawSegment } from "../parser/types.js";
  * invalid case of `msg.rawSegments.length === 0`: emitting a
  * bare `"\r"` for a zero-segment message would violate the "serializer
  * is conservative (always emits spec-clean HL7)" guardrail, since
- * `parseHL7("\r")` fails with `NO_MSH_SEGMENT`. The throw mirrors the
+ * `parseHL7("\r")` fails with `HL7_NO_MSH_SEGMENT`. The throw mirrors the
  * MSH guard in `emitSegment`: catch programmer misuse loudly at
  * the call site rather than silently corrupting wire output. The parser
  * cannot produce an empty `rawSegments`, so this path is only reachable

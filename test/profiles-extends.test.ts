@@ -140,7 +140,7 @@ describe("extends: scalars", () => {
 
 describe("extends: onWarning chain", () => {
   const fakeWarning: Hl7ParseWarning = {
-    code: "UNKNOWN_SEGMENT",
+    code: "HL7_UNKNOWN_SEGMENT",
     message: "x",
     position: { segmentIndex: 0 },
   };

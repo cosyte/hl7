@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  FINDING_CODES,
+  HL7_FINDING_CODES,
   ProfileDefinitionError,
   USAGE_CODES,
   defineConformanceProfile,
@@ -47,29 +47,29 @@ describe("validateAgainstProfile: fixtures (roadmap accuracy bar)", () => {
     expect(result.findings).toEqual([]);
   });
 
-  it("a missing Required field is one PROFILE_REQUIRED_ABSENT finding at the right locus", () => {
+  it("a missing Required field is one HL7_PROFILE_REQUIRED_ABSENT finding at the right locus", () => {
     const msg = parseHL7(readFix("adt-missing-required.hl7"));
     const { findings } = validateAgainstProfile(msg, MIN_PROFILE);
     expect(findings).toHaveLength(1);
     const [f] = findings;
-    expect(f?.code).toBe(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+    expect(f?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     expect(f?.severity).toBe("error");
     expect(f?.locus).toMatchObject({ segment: "PID", field: 3 });
   });
 
-  it("too many repetitions is a PROFILE_CARDINALITY finding", () => {
+  it("too many repetitions is a HL7_PROFILE_CARDINALITY finding", () => {
     const msg = parseHL7(readFix("adt-cardinality.hl7"));
     const { findings } = validateAgainstProfile(msg, MIN_PROFILE);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_CARDINALITY);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 3 });
   });
 
-  it("a code outside the supplied value set is a PROFILE_VALUE_NOT_IN_SET finding", () => {
+  it("a code outside the supplied value set is a HL7_PROFILE_VALUE_NOT_IN_SET finding", () => {
     const msg = parseHL7(readFix("adt-value-not-in-set.hl7"));
     const { findings } = validateAgainstProfile(msg, MIN_PROFILE);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_VALUE_NOT_IN_SET);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8, component: 1 });
   });
 });
@@ -115,7 +115,7 @@ describe("validateAgainstProfile: usage-code semantics", () => {
     expect(validateAgainstProfile(msg, profile).findings).toEqual([]);
   });
 
-  it("X field present is PROFILE_NOT_PERMITTED", () => {
+  it("X field present is HL7_PROFILE_NOT_PERMITTED", () => {
     const msg = parseHL7(raw);
     const profile: ConformanceProfile = {
       name: "x-field",
@@ -123,7 +123,7 @@ describe("validateAgainstProfile: usage-code semantics", () => {
     };
     const { findings } = validateAgainstProfile(msg, profile);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_NOT_PERMITTED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
   });
 
@@ -139,14 +139,14 @@ describe("validateAgainstProfile: usage-code semantics", () => {
     };
     const { findings } = validateAgainstProfile(msg, profile);
     const codes = findings.map((f) => f.code);
-    expect(codes).toContain(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
-    expect(codes).toContain(FINDING_CODES.PROFILE_NOT_PERMITTED);
-    expect(codes).toContain(FINDING_CODES.PROFILE_CARDINALITY);
+    expect(codes).toContain(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
+    expect(codes).toContain(HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED);
+    expect(codes).toContain(HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY);
     // segment-level findings carry no `field`
     for (const f of findings) expect(f.locus.field).toBeUndefined();
   });
 
-  it("a length overflow is a PROFILE_LENGTH finding; per-rule severity downgrades it", () => {
+  it("a length overflow is a HL7_PROFILE_LENGTH finding; per-rule severity downgrades it", () => {
     const msg = parseHL7(raw); // MSH-10 control id = "MSG1" (length 4)
     const profile: ConformanceProfile = {
       name: "length",
@@ -159,7 +159,7 @@ describe("validateAgainstProfile: usage-code semantics", () => {
     };
     const { findings } = validateAgainstProfile(msg, profile);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_LENGTH);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_LENGTH);
     expect(findings[0]?.severity).toBe("warning");
   });
 
@@ -176,13 +176,13 @@ describe("validateAgainstProfile: usage-code semantics", () => {
     };
     const { findings } = validateAgainstProfile(msg, profile);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_VALUE_NOT_IN_SET);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 3, component: 5 });
   });
 });
 
 describe("validateAgainstProfile: never throws, read-only, PHI-safe", () => {
-  it("never throws on a malformed profile: returns PROFILE_MALFORMED findings", () => {
+  it("never throws on a malformed profile: returns HL7_PROFILE_MALFORMED findings", () => {
     const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|M1|P|2.5");
     // A deliberately broken profile passed through `any`: the engine must not throw.
     const broken = {
@@ -191,7 +191,9 @@ describe("validateAgainstProfile: never throws, read-only, PHI-safe", () => {
     };
     const result = validateAgainstProfile(msg, broken as unknown as ConformanceProfile);
     expect(result.findings.length).toBeGreaterThan(0);
-    expect(result.findings.every((f) => f.code === FINDING_CODES.PROFILE_MALFORMED)).toBe(true);
+    expect(result.findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED)).toBe(
+      true,
+    );
     expect(result.profileName).toBe("(unnamed profile)");
   });
 
@@ -199,7 +201,7 @@ describe("validateAgainstProfile: never throws, read-only, PHI-safe", () => {
     const msg = parseHL7("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|M1|P|2.5");
     for (const junk of [null, undefined, 42, "x", []]) {
       const result = validateAgainstProfile(msg, junk as unknown as ConformanceProfile);
-      expect(result.findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+      expect(result.findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     }
   });
 
@@ -308,7 +310,7 @@ const validateWith = (
     .findings;
 
 const isProfileMalformed = (f: ConformanceFinding): boolean =>
-  f.code === FINDING_CODES.PROFILE_MALFORMED;
+  f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED;
 
 describe("usage vocabulary: the exported registry (AC3, AC4, AC5)", () => {
   it("lists exactly the eight entries, the pin's six first and the two new ones after", () => {
@@ -408,10 +410,10 @@ describe("usage vocabulary: what a rule may declare (AC1, AC6)", () => {
 });
 
 describe("usage vocabulary: refusing what the grammar rejects (AC2, AC7, AC8, AC14, AC15)", () => {
-  it("an undefined usage code is one PROFILE_MALFORMED finding naming its position, not the code", () => {
+  it("an undefined usage code is one HL7_PROFILE_MALFORMED finding naming its position, not the code", () => {
     const findings = validateWith(WITH_SEX, pid8Profile("RQ"), undefined);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.severity).toBe("error");
     expect(findings[0]?.message).toContain('segment "PID" field 8 usage is not a usage code');
     expect(findings[0]?.message).not.toContain("RQ");
@@ -424,7 +426,7 @@ describe("usage vocabulary: refusing what the grammar rejects (AC2, AC7, AC8, AC
     // the grammar rejects is ONE defect however many ways it is wrong.
     const findings = validateWith(WITH_SEX, pid8Profile("C(a/b)"), undefined);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.message).toContain('segment "PID" field 8 usage is not a usage code');
     expect(findings[0]?.message).not.toContain("C(a/b)");
   });
@@ -433,14 +435,14 @@ describe("usage vocabulary: refusing what the grammar rejects (AC2, AC7, AC8, AC
     for (const token of ["C(C(R/X)/O)", "c(r/x)", "C(R / X)", "C(R/ZZ)", "C(R/X", "C(R/X/O)"]) {
       const findings = validateWith(WITH_SEX, pid8Profile(token), undefined);
       expect(findings, token).toHaveLength(1);
-      expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+      expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
       expect(findings[0]?.message, token).toContain("usage is not a usage code");
       expect(findings[0]?.message, token).not.toContain(token);
     }
   });
 
   it("a malformed usage yields NO message-level finding", () => {
-    // PID-20 would be a PROFILE_REQUIRED_ABSENT if the profile were trusted.
+    // PID-20 would be a HL7_PROFILE_REQUIRED_ABSENT if the profile were trusted.
     const profile = {
       name: "malformed-plus-violation",
       segments: [
@@ -471,7 +473,7 @@ describe("usage vocabulary: refusing what the grammar rejects (AC2, AC7, AC8, AC
   it("a non-string usage names the offending value's TYPE, never its content", () => {
     const findings = validateWith(WITH_SEX, pid8Profile(12_345_678), undefined);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.message).toContain("number");
     expect(findings[0]?.message).not.toContain("12345678");
   });
@@ -495,7 +497,7 @@ describe("declared conditionals: applying a caller-supplied outcome (AC1, AC9)",
       { segment: "PID", field: 8, outcome: true },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
   });
 
@@ -504,7 +506,7 @@ describe("declared conditionals: applying a caller-supplied outcome (AC1, AC9)",
       { segment: "PID", field: 8, outcome: false },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_NOT_PERMITTED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
   });
 
@@ -535,7 +537,7 @@ describe("declared conditionals: applying a caller-supplied outcome (AC1, AC9)",
     } as unknown as ConformanceProfile;
     const findings = validateWith(raw, profile, [{ segment: "OBX", outcome: true }]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_NOT_PERMITTED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED);
     expect(findings[0]?.locus.field).toBeUndefined();
   });
 });
@@ -569,18 +571,18 @@ describe("unresolved conditionals and B behave exactly as C (AC10, AC11)", () =>
       expect(validateWith(WITHOUT_SEX, profile, undefined)).toEqual([]);
     });
 
-    it(`${label}: three repetitions yield exactly one PROFILE_CARDINALITY`, () => {
+    it(`${label}: three repetitions yield exactly one HL7_PROFILE_CARDINALITY`, () => {
       const profile = pid8Profile(token, { cardinality: { max: 2 } });
       const findings = validateWith(THREE_SEX_REPS, profile, undefined);
       expect(findings).toHaveLength(1);
-      expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_CARDINALITY);
+      expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY);
     });
 
-    it(`${label}: one over-long repetition yields exactly one PROFILE_LENGTH`, () => {
+    it(`${label}: one over-long repetition yields exactly one HL7_PROFILE_LENGTH`, () => {
       const profile = pid8Profile(token, { cardinality: { max: 2 }, length: 3 });
       const findings = validateWith(LONG_SEX, profile, undefined);
       expect(findings).toHaveLength(1);
-      expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_LENGTH);
+      expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_LENGTH);
     });
   }
 
@@ -599,7 +601,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
       { segment: "ZZZ", outcome: true },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.locus).toMatchObject({ segment: "ZZZ" });
   });
 
@@ -608,7 +610,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
       { segment: "PID", field: 8, outcome: true },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
   });
 
@@ -625,7 +627,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
         outcomes.map((outcome) => ({ segment: "PID", field: 8, outcome })),
       );
       expect(findings, JSON.stringify(outcomes)).toHaveLength(1);
-      expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+      expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
       expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 8 });
     }
   });
@@ -640,7 +642,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
     } as unknown as ConformanceProfile;
     const findings = validateWith(WITH_SEX, profile, [{ segment: "OBX", outcome: true }]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.locus).toMatchObject({ segment: "OBX" });
     expect(findings[0]?.locus.field).toBeUndefined();
   });
@@ -674,7 +676,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
       { segment: "PID", field: 5, outcome: false },
     ]);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 5 });
     expect(findings[0]?.message).toContain("not a declared conditional");
   });
@@ -690,7 +692,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
     for (const value of junk) {
       const findings = validateWith(WITHOUT_SEX, pid8Profile("C(R/X)"), value);
       expect(findings, JSON.stringify(value)).toHaveLength(1);
-      expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+      expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
       expect(findings[0]?.locus).toMatchObject({ segment: "(profile)" });
     }
   });
@@ -716,7 +718,7 @@ describe("resolutions: what is refused, and how many findings that is (AC12, AC1
     for (const member of badMembers) {
       const findings = validateWith(WITHOUT_SEX, pid8Profile("C(R/X)"), [member]);
       expect(findings, JSON.stringify(member)).toHaveLength(1);
-      expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_MALFORMED);
+      expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
       expect(findings[0]?.locus).toMatchObject({ segment: "(profile)" });
       expect(findings[0]?.message, JSON.stringify(member)).not.toContain("ZQVYES");
     }
@@ -955,7 +957,7 @@ describe("profile shapes this change must leave alone (AC18, AC19, AC22, AC23)",
     expect(() => defineConformanceProfile(profile)).not.toThrow();
     const { findings } = validateAgainstProfile(parseHL7(MSH_ONLY), profile);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_REQUIRED_ABSENT);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT);
     expect(findings[0]?.locus).toMatchObject({ segment: "PID" });
   });
 
@@ -968,7 +970,7 @@ describe("profile shapes this change must leave alone (AC18, AC19, AC22, AC23)",
     expect(validateAgainstProfile(parseHL7(WITHOUT_SEX), profile).findings).toEqual([]);
     const { findings } = validateAgainstProfile(parseHL7(LONG_SEX), profile);
     expect(findings).toHaveLength(1);
-    expect(findings[0]?.code).toBe(FINDING_CODES.PROFILE_LENGTH);
+    expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_LENGTH);
   });
 
   it("absent, undefined and an empty list are the same argument", () => {
@@ -1063,17 +1065,17 @@ describe("a rule with NO condition predicate is untouched by predicates existing
           undefined,
         ).map((f) => f.code),
         `${token} cardinality`,
-      ).toEqual([FINDING_CODES.PROFILE_CARDINALITY]);
+      ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY]);
       expect(
         validateWith(LONG_SEX, pid8Profile(token, { length: 3 }), undefined).map((f) => f.code),
         `${token} length`,
-      ).toEqual([FINDING_CODES.PROFILE_LENGTH]);
+      ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_LENGTH]);
       expect(
         validateWith(LONG_SEX, pid8Profile(token, { valueSet: ["M", "F", "U"] }), undefined).map(
           (f) => f.code,
         ),
         `${token} value set`,
-      ).toEqual([FINDING_CODES.PROFILE_VALUE_NOT_IN_SET]);
+      ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET]);
     });
   }
 
@@ -1082,12 +1084,12 @@ describe("a rule with NO condition predicate is untouched by predicates existing
       validateWith(WITHOUT_SEX, pid8Profile("C(R/X)"), [
         { segment: "PID", field: 8, outcome: true },
       ]).map((f) => f.code),
-    ).toEqual([FINDING_CODES.PROFILE_REQUIRED_ABSENT]);
+    ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT]);
     expect(
       validateWith(WITH_SEX, pid8Profile("C(R/X)"), [
         { segment: "PID", field: 8, outcome: false },
       ]).map((f) => f.code),
-    ).toEqual([FINDING_CODES.PROFILE_NOT_PERMITTED]);
+    ).toEqual([HL7_FINDING_CODES.HL7_PROFILE_NOT_PERMITTED]);
   });
 
   it("a resolution is still refused where it always was, with a predicate nowhere in sight", () => {
@@ -1135,14 +1137,14 @@ describe("a rule with NO condition predicate is untouched by predicates existing
       const findings = validateWith(raw, profile, undefined);
       // Nothing here can produce the new code: no rule declares a predicate.
       expect(
-        findings.some((f) => f.code === FINDING_CODES.PROFILE_CONDITION_UNEVALUATABLE),
+        findings.some((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_CONDITION_UNEVALUATABLE),
         raw,
       ).toBe(false);
     }
     expect(validateWith(WITH_SEX, profile, undefined)).toEqual([]);
     expect(validateWith(LONG_SEX, profile, undefined).map((f) => f.code)).toEqual([
-      FINDING_CODES.PROFILE_LENGTH,
-      FINDING_CODES.PROFILE_VALUE_NOT_IN_SET,
+      HL7_FINDING_CODES.HL7_PROFILE_LENGTH,
+      HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET,
     ]);
   });
 
@@ -1164,8 +1166,8 @@ describe("a bare value-set rule is untouched by coding-system bindings existing"
     // PID-8 is "MMMM": too long AND not in the set, in that order.
     const findings = validateWith(LONG_SEX, BARE, undefined);
     expect(findings.map((f) => f.code)).toEqual([
-      FINDING_CODES.PROFILE_LENGTH,
-      FINDING_CODES.PROFILE_VALUE_NOT_IN_SET,
+      HL7_FINDING_CODES.HL7_PROFILE_LENGTH,
+      HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET,
     ]);
     expect(findings.map((f) => f.severity)).toEqual(["error", "error"]);
     expect(findings[0]?.message).toBe(
@@ -1184,7 +1186,7 @@ describe("a bare value-set rule is untouched by coding-system bindings existing"
     for (const raw of [WITH_SEX, WITHOUT_SEX, THREE_SEX_REPS, LONG_SEX, MSH_ONLY]) {
       expect(
         validateWith(raw, BARE, undefined).some(
-          (f) => f.code === FINDING_CODES.PROFILE_CODING_SYSTEM_MISMATCH,
+          (f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_CODING_SYSTEM_MISMATCH,
         ),
         raw,
       ).toBe(false);
@@ -1240,7 +1242,7 @@ describe("a field rule that declares no component rules is untouched by componen
     segments: [{ segment: "PID", fields: [{ field: 3, usage: "R" }] }],
   };
 
-  it("emits no PROFILE_UNDECLARED_CONTENT for ANY message in the corpus", () => {
+  it("emits no HL7_PROFILE_UNDECLARED_CONTENT for ANY message in the corpus", () => {
     for (const raw of [
       WITH_SEX,
       WITHOUT_SEX,
@@ -1258,7 +1260,7 @@ describe("a field rule that declares no component rules is untouched by componen
       ]) {
         expect(
           validateWith(raw, profile, undefined).some(
-            (f) => f.code === FINDING_CODES.PROFILE_UNDECLARED_CONTENT,
+            (f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_UNDECLARED_CONTENT,
           ),
           raw,
         ).toBe(false);
@@ -1313,9 +1315,9 @@ describe("a field rule that declares no component rules is untouched by componen
       [],
     );
     for (const [fixture, code] of [
-      ["adt-missing-required.hl7", FINDING_CODES.PROFILE_REQUIRED_ABSENT],
-      ["adt-cardinality.hl7", FINDING_CODES.PROFILE_CARDINALITY],
-      ["adt-value-not-in-set.hl7", FINDING_CODES.PROFILE_VALUE_NOT_IN_SET],
+      ["adt-missing-required.hl7", HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT],
+      ["adt-cardinality.hl7", HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY],
+      ["adt-value-not-in-set.hl7", HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET],
     ] as const) {
       const findings = validateAgainstProfile(parseHL7(readFix(fixture)), MIN_PROFILE).findings;
       expect(
@@ -1371,9 +1373,9 @@ describe("a profile that declares no level is untouched by levels existing", () 
     expect(pass.findings).toEqual([]);
     expect(pass.level).toBe("constrainable");
     for (const [fixture, code] of [
-      ["adt-missing-required.hl7", FINDING_CODES.PROFILE_REQUIRED_ABSENT],
-      ["adt-cardinality.hl7", FINDING_CODES.PROFILE_CARDINALITY],
-      ["adt-value-not-in-set.hl7", FINDING_CODES.PROFILE_VALUE_NOT_IN_SET],
+      ["adt-missing-required.hl7", HL7_FINDING_CODES.HL7_PROFILE_REQUIRED_ABSENT],
+      ["adt-cardinality.hl7", HL7_FINDING_CODES.HL7_PROFILE_CARDINALITY],
+      ["adt-value-not-in-set.hl7", HL7_FINDING_CODES.HL7_PROFILE_VALUE_NOT_IN_SET],
     ] as const) {
       const result = validateAgainstProfile(parseHL7(readFix(fixture)), MIN_PROFILE);
       expect(

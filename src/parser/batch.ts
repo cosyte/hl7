@@ -170,7 +170,7 @@ export interface Batch<M extends Hl7Message = Hl7Message> {
  * const result = splitBatch(rawBatchFile);
  * result.messages.length; // every message, batched or not
  * result.batches.length; // === result.actualBatchCount
- * result.warnings; // BATCH_COUNT_MISMATCH / BATCH_MISSING_TRAILER (counts only)
+ * result.warnings; // HL7_BATCH_COUNT_MISMATCH / HL7_BATCH_MISSING_TRAILER (counts only)
  * ```
  */
 export interface BatchSplitResult<M extends Hl7Message = Hl7Message> {
@@ -278,8 +278,8 @@ function parseDeclaredCount(token: string | undefined): number | undefined {
 
 /**
  * Parse one demarcated message and classify it. A successful {@link parseHL7}
- * yields an `ok` entry; one of the four Tier-3 fatals (`EMPTY_INPUT`,
- * `NO_MSH_SEGMENT`, `MSH_TOO_SHORT`, `INVALID_ENCODING_CHARACTERS`): or, under
+ * yields an `ok` entry; one of the four Tier-3 fatals (`HL7_EMPTY_INPUT`,
+ * `HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALID_ENCODING_CHARACTERS`): or, under
  * `strict`, a promoted Tier-2 warning: is caught and returned as a typed
  * failure entry so it never suppresses the sibling messages. Any non-parser
  * throw is genuinely unexpected and re-raised.
@@ -546,7 +546,7 @@ export function splitBatch(
 
     // Message body: or stray content before the first MSH / a body segment
     // severed by a reserved-name boundary, which is kept (never dropped) and
-    // surfaces as a NO_MSH_SEGMENT failure entry on flush.
+    // surfaces as a HL7_NO_MSH_SEGMENT failure entry on flush.
     if (messageLines.length === 0) messageIndex = index;
     messageLines.push(segment);
   }

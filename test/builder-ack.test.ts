@@ -9,7 +9,7 @@
  *    the two volatile MSH fields (MSH-7 timestamp, MSH-10 generated control id).
  * 2. **Fail-safe**: an inbound message with no MSH-10 cannot be correlated, so
  *    a requested positive `AA`/`CA` is downgraded to `AE`/`CE`, MSA-2 is empty,
- *    and an `ACK_NO_CORRELATION_ID` warning rides on the returned message.
+ *    and an `HL7_ACK_NO_CORRELATION_ID` warning rides on the returned message.
  * 3. **interpretAck read-side**: the typed view of an inbound ACK, with the
  *    accept/error/reject disposition derived fail-safe from MSA-1.
  *
@@ -287,9 +287,9 @@ describe("buildAck: fail-safe (no inbound MSH-10)", () => {
     expect(ack.get("MSA.1")).toBe("CE");
   });
 
-  it("attaches an ACK_NO_CORRELATION_ID warning to the returned message", () => {
+  it("attaches an HL7_ACK_NO_CORRELATION_ID warning to the returned message", () => {
     const ack = buildAck(parseHL7(INBOUND_NO_CONTROL_ID), { code: "AA" });
-    expect(ack.warnings.map((w) => w.code)).toContain("ACK_NO_CORRELATION_ID");
+    expect(ack.warnings.map((w) => w.code)).toContain("HL7_ACK_NO_CORRELATION_ID");
   });
 
   it("does NOT downgrade an already-negative disposition (AR stays AR)", () => {
@@ -299,7 +299,7 @@ describe("buildAck: fail-safe (no inbound MSH-10)", () => {
 
   it("never throws on a correlatable inbound (no spurious warning)", () => {
     const ack = buildAck(parseHL7(INBOUND), { code: "AA" });
-    expect(ack.warnings.map((w) => w.code)).not.toContain("ACK_NO_CORRELATION_ID");
+    expect(ack.warnings.map((w) => w.code)).not.toContain("HL7_ACK_NO_CORRELATION_ID");
   });
 });
 

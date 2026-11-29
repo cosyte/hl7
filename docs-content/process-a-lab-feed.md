@@ -160,7 +160,7 @@ for (const entry of splitBatch(feed).messages) {
 }
 
 answers; // => ["LAB-0001 AA", "LAB-0002 AE"]
-setAside; // => ["MSH_TOO_SHORT"]
+setAside; // => ["HL7_MSH_TOO_SHORT"]
 ```
 
 The second message arrived without its OBR, so `msg.structure.missingSegments` names it and we

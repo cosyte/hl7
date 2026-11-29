@@ -319,6 +319,6 @@ describe("setComposite (path-based typed setter)", () => {
     // No delimiter-injection warning (the value was escaped, not injected);
     // the message intentionally lacks PV1, so a structure warning is expected
     // and irrelevant to the framing claim under test.
-    expect(round.warnings.some((w) => w.code === "UNKNOWN_ESCAPE_SEQUENCE")).toBe(false);
+    expect(round.warnings.some((w) => w.code === "HL7_UNKNOWN_ESCAPE_SEQUENCE")).toBe(false);
   });
 });
