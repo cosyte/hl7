@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import { hostileInput, message, messageText } from "../../src/arbitraries/index.js";
 import { parseHL7 } from "../../src/index.js";
-import type { Hl7Message, Hl7ParseWarning, ParseOptions } from "../../src/index.js";
+import type { Hl7Message, Hl7ParseWarning, Hl7ParseOptions } from "../../src/index.js";
 import { fieldArrivedAltered } from "../../src/parser/wire-fidelity.js";
 
 // The pull-request depth this file ran at before the shared runner, kept; the nightly run's
@@ -35,13 +35,13 @@ const RUN_CONFIG = { numRuns: 200 } as const;
  */
 const BUDGET = { timeout: propertyTimeout(60_000, process.env, RUN_CONFIG.numRuns) } as const;
 
-const MODES: readonly ParseOptions[] = [{}, { trimFields: false }, { strict: true }];
+const MODES: readonly Hl7ParseOptions[] = [{}, { trimFields: false }, { strict: true }];
 
 type Outcome =
   | { readonly ok: true; readonly msg: Hl7Message; readonly calls: readonly Hl7ParseWarning[] }
   | { readonly ok: false; readonly error: unknown; readonly calls: readonly Hl7ParseWarning[] };
 
-function parse(input: string | Buffer, mode: ParseOptions, lazy: boolean): Outcome {
+function parse(input: string | Buffer, mode: Hl7ParseOptions, lazy: boolean): Outcome {
   const calls: Hl7ParseWarning[] = [];
   try {
     const msg = parseHL7(input, { ...mode, lazy, onWarning: (w) => calls.push(w) });

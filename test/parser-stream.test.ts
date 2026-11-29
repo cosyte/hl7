@@ -28,7 +28,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_WARNING_CODES,
-  defineProfile,
+  defineHl7Profile,
   parseStream,
   splitBatch,
   unterminatedStreamMessage,
@@ -239,7 +239,7 @@ describe("parseStream: forwards options / profile to parseHL7 per message", () =
   });
 
   it("applies a provided profile to each streamed message", async () => {
-    const profile = defineProfile({ name: "streamtest" });
+    const profile = defineHl7Profile({ name: "streamtest" });
     const entries = await collect([validMessage("PROF1")], profile);
     expect(entries[0]?.ok).toBe(true);
     if (entries[0]?.ok) expect(entries[0].message.profile?.name).toBe("streamtest");

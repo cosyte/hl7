@@ -141,7 +141,7 @@ export interface AdtPriorIdentity {
 }
 
 /** Input for {@link buildAdt}: the MSH envelope plus the typed segment bodies. */
-export interface BuildAdtInit extends MessageEnvelope {
+export interface BuildAdtInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: AdtPatient;
   /** PV1 content. Optional; an (empty) PV1 is emitted regardless so the visit group is present. */
@@ -157,6 +157,13 @@ export interface BuildAdtInit extends MessageEnvelope {
    */
   readonly priorIdentity?: AdtPriorIdentity;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildAdtInput}. This alias is removed in the next minor release.
+ */
+export type BuildAdtInit = BuildAdtInput;
 
 /** Does a CX carry a usable identifier (Ch. 2A: CX.1 is the identifier)? @internal */
 function hasUsableId(cx: CX | undefined): boolean {
@@ -251,7 +258,7 @@ function mrgSegment(prior: AdtPriorIdentity): RawSegment {
  * round.structure.missingGroups;  // []
  * ```
  */
-export function buildAdt(event: string, init: BuildAdtInit): Hl7Message {
+export function buildAdt(event: string, init: BuildAdtInput): Hl7Message {
   if (typeof event !== "string" || event.trim().length === 0) {
     throw new Hl7UsageError(
       HL7_USAGE_ERROR_CODES.HL7_INVALID_BUILD_INPUT,
@@ -261,7 +268,7 @@ export function buildAdt(event: string, init: BuildAdtInit): Hl7Message {
   }
   if (
     init === null ||
-    (init as BuildAdtInit | undefined) === undefined ||
+    (init as BuildAdtInput | undefined) === undefined ||
     init.patient === undefined
   ) {
     throw new Hl7UsageError(

@@ -16,7 +16,7 @@
 import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 
-import { HL7_WARNING_CODES, defineProfile, parseHL7 } from "../src/index.js";
+import { HL7_WARNING_CODES, defineHl7Profile, parseHL7 } from "../src/index.js";
 import { canonicalSegmentName } from "../src/parser/known-segments.js";
 
 const MSH = "MSH|^~\\&|LAB|SENDFAC|EHR|RECVFAC|20260101120000||ORU^R01|SEGCASE1|P|2.5";
@@ -87,7 +87,7 @@ describe("HL7_SEGMENT_CASE: the positive control", () => {
   });
 
   it("does NOT fire on a digit-bearing or Z segment that is already uppercase", () => {
-    const profile = defineProfile({ name: "zc", customSegments: { ZPI: { fields: { a: 1 } } } });
+    const profile = defineHl7Profile({ name: "zc", customSegments: { ZPI: { fields: { a: 1 } } } });
     const msg = parseHL7(`${MSH}\rPID|1||M\rOBR|1||A|C^C^L\rOBX|1|NM|X^Y^LN||1|u||N|||F\rZPI|v`, {
       profile,
     });
@@ -135,7 +135,10 @@ describe("case-folded lookup recovers the data that used to vanish", () => {
   });
 
   it("a profile claims a miscased custom Z-segment and its field names resolve", () => {
-    const profile = defineProfile({ name: "zt", customSegments: { ZPI: { fields: { foo: 1 } } } });
+    const profile = defineHl7Profile({
+      name: "zt",
+      customSegments: { ZPI: { fields: { foo: 1 } } },
+    });
     const msg = parseHL7(`${MSH}\rzpi|BAR`, { profile });
     expect(msg.warnings.map((w) => w.code)).not.toContain(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
     expect(msg.segments("ZPI")[0]?.get("foo")?.value).toBe("BAR");
@@ -251,7 +254,7 @@ describe("a forged segment name cannot amplify work or claim it resolved", () =>
 
 describe("a hand-rolled Profile literal keeps its lowercase claim", () => {
   // `parseHL7` accepts a bare Profile object with no runtime key validation,
-  // and `defineProfile` rejects a lowercase key, so a literal was the only way
+  // and `defineHl7Profile` rejects a lowercase key, so a literal was the only way
   // to claim a lowercase Z-feed. Folding the lookup must not unclaim it.
   const literal = {
     name: "vendor",

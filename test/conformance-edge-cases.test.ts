@@ -15,7 +15,7 @@ import {
   DEFAULT_ENCODING_CHARACTERS,
   HL7_FINDING_CODES,
   Hl7Message,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   conformance,
   defineConformanceProfile,
   parseHL7,
@@ -214,9 +214,9 @@ describe("profile shape defects", () => {
     } catch (error) {
       thrown = error;
     }
-    expect(thrown).toBeInstanceOf(ProfileDefinitionError);
-    expect((thrown as ProfileDefinitionError).profileName).toBeUndefined();
-    expect((thrown as ProfileDefinitionError).message).toContain("profile.name");
+    expect(thrown).toBeInstanceOf(Hl7ProfileDefinitionError);
+    expect((thrown as Hl7ProfileDefinitionError).profileName).toBeUndefined();
+    expect((thrown as Hl7ProfileDefinitionError).message).toContain("profile.name");
   });
 });
 

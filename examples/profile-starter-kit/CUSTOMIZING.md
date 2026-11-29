@@ -45,17 +45,17 @@ pnpm install --no-frozen-lockfile
 
 ## 2. Swap the base profile
 
-The sample extends `profiles.genericLab`. Change that to whichever
-built-in best matches your integration: `profiles.epic`,
-`profiles.cerner`, `profiles.meditech`, `profiles.athena`, or remove
+The sample extends `hl7Profiles.genericLab`. Change that to whichever
+built-in best matches your integration: `hl7Profiles.epic`,
+`hl7Profiles.cerner`, `hl7Profiles.meditech`, `hl7Profiles.athena`, or remove
 the `extends` line entirely for a from-scratch profile.
 
 Edit `src/index.ts`:
 
 ```ts
-export const AcmeAdtProfile = defineProfile({
+export const AcmeAdtProfile = defineHl7Profile({
   // ...
-  extends: profiles.epic, // was profiles.genericLab
+  extends: hl7Profiles.epic, // was hl7Profiles.genericLab
   // ...
 });
 ```

@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { profiles } from "../src/profiles/index.js";
+import { hl7Profiles } from "../src/profiles/index.js";
 import { athena } from "../src/profiles/athena.js";
 import { epic } from "../src/profiles/epic.js";
 
@@ -31,17 +31,17 @@ describe("profiles", () => {
 
   for (const name of NAMES) {
     it(`${name}: the same frozen profile, named ${name}, on every read`, () => {
-      const first = profiles[name];
+      const first = hl7Profiles[name];
       expect(first).toBeDefined();
       expect(first.name).toBe(name);
       expect(Object.isFrozen(first)).toBe(true);
-      expect(profiles[name]).toBe(first);
-      expect(profiles[name]).toBe(first);
+      expect(hl7Profiles[name]).toBe(first);
+      expect(hl7Profiles[name]).toBe(first);
     });
   }
 
   it("gives each name its own profile", () => {
-    const read = NAMES.map((name) => profiles[name]);
+    const read = NAMES.map((name) => hl7Profiles[name]);
     expect(new Set(read).size).toBe(NAMES.length);
   });
 });

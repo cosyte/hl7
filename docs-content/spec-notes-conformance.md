@@ -55,7 +55,7 @@ The design boundary is deliberate and load-bearing:
    `ConformanceResult`, never an exception. A malformed profile becomes
    `HL7_PROFILE_MALFORMED` findings (never a silent pass). For fail-fast authoring,
    `defineConformanceProfile(profile)` runs the same shape check and **throws**
-   `ProfileDefinitionError` on a defect.
+   `Hl7ProfileDefinitionError` on a defect.
 2. **Valid ⇒ zero findings.**
 3. **No PHI in findings.** Every finding names the structural **locus** (segment,
    field, component, repetition, occurrence) and the rule that fired, never the
@@ -111,7 +111,7 @@ the methodology's own worked pairing is `C(R/X)` with `[0..5]`, meaning zero
 occurrences when the predicate is false and one to five when it is true.
 
 A pairing that contradicts itself is `HL7_PROFILE_MALFORMED` from
-`validateAgainstProfile` and a thrown `ProfileDefinitionError` from
+`validateAgainstProfile` and a thrown `Hl7ProfileDefinitionError` from
 `defineConformanceProfile`, exactly like any other profile defect. **It is
 checked against what the rule DECLARES**, so a rule that declares no usage, or
 no cardinality, is never refused for a pairing it never wrote.
@@ -348,7 +348,7 @@ rather than throwing.
   type check could not have stopped.
 
 The fail-fast authoring gate refuses every one of them too:
-`defineConformanceProfile(profile)` throws `ProfileDefinitionError` at the point
+`defineConformanceProfile(profile)` throws `Hl7ProfileDefinitionError` at the point
 the profile is written, rather than at the point it is run.
 
 ## Declared conditionals a CALLER resolves instead
@@ -793,9 +793,9 @@ apart by whether the finding's `locus.field` is set, not by separate codes.
   number, so `PID-(a number above 9999)` and
   `outside the declared cardinality (min (a number above 9999))` are what a
   well-formed profile with such numbers produces.
-  `defineConformanceProfile` throws the same text in its `ProfileDefinitionError`.
+  `defineConformanceProfile` throws the same text in its `Hl7ProfileDefinitionError`.
   The one caller-chosen text handed back is the profile's name, as
-  `result.profileName` and `ProfileDefinitionError.profileName`: it is an
+  `result.profileName` and `Hl7ProfileDefinitionError.profileName`: it is an
   identifier you chose and get back in your own hands to tell results apart, not
   part of a diagnostic, and no message or detail text contains it.
 

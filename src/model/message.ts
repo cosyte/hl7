@@ -105,7 +105,7 @@ function toMutableArray<T>(arr: readonly T[]): T[] {
  * none.
  *
  * Canonical spelling first, then the wire spelling, and both matter. A profile
- * built by `defineProfile` is keyed canonically, so a sender's `pid` finds its
+ * built by `defineHl7Profile` is keyed canonically, so a sender's `pid` finds its
  * declared names only once the name is folded; a hand-rolled `Profile` literal
  * gets no such validation and may be keyed in the sender's own lowercase. The
  * order is exactly the one the parser's profile-claim check uses, so a segment
@@ -188,7 +188,7 @@ export interface Hl7MessageInit {
  * otherwise. Segment/Field wrappers are cached per-message and
  * invalidated wholesale by the mutation methods.
  *
- * A message parsed lazily (the default; see `ParseOptions.lazy`) builds a
+ * A message parsed lazily (the default; see `Hl7ParseOptions.lazy`) builds a
  * segment's tree the first time something reads that segment, and keeps it.
  * Every warning was already reported by the parse. `get(path)` builds the
  * one segment its path reaches; `segments()`, `part()` and `allSegments()`
@@ -541,7 +541,7 @@ export class Hl7Message {
       // override incapable of re-pointing an existing read: every segment that
       // resolved a field map before resolves the same one, and a name reaches
       // the override map only on a segment type the custom map never claimed.
-      // For a profile built by `defineProfile` the two key sets cannot even
+      // For a profile built by `defineHl7Profile` the two key sets cannot even
       // intersect (Z-only vs standard-only); the order is what holds the
       // property for a hand-rolled `Profile` literal, which gets no validation.
       const customFields =

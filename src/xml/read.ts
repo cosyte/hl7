@@ -17,7 +17,7 @@ import { readDelimiters } from "../parser/delimiters.js";
 import { KNOWN_SEGMENTS } from "../parser/known-segments.js";
 import { reescape } from "../parser/escapes.js";
 import { parseHL7 } from "../parser/index.js";
-import type { EncodingCharacters, ParseOptions } from "../parser/types.js";
+import type { EncodingCharacters, Hl7ParseOptions } from "../parser/types.js";
 import type { Hl7Message } from "../model/message.js";
 
 import { forbiddenCharacterAt } from "./chars.js";
@@ -71,7 +71,7 @@ export const DEFAULT_XML_LIMITS: Readonly<Required<XmlLimits>> = Object.freeze({
  * const options: ParseHl7XmlOptions = { strict: true, limits: { maxDepth: 32 } };
  * ```
  */
-export interface ParseHl7XmlOptions extends ParseOptions {
+export interface ParseHl7XmlOptions extends Hl7ParseOptions {
   /** Caps on the document; see {@link XmlLimits}. */
   readonly limits?: XmlLimits;
 }

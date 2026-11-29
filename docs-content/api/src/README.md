@@ -68,7 +68,7 @@ readonly `string`[]
 **`Internal`**
 
 The date formats the caller declared for this message
-(`ParseOptions.dateFormats` ++ the applied profile's, deduplicated
+(`Hl7ParseOptions.dateFormats` ++ the applied profile's, deduplicated
 first-occurrence-wins), threaded down from `Hl7Message.dateFormats` so a
 typed `TS` coercion can honor them. Empty when neither route declared
 any, which is the strict-only parse. Read by `asTs()` and by the two
@@ -801,7 +801,7 @@ field is populated when a profile is passed, and is `undefined`
 otherwise. Segment/Field wrappers are cached per-message and
 invalidated wholesale by the mutation methods.
 
-A message parsed lazily (the default; see `ParseOptions.lazy`) builds a
+A message parsed lazily (the default; see `Hl7ParseOptions.lazy`) builds a
 segment's tree the first time something reads that segment, and keeps it.
 Every warning was already reported by the parse. `get(path)` builds the
 one segment its path reaches; `segments()`, `part()` and `allSegments()`
@@ -1894,8 +1894,8 @@ themselves admit more (a message type up to 26 characters, a version up to
 14), which matters if you construct warnings yourself.
 
 Under `{ strict: true }` an escalated Tier-2 warning is thrown as this
-error, carrying the warning's own code (so `code` is a [FatalCode](#fatalcode) or
-a [WarningCode](#warningcode)), its bounded message and its position.
+error, carrying the warning's own code (so `code` is a [Hl7FatalCode](#hl7fatalcode) or
+a [Hl7WarningCode](#hl7warningcode)), its bounded message and its position.
 
 Test for the fatal codes you handle and treat any other `code` as an
 escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a
@@ -1934,7 +1934,7 @@ the position.
 
 ###### code
 
-[`FatalCode`](#fatalcode) \| [`WarningCode`](#warningcode)
+[`Hl7FatalCode`](#hl7fatalcode) \| [`Hl7WarningCode`](#hl7warningcode)
 
 ###### message
 
@@ -1956,9 +1956,9 @@ the position.
 
 ##### code
 
-> `readonly` **code**: [`FatalCode`](#fatalcode) \| [`WarningCode`](#warningcode)
+> `readonly` **code**: [`Hl7FatalCode`](#hl7fatalcode) \| [`Hl7WarningCode`](#hl7warningcode)
 
-A [FatalCode](#fatalcode), or the [WarningCode](#warningcode) of a warning escalated by
+A [Hl7FatalCode](#hl7fatalcode), or the [Hl7WarningCode](#hl7warningcode) of a warning escalated by
 `{ strict: true }`.
 
 ##### position
@@ -1978,6 +1978,79 @@ patient's name or record number; an error now carries no text from the input.
 
 Read `code` and `position` instead. This field is removed in the next minor
 release.
+
+***
+
+### Hl7ProfileDefinitionError
+
+Thrown by `defineHl7Profile()` and profile-validation code when a
+profile definition is structurally invalid: e.g. references an undefined
+parent, declares a malformed custom segment, or includes an unsupported
+date format. Callers may optionally supply the offending profile name for
+better diagnostics.
+
+#### Example
+
+```ts
+import { Hl7ProfileDefinitionError, defineHl7Profile } from "@cosyte/hl7";
+try {
+  defineHl7Profile({ name: "" });
+} catch (err) {
+  if (err instanceof Hl7ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new Hl7ProfileDefinitionError**(`code`, `message`, `profileName?`): [`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror)
+
+**`Internal`**
+
+Construct a new `Hl7ProfileDefinitionError`. `profileName` is optional so
+callers may omit it when the offending profile cannot be named
+(e.g. during initial validation before a name is parsed).
+
+###### Parameters
+
+###### code
+
+[`Hl7ProfileDefinitionErrorCode`](#hl7profiledefinitionerrorcode-1)
+
+###### message
+
+`string`
+
+###### profileName?
+
+`string`
+
+###### Returns
+
+[`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`Hl7ProfileDefinitionErrorCode`](#hl7profiledefinitionerrorcode-1)
+
+Which part of the definition was refused.
+
+##### profileName
+
+> `readonly` **profileName**: `string` \| `undefined`
+
+The name the profile gave itself, when it gave a usable one.
 
 ***
 
@@ -2120,79 +2193,6 @@ The character offset in the document where the reader stopped; absent from the w
 > `readonly` **path**: `string` \| `undefined`
 
 The place in HL7 terms, such as `PID.5`, when one is known and has a safe shape.
-
-***
-
-### ProfileDefinitionError
-
-Thrown by `defineProfile()` and profile-validation code when a
-profile definition is structurally invalid: e.g. references an undefined
-parent, declares a malformed custom segment, or includes an unsupported
-date format. Callers may optionally supply the offending profile name for
-better diagnostics.
-
-#### Example
-
-```ts
-import { ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
-try {
-  defineProfile({ name: "" });
-} catch (err) {
-  if (err instanceof ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new ProfileDefinitionError**(`code`, `message`, `profileName?`): [`ProfileDefinitionError`](#profiledefinitionerror)
-
-**`Internal`**
-
-Construct a new `ProfileDefinitionError`. `profileName` is optional so
-callers may omit it when the offending profile cannot be named
-(e.g. during initial validation before a name is parsed).
-
-###### Parameters
-
-###### code
-
-[`ProfileDefinitionErrorCode`](#profiledefinitionerrorcode-1)
-
-###### message
-
-`string`
-
-###### profileName?
-
-`string`
-
-###### Returns
-
-[`ProfileDefinitionError`](#profiledefinitionerror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### code
-
-> `readonly` **code**: [`ProfileDefinitionErrorCode`](#profiledefinitionerrorcode-1)
-
-Which part of the definition was refused.
-
-##### profileName
-
-> `readonly` **profileName**: `string` \| `undefined`
-
-The name the profile gave itself, when it gave a usable one.
 
 ***
 
@@ -2374,7 +2374,7 @@ named-field access.
 
 The message's merged `dateFormats`, handed to every `Field` this
 segment builds so a typed `TS` coercion honors what the caller declared.
-Empty when neither `ParseOptions.dateFormats` nor the applied profile
+Empty when neither `Hl7ParseOptions.dateFormats` nor the applied profile
 declared any.
 
 ##### enc
@@ -2517,8 +2517,8 @@ that the wire message carried it.
 ###### Example
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const profile = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const profile = defineHl7Profile({
   name: "vendor",
   customSegments: { ZPI: { fields: { encounterId: 3 } } },
 });
@@ -3378,7 +3378,7 @@ verbatim regardless of mode: this field is advisory metadata for adapters
 
 ***
 
-### BuildAdtInit
+### BuildAdtInput
 
 Input for [buildAdt](#buildadt): the MSH envelope plus the typed segment bodies.
 
@@ -3491,15 +3491,15 @@ PV1 content. Optional; an (empty) PV1 is emitted regardless so the visit group i
 
 ***
 
-### BuildDftInit
+### BuildDftInput
 
 Input for [buildDft](#builddft): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildDftInit } from "@cosyte/hl7";
-const init: BuildDftInit = {
+import type { BuildDftInput } from "@cosyte/hl7";
+const init: BuildDftInput = {
   sendingApp: "CLINIC",
   receivingApp: "BILLING",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -3612,15 +3612,15 @@ PV1 content. Optional; a PV1 is emitted only when supplied.
 
 ***
 
-### BuildMdmInit
+### BuildMdmInput
 
 Input for [buildMdm](#buildmdm): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildMdmInit } from "@cosyte/hl7";
-const init: BuildMdmInit = {
+import type { BuildMdmInput } from "@cosyte/hl7";
+const init: BuildMdmInput = {
   sendingApp: "TRANSCRIPTION",
   receivingApp: "EHR",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -3733,7 +3733,7 @@ PV1 content. Optional; an (empty) PV1 is emitted regardless so the visit group i
 
 ***
 
-### BuildMessageInit
+### BuildMessageInput
 
 Input shape for `buildMessage`. Mirrors `msg.meta` 1-for-1 so
 read and write surfaces share field names (`sendingApp`, `sendingFacility`,
@@ -3831,15 +3831,15 @@ Defaults to `"2.5"`.
 
 ***
 
-### BuildOrmInit
+### BuildOrmInput
 
 Input for [buildOrm](#buildorm): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildOrmInit } from "@cosyte/hl7";
-const init: BuildOrmInit = {
+import type { BuildOrmInput } from "@cosyte/hl7";
+const init: BuildOrmInput = {
   sendingApp: "EHR",
   receivingApp: "LAB",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -3940,7 +3940,7 @@ Defaults to `"2.5"`.
 
 ***
 
-### BuildOruInit
+### BuildOruInput
 
 Input for [buildOru](#buildoru): the MSH envelope plus the typed segment bodies.
 
@@ -4043,15 +4043,15 @@ Defaults to `"2.5"`.
 
 ***
 
-### BuildSiuInit
+### BuildSiuInput
 
 Input for [buildSiu](#buildsiu): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildSiuInit } from "@cosyte/hl7";
-const init: BuildSiuInit = {
+import type { BuildSiuInput } from "@cosyte/hl7";
+const init: BuildSiuInput = {
   sendingApp: "SCHEDULING",
   receivingApp: "EHR",
   appointment: { fillerAppointmentId: "FL-2002", startDateTime: "20260801090000" },
@@ -4165,15 +4165,15 @@ PV1 content. Optional; emitted only when supplied, and only alongside a patient.
 
 ***
 
-### BuildVxuInit
+### BuildVxuInput
 
 Input for [buildVxu](#buildvxu): the MSH envelope plus the typed segment bodies.
 
 #### Example
 
 ```ts
-import type { BuildVxuInit } from "@cosyte/hl7";
-const init: BuildVxuInit = {
+import type { BuildVxuInput } from "@cosyte/hl7";
+const init: BuildVxuInput = {
   sendingApp: "CLINIC",
   receivingApp: "IIS",
   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -5350,7 +5350,7 @@ CQ.2 Units (nested coded element).
 ### CustomSegmentDefinition
 
 Shape of a single segment field-name declaration used by profile authoring
-(`defineProfile()`). `fields` maps a caller-visible field NAME to its
+(`defineHl7Profile()`). `fields` maps a caller-visible field NAME to its
 1-indexed HL7 position within the segment. Declared here (alongside
 `Profile`) to keep the parser's type module the single source of truth;
 `src/profiles/define.ts` re-exports this type, so consumers can write
@@ -5730,7 +5730,7 @@ Four-digit year, exactly as stated. A year below 100 stays below 100.
 
 ### DefinedProfile
 
-The profile [defineProfile](#defineprofile) produces for one options object: every
+The profile [defineHl7Profile](#definehl7profile) produces for one options object: every
 member of the general [Profile](#profile-4) interface, with `customSegments` at the
 declarations that options object actually carries (its own, merged with every
 parent's).
@@ -5743,8 +5743,8 @@ up rather than hitting a type error.
 #### Example
 
 ```ts
-import { defineProfile, type Profile } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, type Profile } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -5774,7 +5774,7 @@ The merged declarations, at the literal segment types and field names.
 
 > `readonly` `optional` **dateFormats?**: readonly `string`[]
 
-Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
+Date formats this vendor writes. Merged after `Hl7ParseOptions.dateFormats`
 and honored on every datetime the library returns, exactly as the option
 form is.
 
@@ -5849,22 +5849,22 @@ without it.
 
 ***
 
-### DefineProfileOptions
+### DefineHl7ProfileOptions
 
-Options accepted by `defineProfile()`. Mirrors the locked
+Options accepted by `defineHl7Profile()`. Mirrors the locked
 `Profile` shape plus the `extends` input key. Every field except
 `name` is optional.
 
 #### Example
 
 ```ts
-import { defineProfile, type DefineProfileOptions } from "@cosyte/hl7";
-const opts: DefineProfileOptions = {
+import { defineHl7Profile, type DefineHl7ProfileOptions } from "@cosyte/hl7";
+const opts: DefineHl7ProfileOptions = {
   name: "my-lab",
   dateFormats: ["MM/DD/YYYY"],
   customSegments: { ZLB: { fields: { noteText: 3 } } },
 };
-const profile = defineProfile(opts);
+const profile = defineHl7Profile(opts);
 ```
 
 #### Properties
@@ -6899,6 +6899,121 @@ const authority: HD = { namespaceId: "EPIC", universalId: "1.2.840.114350", univ
 
 ***
 
+### Hl7ParseOptions
+
+Options accepted by `parseHL7` to tune lenient/strict behavior, inject a
+profile, and configure optional preprocessing steps. Every field is
+optional; `parseHL7(raw, {})` is valid and produces the library defaults.
+
+#### Remarks
+
+With `exactOptionalPropertyTypes: true`, callers cannot pass
+`{ strict: undefined }`: either omit the key or pass a boolean. The
+`profile: null` form is the explicit opt-out from the process-scoped
+default profile; `profile` omitted means "use the
+default if one is registered".
+
+#### Example
+
+```ts
+import { parseHL7, type Hl7ParseOptions } from "@cosyte/hl7";
+const opts: Hl7ParseOptions = {
+  strict: true,
+  onWarning: (w) => console.warn(w.code),
+  dateFormats: ["YYYY-MM-DD"],
+};
+parseHL7(raw, opts);
+```
+
+#### Extended by
+
+- [`ParseHl7XmlOptions`](#parsehl7xmloptions)
+
+#### Properties
+
+##### charset?
+
+> `readonly` `optional` **charset?**: `string`
+
+Override the character set used to decode `Buffer` input. When supplied
+this wins over MSH-18 auto-discovery. When both are supplied and they
+disagree (after alias normalization) the parser emits
+`HL7_ENCODING_MISMATCH` and honors this override. Ignored for `string`
+input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
+parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
+Windows characters, where `8859/1` keeps them as C1 controls.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+parseHL7(buf, { charset: "ISO-8859-1" });
+parseHL7(buf, { charset: "WINDOWS-1252" });
+```
+
+##### dateFormats?
+
+> `readonly` `optional` **dateFormats?**: readonly `string`[]
+
+Date formats your sender writes, tried in order after the canonical HL7
+shape fails. They reach **every** datetime the library returns, from
+`msg.meta.timestamp` to `patient.dateOfBirth` to an appointment's start
+time, and a `TS` that matched one names it on `matchedFormat`.
+
+These are tried ahead of an applied profile's own `dateFormats`, and they
+are the ONLY non-canonical formats a typed datetime field accepts: a value
+you have not described stays `valid: false` rather than being guessed at.
+Tokens come from `SUPPORTED_DATE_TOKENS`; an entry with no supported token
+matches nothing rather than throwing.
+
+##### lazy?
+
+> `readonly` `optional` **lazy?**: `boolean`
+
+Build each segment's tree the first time something reads it (the default, `true`), or every
+segment's tree during the parse (`false`).
+
+Either way the parse reads the whole message once and reports every warning before it
+returns: `warnings`, `strict` and `onWarning` behave the same in both modes, and a problem is
+never reported later, on first read. A lazy parse keeps the message text and where each
+segment starts, and builds a segment's tree when `segments()`, `part()`, `get()`, a helper or
+an edit first reads it, then keeps it on the message. Reading a few segments of a long
+message builds those few.
+
+Some reads build every segment: `rawSegments`, `toString()`, `toJSON()`, `prettyPrint()`,
+and a helper that reads every segment of a type (such as `observations()`, which reads each
+OBX). Pass `false` to build the whole tree during the parse instead, for example to keep the
+cost of the build inside the parse call.
+
+###### Example
+
+```ts
+import { parseHL7 } from "@cosyte/hl7";
+const eager = parseHL7(raw, { lazy: false });
+```
+
+##### onWarning?
+
+> `readonly` `optional` **onWarning?**: [`OnWarningCallback`](#onwarningcallback)
+
+##### profile?
+
+> `readonly` `optional` **profile?**: [`Profile`](#profile-4) \| `null`
+
+##### strict?
+
+> `readonly` `optional` **strict?**: `boolean`
+
+##### stripMllpFraming?
+
+> `readonly` `optional` **stripMllpFraming?**: `boolean`
+
+##### trimFields?
+
+> `readonly` `optional` **trimFields?**: `boolean`
+
+***
+
 ### Hl7ParseWarning
 
 Data shape for every Tier-2 warning emitted by the parser. Warnings are
@@ -6921,7 +7036,7 @@ const w: Hl7ParseWarning = {
 
 ##### code
 
-> `readonly` **code**: [`WarningCode`](#warningcode)
+> `readonly` **code**: [`Hl7WarningCode`](#hl7warningcode)
 
 ##### message
 
@@ -9734,7 +9849,7 @@ const options: ParseHl7XmlOptions = { strict: true, limits: { maxDepth: 32 } };
 
 #### Extends
 
-- [`ParseOptions`](#parseoptions)
+- [`Hl7ParseOptions`](#hl7parseoptions)
 
 #### Properties
 
@@ -9760,7 +9875,7 @@ parseHL7(buf, { charset: "WINDOWS-1252" });
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`charset`](#charset-2)
+[`Hl7ParseOptions`](#hl7parseoptions).[`charset`](#charset-1)
 
 ##### dateFormats?
 
@@ -9779,7 +9894,7 @@ matches nothing rather than throwing.
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`dateFormats`](#dateformats-6)
+[`Hl7ParseOptions`](#hl7parseoptions).[`dateFormats`](#dateformats-5)
 
 ##### lazy?
 
@@ -9809,7 +9924,7 @@ const eager = parseHL7(raw, { lazy: false });
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`lazy`](#lazy-1)
+[`Hl7ParseOptions`](#hl7parseoptions).[`lazy`](#lazy)
 
 ##### limits?
 
@@ -9823,7 +9938,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`onWarning`](#onwarning-3)
+[`Hl7ParseOptions`](#hl7parseoptions).[`onWarning`](#onwarning-2)
 
 ##### profile?
 
@@ -9831,7 +9946,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`profile`](#profile-3)
+[`Hl7ParseOptions`](#hl7parseoptions).[`profile`](#profile-1)
 
 ##### strict?
 
@@ -9839,7 +9954,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`strict`](#strict-1)
+[`Hl7ParseOptions`](#hl7parseoptions).[`strict`](#strict)
 
 ##### stripMllpFraming?
 
@@ -9847,7 +9962,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`stripMllpFraming`](#stripmllpframing-1)
+[`Hl7ParseOptions`](#hl7parseoptions).[`stripMllpFraming`](#stripmllpframing)
 
 ##### trimFields?
 
@@ -9855,122 +9970,7 @@ Caps on the document; see [XmlLimits](#xmllimits).
 
 ###### Inherited from
 
-[`ParseOptions`](#parseoptions).[`trimFields`](#trimfields-1)
-
-***
-
-### ParseOptions
-
-Options accepted by `parseHL7` to tune lenient/strict behavior, inject a
-profile, and configure optional preprocessing steps. Every field is
-optional; `parseHL7(raw, {})` is valid and produces the library defaults.
-
-#### Remarks
-
-With `exactOptionalPropertyTypes: true`, callers cannot pass
-`{ strict: undefined }`: either omit the key or pass a boolean. The
-`profile: null` form is the explicit opt-out from the process-scoped
-default profile; `profile` omitted means "use the
-default if one is registered".
-
-#### Example
-
-```ts
-import { parseHL7, type ParseOptions } from "@cosyte/hl7";
-const opts: ParseOptions = {
-  strict: true,
-  onWarning: (w) => console.warn(w.code),
-  dateFormats: ["YYYY-MM-DD"],
-};
-parseHL7(raw, opts);
-```
-
-#### Extended by
-
-- [`ParseHl7XmlOptions`](#parsehl7xmloptions)
-
-#### Properties
-
-##### charset?
-
-> `readonly` `optional` **charset?**: `string`
-
-Override the character set used to decode `Buffer` input. When supplied
-this wins over MSH-18 auto-discovery. When both are supplied and they
-disagree (after alias normalization) the parser emits
-`HL7_ENCODING_MISMATCH` and honors this override. Ignored for `string`
-input. Takes any HL7 Table-0211 code and `WINDOWS-1252`, which the
-parser decodes apart from `8859/1`: bytes 0x80 to 0x9F become the
-Windows characters, where `8859/1` keeps them as C1 controls.
-
-###### Example
-
-```ts
-import { parseHL7 } from "@cosyte/hl7";
-parseHL7(buf, { charset: "ISO-8859-1" });
-parseHL7(buf, { charset: "WINDOWS-1252" });
-```
-
-##### dateFormats?
-
-> `readonly` `optional` **dateFormats?**: readonly `string`[]
-
-Date formats your sender writes, tried in order after the canonical HL7
-shape fails. They reach **every** datetime the library returns, from
-`msg.meta.timestamp` to `patient.dateOfBirth` to an appointment's start
-time, and a `TS` that matched one names it on `matchedFormat`.
-
-These are tried ahead of an applied profile's own `dateFormats`, and they
-are the ONLY non-canonical formats a typed datetime field accepts: a value
-you have not described stays `valid: false` rather than being guessed at.
-Tokens come from `SUPPORTED_DATE_TOKENS`; an entry with no supported token
-matches nothing rather than throwing.
-
-##### lazy?
-
-> `readonly` `optional` **lazy?**: `boolean`
-
-Build each segment's tree the first time something reads it (the default, `true`), or every
-segment's tree during the parse (`false`).
-
-Either way the parse reads the whole message once and reports every warning before it
-returns: `warnings`, `strict` and `onWarning` behave the same in both modes, and a problem is
-never reported later, on first read. A lazy parse keeps the message text and where each
-segment starts, and builds a segment's tree when `segments()`, `part()`, `get()`, a helper or
-an edit first reads it, then keeps it on the message. Reading a few segments of a long
-message builds those few.
-
-Some reads build every segment: `rawSegments`, `toString()`, `toJSON()`, `prettyPrint()`,
-and a helper that reads every segment of a type (such as `observations()`, which reads each
-OBX). Pass `false` to build the whole tree during the parse instead, for example to keep the
-cost of the build inside the parse call.
-
-###### Example
-
-```ts
-import { parseHL7 } from "@cosyte/hl7";
-const eager = parseHL7(raw, { lazy: false });
-```
-
-##### onWarning?
-
-> `readonly` `optional` **onWarning?**: [`OnWarningCallback`](#onwarningcallback)
-
-##### profile?
-
-> `readonly` `optional` **profile?**: [`Profile`](#profile-4) \| `null`
-
-##### strict?
-
-> `readonly` `optional` **strict?**: `boolean`
-
-##### stripMllpFraming?
-
-> `readonly` `optional` **stripMllpFraming?**: `boolean`
-
-##### trimFields?
-
-> `readonly` `optional` **trimFields?**: `boolean`
+[`Hl7ParseOptions`](#hl7parseoptions).[`trimFields`](#trimfields)
 
 ***
 
@@ -10313,13 +10313,13 @@ Which of the two presence statements this is.
 
 Structural placeholder for HL7 profiles. A profile bundles vendor-specific
 tolerances, date formats, custom segment definitions, and optional
-callbacks. Profiles are built with the `defineProfile()` factory.
+callbacks. Profiles are built with the `defineHl7Profile()` factory.
 
 `customSegments` is narrowed to the locked `CustomSegmentDefinition` shape,
 and `Profile` carries an optional `describe?` method
-so `defineProfile()`-produced profiles can be introspected without
+so `defineHl7Profile()`-produced profiles can be introspected without
 consumers needing to narrow away from the `Profile` type. The `describe`
-method is only populated by `defineProfile()`: hand-authored `Profile`
+method is only populated by `defineHl7Profile()`: hand-authored `Profile`
 objects may omit it.
 
 #### Example
@@ -10349,7 +10349,7 @@ const epic: Profile = {
 
 > `readonly` `optional` **dateFormats?**: readonly `string`[]
 
-Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
+Date formats this vendor writes. Merged after `Hl7ParseOptions.dateFormats`
 and honored on every datetime the library returns, exactly as the option
 form is.
 
@@ -10411,8 +10411,8 @@ because the segment type is not knowable from a walk.
 #### Example
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   customSegments: { ZDP: { fields: { departmentCode: 3, departmentName: 4 } } },
 });
@@ -15027,6 +15027,102 @@ for (const entry of splitBatch(raw).messages) {
 
 ***
 
+### ~~BuildAdtInit~~
+
+> **BuildAdtInit** = [`BuildAdtInput`](#buildadtinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildAdtInput](#buildadtinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildDftInit~~
+
+> **BuildDftInit** = [`BuildDftInput`](#builddftinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildDftInput](#builddftinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildMdmInit~~
+
+> **BuildMdmInit** = [`BuildMdmInput`](#buildmdminput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildMdmInput](#buildmdminput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildMessageInit~~
+
+> **BuildMessageInit** = [`BuildMessageInput`](#buildmessageinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildMessageInput](#buildmessageinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildOrmInit~~
+
+> **BuildOrmInit** = [`BuildOrmInput`](#buildorminput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildOrmInput](#buildorminput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildOruInit~~
+
+> **BuildOruInit** = [`BuildOruInput`](#buildoruinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildOruInput](#buildoruinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildSiuInit~~
+
+> **BuildSiuInit** = [`BuildSiuInput`](#buildsiuinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildSiuInput](#buildsiuinput). This alias is removed in the next minor release.
+
+***
+
+### ~~BuildVxuInit~~
+
+> **BuildVxuInit** = [`BuildVxuInput`](#buildvxuinput)
+
+The name this type had before the builder inputs were named `Input`.
+
+#### Deprecated
+
+Use [BuildVxuInput](#buildvxuinput). This alias is removed in the next minor release.
+
+***
+
 ### CharsetTreatment
 
 > **CharsetTreatment** = `"decode"` \| `"verbatim"`
@@ -15125,6 +15221,18 @@ const usage: DeclaredConditionalUsage = "C(RE/X)";
 
 ***
 
+### ~~DefineProfileOptions~~
+
+> **DefineProfileOptions** = [`DefineHl7ProfileOptions`](#definehl7profileoptions)
+
+The name this type had before the `Hl7` prefix.
+
+#### Deprecated
+
+Use [DefineHl7ProfileOptions](#definehl7profileoptions). This alias is removed in the next minor release.
+
+***
+
 ### DftPatient
 
 > **DftPatient** = [`AdtPatient`](#adtpatient)
@@ -15170,37 +15278,15 @@ Error-severity union (HL7 Table 0516, ERR-4).
 
 ***
 
-### FatalCode
+### ~~FatalCode~~
 
-> **FatalCode** = *typeof* [`HL7_FATAL_CODES`](#hl7_fatal_codes)\[keyof *typeof* [`HL7_FATAL_CODES`](#hl7_fatal_codes)\]
+> **FatalCode** = [`Hl7FatalCode`](#hl7fatalcode)
 
-The four Tier-3 fatal codes, the type over the `HL7_FATAL_CODES` registry.
-`HL7_FATAL_CODES` is locked at four, so an exhaustive `switch` over a
-`FatalCode` value stays exhaustive.
+The name this type had before the `Hl7` prefix.
 
-**It is not the whole type of `Hl7ParseError.code`.** Under
-`{ strict: true }` a Tier-2 warning is thrown as an `Hl7ParseError` whose
-`code` is that warning's [WarningCode](#warningcode), so `Hl7ParseError.code` is
-`FatalCode | WarningCode`. A `switch` over a caught error's `code` needs a
-`default` branch for the escalated warnings; see [Hl7ParseError](#hl7parseerror).
+#### Deprecated
 
-#### Example
-
-```ts
-import type { FatalCode } from "@cosyte/hl7";
-function describe(code: FatalCode): string {
-  switch (code) {
-    case "HL7_EMPTY_INPUT":
-      return "input was empty";
-    case "HL7_NO_MSH_SEGMENT":
-      return "missing MSH";
-    case "HL7_MSH_TOO_SHORT":
-      return "MSH truncated";
-    case "HL7_INVALID_ENCODING_CHARACTERS":
-      return "bad MSH-1/MSH-2";
-  }
-}
-```
+Use [Hl7FatalCode](#hl7fatalcode). This alias is removed in the next minor release.
 
 ***
 
@@ -15228,6 +15314,55 @@ Severity of a [ConformanceFinding](#conformancefinding). `error` is a constraint
 > **Hl7EncodeErrorCode** = *typeof* [`HL7_ENCODE_ERROR_CODES`](#hl7_encode_error_codes)\[keyof *typeof* [`HL7_ENCODE_ERROR_CODES`](#hl7_encode_error_codes)\]
 
 Why `toBytes` refused: one code of [HL7\_ENCODE\_ERROR\_CODES](#hl7_encode_error_codes).
+
+***
+
+### Hl7FatalCode
+
+> **Hl7FatalCode** = *typeof* [`HL7_FATAL_CODES`](#hl7_fatal_codes)\[keyof *typeof* [`HL7_FATAL_CODES`](#hl7_fatal_codes)\]
+
+The four Tier-3 fatal codes, the type over the `HL7_FATAL_CODES` registry.
+`HL7_FATAL_CODES` is locked at four, so an exhaustive `switch` over a
+`Hl7FatalCode` value stays exhaustive.
+
+**It is not the whole type of `Hl7ParseError.code`.** Under
+`{ strict: true }` a Tier-2 warning is thrown as an `Hl7ParseError` whose
+`code` is that warning's [Hl7WarningCode](#hl7warningcode), so `Hl7ParseError.code` is
+`Hl7FatalCode | Hl7WarningCode`. A `switch` over a caught error's `code` needs a
+`default` branch for the escalated warnings; see [Hl7ParseError](#hl7parseerror).
+
+#### Example
+
+```ts
+import type { Hl7FatalCode } from "@cosyte/hl7";
+function describe(code: Hl7FatalCode): string {
+  switch (code) {
+    case "HL7_EMPTY_INPUT":
+      return "input was empty";
+    case "HL7_NO_MSH_SEGMENT":
+      return "missing MSH";
+    case "HL7_MSH_TOO_SHORT":
+      return "MSH truncated";
+    case "HL7_INVALID_ENCODING_CHARACTERS":
+      return "bad MSH-1/MSH-2";
+  }
+}
+```
+
+***
+
+### Hl7ProfileDefinitionErrorCode
+
+> **Hl7ProfileDefinitionErrorCode** = *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\[keyof *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\]
+
+One code of [HL7\_PROFILE\_DEFINITION\_ERROR\_CODES](#hl7_profile_definition_error_codes).
+
+#### Example
+
+```ts
+import type { Hl7ProfileDefinitionErrorCode } from "@cosyte/hl7";
+const code: Hl7ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
+```
 
 ***
 
@@ -15292,6 +15427,32 @@ One code of [HL7\_USAGE\_ERROR\_CODES](#hl7_usage_error_codes).
 ```ts
 import type { Hl7UsageErrorCode } from "@cosyte/hl7";
 const code: Hl7UsageErrorCode = "HL7_INVALID_PATH";
+```
+
+***
+
+### Hl7WarningCode
+
+> **Hl7WarningCode** = *typeof* [`HL7_WARNING_CODES`](#hl7_warning_codes)\[keyof *typeof* [`HL7_WARNING_CODES`](#hl7_warning_codes)\]
+
+Discriminant type for `Hl7ParseWarning.code`. Narrowing a warning by this
+code lets consumers write exhaustive `switch` blocks (enabled by the
+`switch-exhaustiveness-check` lint rule) and guarantees a typo-free
+comparison against the `HL7_WARNING_CODES` registry.
+
+#### Example
+
+```ts
+import type { Hl7ParseWarning, Hl7WarningCode } from "@cosyte/hl7";
+function describe(w: Hl7ParseWarning): string {
+  const code: Hl7WarningCode = w.code;
+  switch (code) {
+    case "HL7_MLLP_FRAMING_STRIPPED":
+      return "stripped MLLP framing";
+    default:
+      return `warning: ${code}`;
+  }
+}
 ```
 
 ***
@@ -15757,6 +15918,18 @@ type None = OverlayTriggerEvent<"ACK">;      // never: MSH-9.2 is unconstrained
 
 ***
 
+### ~~ParseOptions~~
+
+> **ParseOptions** = [`Hl7ParseOptions`](#hl7parseoptions)
+
+The name this type had before the `Hl7` prefix.
+
+#### Deprecated
+
+Use [Hl7ParseOptions](#hl7parseoptions). This alias is removed in the next minor release.
+
+***
+
 ### PredicateConnector
 
 > **PredicateConnector** = `"AND"` \| `"OR"` \| `"XOR"`
@@ -15840,18 +16013,28 @@ const verb: PredicateVerb = "contains";
 
 ***
 
-### ProfileDefinitionErrorCode
+### ~~ProfileDefinitionError~~
 
-> **ProfileDefinitionErrorCode** = *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\[keyof *typeof* [`HL7_PROFILE_DEFINITION_ERROR_CODES`](#hl7_profile_definition_error_codes)\]
+> **ProfileDefinitionError** = [`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror)
 
-One code of [HL7\_PROFILE\_DEFINITION\_ERROR\_CODES](#hl7_profile_definition_error_codes).
+The instance type under the old class name.
 
-#### Example
+#### Deprecated
 
-```ts
-import type { ProfileDefinitionErrorCode } from "@cosyte/hl7";
-const code: ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
-```
+Use [Hl7ProfileDefinitionError](#hl7profiledefinitionerror). This alias is removed in the next minor
+release.
+
+***
+
+### ~~ProfileDefinitionErrorCode~~
+
+> **ProfileDefinitionErrorCode** = [`Hl7ProfileDefinitionErrorCode`](#hl7profiledefinitionerrorcode-1)
+
+The name this type had before the `Hl7` prefix.
+
+#### Deprecated
+
+Use [Hl7ProfileDefinitionErrorCode](#hl7profiledefinitionerrorcode-1). This alias is removed in the next minor release.
 
 ***
 
@@ -15882,8 +16065,8 @@ never a flat union of every name the profile declares.
 #### Example
 
 ```ts
-import { defineProfile, type ProfileFieldName } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, type ProfileFieldName } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   customSegments: { ZDP: { fields: { departmentCode: 3, departmentName: 4 } } },
 });
@@ -16410,29 +16593,15 @@ const patient: VxuPatient = {
 
 ***
 
-### WarningCode
+### ~~WarningCode~~
 
-> **WarningCode** = *typeof* [`HL7_WARNING_CODES`](#hl7_warning_codes)\[keyof *typeof* [`HL7_WARNING_CODES`](#hl7_warning_codes)\]
+> **WarningCode** = [`Hl7WarningCode`](#hl7warningcode)
 
-Discriminant type for `Hl7ParseWarning.code`. Narrowing a warning by this
-code lets consumers write exhaustive `switch` blocks (enabled by the
-`switch-exhaustiveness-check` lint rule) and guarantees a typo-free
-comparison against the `HL7_WARNING_CODES` registry.
+The name this type had before the `Hl7` prefix.
 
-#### Example
+#### Deprecated
 
-```ts
-import type { Hl7ParseWarning, WarningCode } from "@cosyte/hl7";
-function describe(w: Hl7ParseWarning): string {
-  const code: WarningCode = w.code;
-  switch (code) {
-    case "HL7_MLLP_FRAMING_STRIPPED":
-      return "stripped MLLP framing";
-    default:
-      return `warning: ${code}`;
-  }
-}
-```
+Use [Hl7WarningCode](#hl7warningcode). This alias is removed in the next minor release.
 
 ***
 
@@ -16623,6 +16792,25 @@ depth of 64 leaves room for deep group nesting and still stops pathological inpu
 ```ts
 import { DEFAULT_XML_LIMITS } from "@cosyte/hl7";
 console.log(DEFAULT_XML_LIMITS.maxDepth); // 64
+```
+
+***
+
+### ~~defineProfile~~
+
+> `const` **defineProfile**: *typeof* [`defineHl7Profile`](#definehl7profile) = `defineHl7Profile`
+
+The name this function had before the `Hl7` prefix: the same function.
+
+#### Deprecated
+
+Use [defineHl7Profile](#definehl7profile). This alias is removed in the next minor release.
+
+#### Example
+
+```ts
+import { defineHl7Profile } from "@cosyte/hl7";
+const p = defineHl7Profile({ name: "mine" });
 ```
 
 ***
@@ -16978,7 +17166,7 @@ const missing = findings.filter((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_
 
 > `const` **HL7\_PROFILE\_DEFINITION\_ERROR\_CODES**: `object`
 
-Every code a [ProfileDefinitionError](#profiledefinitionerror) carries: which part of a parse profile or a
+Every code a [Hl7ProfileDefinitionError](#hl7profiledefinitionerror) carries: which part of a parse profile or a
 conformance profile was refused when it was defined.
 
 #### Type Declaration
@@ -17022,12 +17210,12 @@ A custom segment is not a Z-segment, or a segment override names one that is not
 #### Example
 
 ```ts
-import { HL7_PROFILE_DEFINITION_ERROR_CODES, ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+import { HL7_PROFILE_DEFINITION_ERROR_CODES, Hl7ProfileDefinitionError, defineHl7Profile } from "@cosyte/hl7";
 try {
-  defineProfile({ name: "" });
+  defineHl7Profile({ name: "" });
 } catch (err) {
   if (
-    err instanceof ProfileDefinitionError &&
+    err instanceof Hl7ProfileDefinitionError &&
     err.code === HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME
   ) {
     // name the profile
@@ -17221,7 +17409,7 @@ try {
 
 Stable string codes for every Tier-2 warning the parser may emit. The
 registry is frozen via `as const` so TypeScript infers the exact string
-literal union for `WarningCode`: there is zero runtime cost and no
+literal union for `Hl7WarningCode`: there is zero runtime cost and no
 magic-string comparisons for consumers.
 
 #### Type Declaration
@@ -17449,6 +17637,60 @@ try {
 
 ***
 
+### hl7Profiles
+
+> `const` **hl7Profiles**: `object`
+
+Namespace object exposing the 8 shipped built-in vendor profiles (epic,
+cerner, meditech, athena, genericLab, visage, philips, va). Each is authored
+via the public `defineHl7Profile()` API, and built the first time it is read
+rather than when the package is imported: a read returns the same frozen
+profile every time.
+
+#### Type Declaration
+
+##### athena
+
+> `readonly` **athena**: `ReturnType`\<*typeof* `athena`\>
+
+##### cerner
+
+> `readonly` **cerner**: `ReturnType`\<*typeof* `cerner`\>
+
+##### epic
+
+> `readonly` **epic**: `ReturnType`\<*typeof* `epic`\>
+
+##### genericLab
+
+> `readonly` **genericLab**: `ReturnType`\<*typeof* `genericLab`\>
+
+##### meditech
+
+> `readonly` **meditech**: `ReturnType`\<*typeof* `meditech`\>
+
+##### philips
+
+> `readonly` **philips**: `ReturnType`\<*typeof* `philips`\>
+
+##### va
+
+> `readonly` **va**: `ReturnType`\<*typeof* `va`\>
+
+##### visage
+
+> `readonly` **visage**: `ReturnType`\<*typeof* `visage`\>
+
+#### Example
+
+```ts
+import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+const msg = parseHL7(raw, hl7Profiles.epic);
+console.log(msg.profile?.name); // "epic"
+```
+
+***
+
 ### JSON\_SCHEMA\_DIALECT
 
 > `const` **JSON\_SCHEMA\_DIALECT**: `"https://json-schema.org/draft/2020-12/schema"` = `"https://json-schema.org/draft/2020-12/schema"`
@@ -17593,57 +17835,29 @@ PROFILE_LEVELS[0]; // "standard"
 
 ***
 
-### profiles
+### ~~ProfileDefinitionError~~
 
-> `const` **profiles**: `object`
+> `const` **ProfileDefinitionError**: *typeof* [`Hl7ProfileDefinitionError`](#hl7profiledefinitionerror) = `Hl7ProfileDefinitionError`
 
-Namespace object exposing the 8 shipped built-in vendor profiles (epic,
-cerner, meditech, athena, genericLab, visage, philips, va). Each is authored
-via the public `defineProfile()` API, and built the first time it is read
-rather than when the package is imported: a read returns the same frozen
-profile every time.
+The name this class had before the `Hl7` prefix: the same class, so `instanceof` against either
+name matches the same errors. The error's `name` is now `"Hl7ProfileDefinitionError"`.
 
-#### Type Declaration
+#### Deprecated
 
-##### athena
+Use [Hl7ProfileDefinitionError](#hl7profiledefinitionerror). This alias is removed in the next minor
+release.
 
-> `readonly` **athena**: `ReturnType`\<*typeof* `athena`\>
+***
 
-##### cerner
+### ~~profiles~~
 
-> `readonly` **cerner**: `ReturnType`\<*typeof* `cerner`\>
+> `const` **profiles**: *typeof* [`hl7Profiles`](#hl7profiles) = `hl7Profiles`
 
-##### epic
+The name this object had before the `hl7` prefix: the same object.
 
-> `readonly` **epic**: `ReturnType`\<*typeof* `epic`\>
+#### Deprecated
 
-##### genericLab
-
-> `readonly` **genericLab**: `ReturnType`\<*typeof* `genericLab`\>
-
-##### meditech
-
-> `readonly` **meditech**: `ReturnType`\<*typeof* `meditech`\>
-
-##### philips
-
-> `readonly` **philips**: `ReturnType`\<*typeof* `philips`\>
-
-##### va
-
-> `readonly` **va**: `ReturnType`\<*typeof* `va`\>
-
-##### visage
-
-> `readonly` **visage**: `ReturnType`\<*typeof* `visage`\>
-
-#### Example
-
-```ts
-import { parseHL7, profiles } from "@cosyte/hl7";
-const msg = parseHL7(raw, profiles.epic);
-console.log(msg.profile?.name); // "epic"
-```
+Use [hl7Profiles](#hl7profiles). This alias is removed in the next minor release.
 
 ***
 
@@ -17788,7 +18002,7 @@ for (const m of SUPPORTED_BUILDER_MESSAGES) {
 > `const` **SUPPORTED\_DATE\_TOKENS**: readonly `string`[] = `TOKEN_ORDER`
 
 Every date-format token the library's format matcher and the
-`defineProfile()` `dateFormats` validator recognize. Re-exported so profile
+`defineHl7Profile()` `dateFormats` validator recognize. Re-exported so profile
 authors can introspect the valid token set.
 
 Every token listed here is honored by the matcher: none is silently
@@ -18381,7 +18595,7 @@ the ADT trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildAdtInit`](#buildadtinit)
+[`BuildAdtInput`](#buildadtinput)
 
 the MSH envelope + typed PID/PV1/EVN content (`patient`
   required), plus `priorIdentity` for a merge, move or identifier-change
@@ -18454,7 +18668,7 @@ the DFT trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildDftInit`](#builddftinit)
+[`BuildDftInput`](#builddftinput)
 
 the MSH envelope + typed PID/FT1 content. `patient` and a
   non-empty `charges` list are required.
@@ -18518,7 +18732,7 @@ the MDM trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildMdmInit`](#buildmdminit)
+[`BuildMdmInput`](#buildmdminput)
 
 the MSH envelope + typed PID/PV1/TXA content. `patient` and
   `document` are required; `document.body` is required for the content events.
@@ -18588,13 +18802,13 @@ msg.setField("MSH.3", '""');  // sets RawField.isNull = true
 // msg.toString() now emits MSH-3 as `""` (2 chars), not as absent.
 ```
 
-`BuildMessageInit` carries the same note on the input shape.
+`BuildMessageInput` carries the same note on the input shape.
 
 #### Parameters
 
 ##### init
 
-[`BuildMessageInit`](#buildmessageinit)
+[`BuildMessageInput`](#buildmessageinput)
 
 #### Returns
 
@@ -18633,7 +18847,7 @@ reads back the orders supplied, in the order supplied.
 
 ##### init
 
-[`BuildOrmInit`](#buildorminit)
+[`BuildOrmInput`](#buildorminput)
 
 the MSH envelope + typed PID/ORC/OBR content. `patient` and a
   non-empty `orders` list are required.
@@ -18687,7 +18901,7 @@ The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 
 ##### init
 
-[`BuildOruInit`](#buildoruinit)
+[`BuildOruInput`](#buildoruinput)
 
 the MSH envelope + typed PID/OBR/OBX content. `patient` and a
   non-empty `observations` list are required.
@@ -18747,7 +18961,7 @@ the SIU trigger event (MSH-9.2). Required, non-empty.
 
 ##### init
 
-[`BuildSiuInit`](#buildsiuinit)
+[`BuildSiuInput`](#buildsiuinput)
 
 the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
   a non-empty `resourceGroups` list are required.
@@ -18808,7 +19022,7 @@ The result is a real [Hl7Message](#hl7message): `msg.toString()` serializes it,
 
 ##### init
 
-[`BuildVxuInit`](#buildvxuinit)
+[`BuildVxuInput`](#buildvxuinput)
 
 the MSH envelope + typed PID/RXA content. `patient` and a
   non-empty `immunizations` list are required.
@@ -18997,9 +19211,9 @@ decodeText("line1\\.br\\line2"); // "line1\nline2"
 > **defineConformanceProfile**(`profile`): [`ConformanceProfile`](#conformanceprofile)
 
 The **fail-fast authoring** gate for a conformance profile: a malformed
-profile raises a typed `ProfileDefinitionError` at build time, before any
+profile raises a typed `Hl7ProfileDefinitionError` at build time, before any
 validation runs. Runs [collectProfileDefects](namespaces/conformance.md#collectprofiledefects); on any defect, throws a
-single [ProfileDefinitionError](#profiledefinitionerror) listing every defect. On success,
+single [Hl7ProfileDefinitionError](#hl7profiledefinitionerror) listing every defect. On success,
 returns the profile typed as [ConformanceProfile](#conformanceprofile).
 
 This is **optional**: [validateAgainstProfile](#validateagainstprofile) tolerates a raw profile
@@ -19030,17 +19244,17 @@ const profile = defineConformanceProfile({
 });
 // A typo throws at authoring time:
 // defineConformanceProfile({ name: "x", segments: [{ segment: "pid" }] });
-//   → ProfileDefinitionError: segments[0].segment must be a valid segment name…
+//   → Hl7ProfileDefinitionError: segments[0].segment must be a valid segment name…
 ```
 
 ***
 
-### defineProfile()
+### defineHl7Profile()
 
-> **defineProfile**\<`O`\>(`opts`): [`DefinedProfile`](#definedprofile)\<`O`\>
+> **defineHl7Profile**\<`O`\>(`opts`): [`DefinedProfile`](#definedprofile)\<`O`\>
 
 Build a readonly `Profile` from a validated options object. Invalid
-input throws `ProfileDefinitionError` with an actionable message:
+input throws `Hl7ProfileDefinitionError` with an actionable message:
 bad Z-segment names, malformed date formats,
 unknown top-level keys with typo hints, and missing/empty
 name.
@@ -19063,13 +19277,13 @@ silently reading `undefined`. That is additive, and the value stays
 assignable to the general `Profile` interface with no cast; a caller who
 annotates the variable `Profile` gives the narrowing up rather than hitting
 an error, and one who passes an options object typed as
-`DefineProfileOptions` never had it in the first place.
+`DefineHl7ProfileOptions` never had it in the first place.
 
 #### Type Parameters
 
 ##### O
 
-`O` *extends* [`DefineProfileOptions`](#defineprofileoptions)
+`O` *extends* [`DefineHl7ProfileOptions`](#definehl7profileoptions)
 
 #### Parameters
 
@@ -19084,8 +19298,8 @@ an error, and one who passes an options object typed as
 #### Example
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const epic = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const epic = defineHl7Profile({
   name: "epic",
   description: "Epic-specific quirks and ADT date formats",
   dateFormats: ["MM/DD/YYYY HH:mm:ss", "MM/DD/YYYY"],
@@ -21019,8 +21233,8 @@ for (const w of msg.warnings) {
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21081,8 +21295,8 @@ for (const w of msg.warnings) {
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21119,7 +21333,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -21143,8 +21357,8 @@ for (const w of msg.warnings) {
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21175,7 +21389,7 @@ with `{ strict: true }` to escalate every Tier-2 warning into an
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -21199,8 +21413,8 @@ for (const w of msg.warnings) {
 ```
 
 ```ts
-import { defineProfile, parseHL7 } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21582,8 +21796,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21659,8 +21873,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21713,7 +21927,7 @@ The second argument, when given, is forwarded verbatim to [parseHL7](#parsehl7) 
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -21736,8 +21950,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21784,7 +21998,7 @@ The second argument, when given, is forwarded verbatim to [parseHL7](#parsehl7) 
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -21807,8 +22021,8 @@ for await (const entry of parseStream(chunks())) {
 ```
 
 ```ts
-import { defineProfile, parseStream } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -21833,7 +22047,7 @@ on a date of birth a vendor wrote day-first produces a plausible wrong date
 rather than a visible failure.
 
 `dateFormats` reaches this parser from `Hl7Message.dateFormats`, which is
-`ParseOptions.dateFormats` followed by the applied profile's, deduplicated
+`Hl7ParseOptions.dateFormats` followed by the applied profile's, deduplicated
 first-occurrence-wins. Omit it (or pass an empty list) and the parse is
 exactly the strict HL7 one.
 
@@ -22292,7 +22506,7 @@ last item: reading stops there and the source is released.
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -22355,7 +22569,7 @@ last item: reading stops there and the source is released.
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -22421,7 +22635,7 @@ earlier segments cannot do.
 
 ##### optionsOrProfile?
 
-[`Profile`](#profile-4) \| [`ParseOptions`](#parseoptions)
+[`Profile`](#profile-4) \| [`Hl7ParseOptions`](#hl7parseoptions)
 
 #### Returns
 
@@ -22710,12 +22924,12 @@ infect subsequent tests.
 #### Example
 
 ```ts
-import { setDefaultProfile, profiles, parseHL7 } from "@cosyte/hl7";
+import { setDefaultProfile, hl7Profiles, parseHL7 } from "@cosyte/hl7";
 
 // Set once at app startup
-setDefaultProfile(profiles.epic);
+setDefaultProfile(hl7Profiles.epic);
 
-// Every parseHL7 call in the app now uses profiles.epic unless
+// Every parseHL7 call in the app now uses hl7Profiles.epic unless
 // another profile is passed explicitly.
 const msg = parseHL7(raw);
 console.log(msg.profile?.name); // "epic"
@@ -22781,8 +22995,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22855,8 +23069,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22903,7 +23117,7 @@ result.
 
 ###### options
 
-[`ParseOptions`](#parseoptions) & `object`
+[`Hl7ParseOptions`](#hl7parseoptions) & `object`
 
 ##### Returns
 
@@ -22929,8 +23143,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });
@@ -22971,7 +23185,7 @@ result.
 
 ###### options
 
-[`ParseOptions`](#parseoptions)
+[`Hl7ParseOptions`](#hl7parseoptions)
 
 ##### Returns
 
@@ -22997,8 +23211,8 @@ console.log(warnings.length); // 0: declared counts match
 ```
 
 ```ts
-import { defineProfile, splitBatch } from "@cosyte/hl7";
-const vendor = defineProfile({
+import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+const vendor = defineHl7Profile({
   name: "vendor",
   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
 });

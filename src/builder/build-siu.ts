@@ -154,8 +154,8 @@ export interface SiuAppointment {
  *
  * @example
  * ```ts
- * import type { BuildSiuInit } from "@cosyte/hl7";
- * const init: BuildSiuInit = {
+ * import type { BuildSiuInput } from "@cosyte/hl7";
+ * const init: BuildSiuInput = {
  *   sendingApp: "SCHEDULING",
  *   receivingApp: "EHR",
  *   appointment: { fillerAppointmentId: "FL-2002", startDateTime: "20260801090000" },
@@ -163,7 +163,7 @@ export interface SiuAppointment {
  * };
  * ```
  */
-export interface BuildSiuInit extends MessageEnvelope {
+export interface BuildSiuInput extends MessageEnvelope {
   /** SCH content. **Required**: never fabricated. */
   readonly appointment: SiuAppointment;
   /** RGS content. **Required, non-empty**: the published structure needs a resource group. */
@@ -176,6 +176,13 @@ export interface BuildSiuInit extends MessageEnvelope {
   /** PV1 content. Optional; emitted only when supplied, and only alongside a patient. */
   readonly visit?: AdtVisit;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildSiuInput}. This alias is removed in the next minor release.
+ */
+export type BuildSiuInit = BuildSiuInput;
 
 /** The AI* segment name for a resource kind. @internal */
 const RESOURCE_SEGMENT: Readonly<Record<SiuResourceKind, string>> = Object.freeze({
@@ -298,7 +305,7 @@ function resourceSegment(resource: SiuResource): RawSegment {
  * round.appointments()[0]?.resources.map((r) => r.kind); // ["location", "personnel"]
  * ```
  */
-export function buildSiu(event: string, init: BuildSiuInit): Hl7Message {
+export function buildSiu(event: string, init: BuildSiuInput): Hl7Message {
   assertTriggerEvent("buildSiu", "S12", event);
   assertTypedInit("buildSiu", init);
   if (init.appointment === undefined) {

@@ -51,7 +51,7 @@ messages, or a validator in CI.
   messages that parse back with no warnings; `buildAck` answers an inbound message.
 - **Validation you ask for.** A safety net for truncated or misrouted messages on every parse,
   plus opt-in checks against HL7's published structures and against conformance profiles you write.
-- **Vendor profiles.** Eight built-in profiles, and `defineProfile()` for your own senders.
+- **Vendor profiles.** Eight built-in profiles, and `defineHl7Profile()` for your own senders.
 - **Round trips that keep bytes.** A parsed field's escape sequences re-emit byte for byte.
 - **Strict TypeScript.** ES2023, `noUncheckedIndexedAccess`, ESM and CommonJS builds, Node.js 22 or
   later. Every export carries a TSDoc summary, and the [API reference](./api/README.md) is

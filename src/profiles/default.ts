@@ -44,12 +44,12 @@ let _defaultProfile: Profile | undefined = undefined;
  *
  * @example
  * ```ts
- * import { setDefaultProfile, profiles, parseHL7 } from "@cosyte/hl7";
+ * import { setDefaultProfile, hl7Profiles, parseHL7 } from "@cosyte/hl7";
  *
  * // Set once at app startup
- * setDefaultProfile(profiles.epic);
+ * setDefaultProfile(hl7Profiles.epic);
  *
- * // Every parseHL7 call in the app now uses profiles.epic unless
+ * // Every parseHL7 call in the app now uses hl7Profiles.epic unless
  * // another profile is passed explicitly.
  * const msg = parseHL7(raw);
  * console.log(msg.profile?.name); // "epic"

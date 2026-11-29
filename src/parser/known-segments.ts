@@ -116,7 +116,7 @@ export const KNOWN_SEGMENTS: ReadonlySet<string> = new Set<string>([
 /**
  * Length of every segment identifier this library can match. HL7 v2 Ch. 2 §2.5
  * defines a segment identifier as three characters; all
- * {@link KNOWN_SEGMENTS} are three, `defineProfile` validates custom
+ * {@link KNOWN_SEGMENTS} are three, `defineHl7Profile` validates custom
  * Z-segments to `/^Z[A-Z0-9]{2}$/`, and the `segmentId` shape guard in
  * `tokens.ts` requires exactly three. So nothing longer can ever match
  * anything, whatever its case.

@@ -1,18 +1,22 @@
 /**
  * Public barrel for the `@cosyte/hl7` profile subsystem. Assembles
- * the `profiles` namespace object (8 built-ins) and re-exports the public
- * profile API: `defineProfile`, `setDefaultProfile`, `getDefaultProfile`,
- * the two type exports `DefineProfileOptions` and `CustomSegmentDefinition`,
+ * the `hl7Profiles` namespace object (8 built-ins) and re-exports the public
+ * profile API: `defineHl7Profile`, `setDefaultProfile`, `getDefaultProfile`,
+ * the two type exports `DefineHl7ProfileOptions` and `CustomSegmentDefinition`,
  * and the typed-field-name types (`DefinedProfile`, `ProfileFieldName`,
  * `ProfiledMessage`) that carry a profile's declarations to the compiler.
  *
  * Individual built-ins are NOT top-level named exports,
- * consumers access them via `profiles.epic`, `profiles.cerner`, etc.
+ * consumers access them via `hl7Profiles.epic`, `hl7Profiles.cerner`, etc.
  * ("epic" is too generic a name for a top-level export.)
  */
 
-export { defineProfile } from "./define.js";
-export type { DefineProfileOptions, CustomSegmentDefinition } from "./define.js";
+export { defineHl7Profile, defineProfile } from "./define.js";
+export type {
+  DefineHl7ProfileOptions,
+  DefineProfileOptions,
+  CustomSegmentDefinition,
+} from "./define.js";
 export type { DefinedProfile, ProfileFieldName, ProfiledMessage } from "./typed-fields.js";
 export { setDefaultProfile, getDefaultProfile } from "./default.js";
 
@@ -46,18 +50,18 @@ function builtIn<P extends Profile>(make: () => P): P {
 /**
  * Namespace object exposing the 8 shipped built-in vendor profiles (epic,
  * cerner, meditech, athena, genericLab, visage, philips, va). Each is authored
- * via the public `defineProfile()` API, and built the first time it is read
+ * via the public `defineHl7Profile()` API, and built the first time it is read
  * rather than when the package is imported: a read returns the same frozen
  * profile every time.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.epic);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.epic);
  * console.log(msg.profile?.name); // "epic"
  * ```
  */
-export const profiles: {
+export const hl7Profiles: {
   readonly athena: ReturnType<typeof athena>;
   readonly cerner: ReturnType<typeof cerner>;
   readonly epic: ReturnType<typeof epic>;
@@ -92,3 +96,10 @@ export const profiles: {
     return builtIn(visage);
   },
 });
+
+/**
+ * The name this object had before the `hl7` prefix: the same object.
+ *
+ * @deprecated Use {@link hl7Profiles}. This alias is removed in the next minor release.
+ */
+export const profiles: typeof hl7Profiles = hl7Profiles;

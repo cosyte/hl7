@@ -1,6 +1,6 @@
 /**
  * Public entry point for the `@cosyte/hl7` package: `parseHL7`,
- * `defineProfile`, the helpers and the types.
+ * `defineHl7Profile`, the helpers and the types.
  */
 
 /**
@@ -24,9 +24,16 @@ export {
   HL7_USAGE_ERROR_CODES,
   Hl7ParseError,
   Hl7UsageError,
+  Hl7ProfileDefinitionError,
   ProfileDefinitionError,
 } from "./parser/errors.js";
-export type { FatalCode, Hl7UsageErrorCode, ProfileDefinitionErrorCode } from "./parser/errors.js";
+export type {
+  FatalCode,
+  Hl7FatalCode,
+  Hl7UsageErrorCode,
+  Hl7ProfileDefinitionErrorCode,
+  ProfileDefinitionErrorCode,
+} from "./parser/errors.js";
 export {
   HL7_WARNING_CODES,
   WARNING_CODES,
@@ -43,7 +50,7 @@ export {
   unknownCharset,
   unsupportedCharset,
 } from "./parser/warnings.js";
-export type { WarningCode, Hl7ParseWarning } from "./parser/warnings.js";
+export type { Hl7WarningCode, WarningCode, Hl7ParseWarning } from "./parser/warnings.js";
 
 // The frozen HL7 Table-0211 charset registry, so advanced
 // consumers can inspect how an MSH-18 code is treated (decoded vs preserved).
@@ -52,6 +59,7 @@ export type { CharsetResolution, CharsetTreatment } from "./parser/charset.js";
 export { DEFAULT_ENCODING_CHARACTERS } from "./parser/delimiters.js";
 export type {
   Hl7Position,
+  Hl7ParseOptions,
   ParseOptions,
   OnWarningCallback,
   Profile,
@@ -263,7 +271,7 @@ export { mergeMissingPriorOrSurvivor } from "./parser/warnings.js";
 // instance methods on the already-exported `Hl7Message` class: no new
 // named exports needed for them.
 export { buildMessage } from "./builder/build-message.js";
-export type { BuildMessageInit } from "./builder/build-message.js";
+export type { BuildMessageInput, BuildMessageInit } from "./builder/build-message.js";
 export type { SerializedMessage } from "./serialize/to-json.js";
 // `Hl7Message.toBytes()` writes a message in the character set MSH-18 declares and refuses a
 // character the set cannot hold with this error.
@@ -334,19 +342,45 @@ export type {
   AdtPatient,
   AdtPriorIdentity,
   AdtVisit,
+  BuildAdtInput,
   BuildAdtInit,
 } from "./builder/build-adt.js";
 export { buildOru } from "./builder/build-oru.js";
-export type { BuildOruInit, OruObservation, OruOrder, OruPatient } from "./builder/build-oru.js";
+export type {
+  BuildOruInput,
+  BuildOruInit,
+  OruObservation,
+  OruOrder,
+  OruPatient,
+} from "./builder/build-oru.js";
 
 export { buildDft } from "./builder/build-dft.js";
-export type { BuildDftInit, DftAmount, DftCharge, DftPatient } from "./builder/build-dft.js";
+export type {
+  BuildDftInput,
+  BuildDftInit,
+  DftAmount,
+  DftCharge,
+  DftPatient,
+} from "./builder/build-dft.js";
 export { buildMdm } from "./builder/build-mdm.js";
-export type { BuildMdmInit, MdmDocument, MdmObservation, MdmPatient } from "./builder/build-mdm.js";
+export type {
+  BuildMdmInput,
+  BuildMdmInit,
+  MdmDocument,
+  MdmObservation,
+  MdmPatient,
+} from "./builder/build-mdm.js";
 export { buildOrm } from "./builder/build-orm.js";
-export type { BuildOrmInit, OrmObservation, OrmOrder, OrmPatient } from "./builder/build-orm.js";
+export type {
+  BuildOrmInput,
+  BuildOrmInit,
+  OrmObservation,
+  OrmOrder,
+  OrmPatient,
+} from "./builder/build-orm.js";
 export { buildSiu } from "./builder/build-siu.js";
 export type {
+  BuildSiuInput,
   BuildSiuInit,
   SiuAppointment,
   SiuPatient,
@@ -356,6 +390,7 @@ export type {
 } from "./builder/build-siu.js";
 export { buildVxu } from "./builder/build-vxu.js";
 export type {
+  BuildVxuInput,
   BuildVxuInit,
   VxuImmunization,
   VxuObservation,
@@ -399,12 +434,23 @@ export type { AckCode, AckCondition, AckMode, ErrSeverity } from "./builder/ack-
 export { ackNoCorrelationId } from "./parser/warnings.js";
 
 // The profile system + built-in vendor profiles.
-// defineProfile / setDefaultProfile / getDefaultProfile are top-level
-// values; built-ins are exposed under the `profiles` namespace object, not
+// defineHl7Profile / setDefaultProfile / getDefaultProfile are top-level
+// values; built-ins are exposed under the `hl7Profiles` namespace object, not
 // as top-level named exports (`epic` is too generic a name for a top-level
 // export).
-export { defineProfile, setDefaultProfile, getDefaultProfile, profiles } from "./profiles/index.js";
-export type { DefineProfileOptions, CustomSegmentDefinition } from "./profiles/index.js";
+export {
+  defineHl7Profile,
+  defineProfile,
+  setDefaultProfile,
+  getDefaultProfile,
+  hl7Profiles,
+  profiles,
+} from "./profiles/index.js";
+export type {
+  DefineHl7ProfileOptions,
+  DefineProfileOptions,
+  CustomSegmentDefinition,
+} from "./profiles/index.js";
 
 // Typed custom-segment field names: a profile's `customSegments` declaration
 // carried into the type system, so `seg.get(name)` on a declared segment type
@@ -529,10 +575,10 @@ export { batchCountMismatch, batchMissingTrailer } from "./parser/warnings.js";
 // with NO PHI in findings (locus + rule, never the offending value). hl7 ships
 // NO vendor/IHE/regulatory profile and NO code set, makes NO network call, and
 // "no findings" is explicitly NOT a conformance attestation. Distinct from the
-// PARSE-profile system (`defineProfile`/`profiles`): this validates a message
+// PARSE-profile system (`defineHl7Profile`/`hl7Profiles`): this validates a message
 // against a conformance spec; that shapes how a message is parsed.
 // `defineConformanceProfile` is the optional fail-fast authoring gate (throws
-// `ProfileDefinitionError` on a malformed profile); the engine itself tolerates
+// `Hl7ProfileDefinitionError` on a malformed profile); the engine itself tolerates
 // a raw profile and never throws. Also bundled under the `conformance` namespace.
 // A conditionally-used rule may declare a `ConditionPredicate`, which the engine
 // EVALUATES against the message to select the rule's usage outcome: a location,

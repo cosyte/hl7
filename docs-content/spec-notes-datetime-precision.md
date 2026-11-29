@@ -142,7 +142,7 @@ millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Froz
 
 ### Which datetimes honor `dateFormats`
 
-`ParseOptions.dateFormats` ++ the applied profile's, deduped first-occurrence-wins, is
+`Hl7ParseOptions.dateFormats` ++ the applied profile's, deduped first-occurrence-wins, is
 `msg.dateFormats`, and **every** datetime below honors it: `meta.timestamp`,
 `patient.dateOfBirth`, `visit.admit/dischargeDateTime`, `observations.observedDateTime` + the
 `TS|DT` `TypedValue.value`, `allergies.onsetDate`, `diagnoses.dateTime`,

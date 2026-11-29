@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_FINDING_CODES,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -354,7 +354,7 @@ const expectRefused = (rule: Record<string, unknown>, label: string): void => {
       findings.every((f) => f.code === HL7_FINDING_CODES.HL7_PROFILE_MALFORMED),
       `${label} via ${profile.name}`,
     ).toBe(true);
-    expect(() => defineConformanceProfile(profile), label).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(profile), label).toThrow(Hl7ProfileDefinitionError);
   }
 };
 
@@ -456,7 +456,7 @@ describe("a component's cardinality may not be declared (AC12)", () => {
     expect(findings[0]?.code).toBe(HL7_FINDING_CODES.HL7_PROFILE_MALFORMED);
     expect(findings[0]?.message).toContain("cardinality is implied by its usage");
     expect(findings[0]?.locus).toMatchObject({ segment: "PID", field: 3, component: 1 });
-    expect(() => defineConformanceProfile(profile)).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(profile)).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("a cardinality of `[0..0]`, which a component's X usage implies anyway, is still refused", () => {
@@ -566,7 +566,7 @@ describe("a malformed component rule is reported, never thrown (AC13, AC14)", ()
 
   it("`defineConformanceProfile` throws while the engine returns, for the same profile", () => {
     const profile = pid3Profile([{ component: 0 }]);
-    expect(() => defineConformanceProfile(profile)).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(profile)).toThrow(Hl7ProfileDefinitionError);
     expect(() =>
       validateAgainstProfile(parseHL7(withPid3("MRN12345^^^HOSP")), profile),
     ).not.toThrow();

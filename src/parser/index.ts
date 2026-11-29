@@ -38,7 +38,7 @@ import {
 import type { Hl7ParseWarning } from "./warnings.js";
 import type {
   CustomSegmentDefinition,
-  ParseOptions,
+  Hl7ParseOptions,
   Profile,
   RawField,
   RawSegment,
@@ -52,23 +52,23 @@ import type { ProfiledMessage } from "../profiles/typed-fields.js";
 const NO_FIELDS: readonly (readonly number[] | undefined)[] = Object.freeze([]);
 
 /**
- * The list of `ParseOptions` keys that are TRULY options-only: i.e. keys
- * that appear on `ParseOptions` but NOT on `Profile`. Used by
+ * The list of `Hl7ParseOptions` keys that are TRULY options-only: i.e. keys
+ * that appear on `Hl7ParseOptions` but NOT on `Profile`. Used by
  * `discriminateOptionsOrProfile` to decide whether an anonymous second
- * argument is a `ParseOptions` (has at least one of these keys) or a
+ * argument is a `Hl7ParseOptions` (has at least one of these keys) or a
  * `Profile` (no options-only key, has a string `name`).
  *
  * Deliberately EXCLUDES `onWarning` and `dateFormats` even though they're
- * valid `ParseOptions` keys: those two also appear on `Profile` (Profile
+ * valid `Hl7ParseOptions` keys: those two also appear on `Profile` (Profile
  * carries `onWarning`/`dateFormats` fields), so checking for them would
- * mis-classify a `defineProfile()` output (which always has `dateFormats`,
- * even as `[]`) as a `ParseOptions` when a caller passes it as the second
+ * mis-classify a `defineHl7Profile()` output (which always has `dateFormats`,
+ * even as `[]`) as a `Hl7ParseOptions` when a caller passes it as the second
  * arg. The subset below is the precise "disambiguates options from
  * profile" witness set: every key here is options-only.
  *
  * @internal
  */
-const OPTIONS_ONLY_KEYS: readonly (keyof ParseOptions)[] = [
+const OPTIONS_ONLY_KEYS: readonly (keyof Hl7ParseOptions)[] = [
   "strict",
   "stripMllpFraming",
   "trimFields",
@@ -82,7 +82,7 @@ const OPTIONS_ONLY_KEYS: readonly (keyof ParseOptions)[] = [
  * `undefined` → empty options. A bare `Profile` (object with
  * `name: string` and none of the options-only keys) → wrapped into
  * `{ profile }`. Anything else with an options-only key wins the
- * `ParseOptions` branch (even when it also has a `name` field) so callers
+ * `Hl7ParseOptions` branch (even when it also has a `name` field) so callers
  * who pass `{ name: "epic", strict: true }` get options semantics.
  *
  * Uses `Object.prototype.hasOwnProperty.call` rather than the `in`
@@ -92,12 +92,12 @@ const OPTIONS_ONLY_KEYS: readonly (keyof ParseOptions)[] = [
  * @internal
  */
 export function discriminateOptionsOrProfile(
-  arg: ParseOptions | Profile | undefined,
-): ParseOptions {
+  arg: Hl7ParseOptions | Profile | undefined,
+): Hl7ParseOptions {
   if (arg === undefined) return {};
   // A Profile is REQUIRED to have `name: string` (parser/types.ts locked
   // interface). Any arg without a string `name` is therefore unambiguously
-  // ParseOptions: including bare option bags like `{ onWarning }` or
+  // Hl7ParseOptions: including bare option bags like `{ onWarning }` or
   // `{ dateFormats }` whose keys overlap with Profile but whose shape
   // lacks the required `name` witness.
   const hasStringName = typeof (arg as { name?: unknown }).name === "string";
@@ -136,16 +136,16 @@ export function discriminateOptionsOrProfile(
  * same time, just guaranteed ordering).
  *
  * @remarks
- * Under strict mode the thrown error's `code` is a `WarningCode` string
+ * Under strict mode the thrown error's `code` is a `Hl7WarningCode` string
  * which is NOT in `HL7_FATAL_CODES`. `Hl7ParseError.code` is typed
- * `FatalCode | WarningCode`, so consumers narrow on `err.code` after
+ * `Hl7FatalCode | Hl7WarningCode`, so consumers narrow on `err.code` after
  * catching, with a `default` branch for the escalated warnings.
  *
  * @internal
  */
 export function makeEmitter(
   warnings: Hl7ParseWarning[],
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   effectiveProfile: Profile | undefined,
 ): (w: Hl7ParseWarning) => void {
   return (w) => {
@@ -153,7 +153,7 @@ export function makeEmitter(
       // Strict mode escalates every Tier-2 warning into a thrown
       // `Hl7ParseError` that keeps the warning's own code, so consumers have
       // one catch surface. `Hl7ParseError.code` is typed
-      // `FatalCode | WarningCode` to say so. The error carries no text from the input.
+      // `Hl7FatalCode | Hl7WarningCode` to say so. The error carries no text from the input.
       throw new Hl7ParseError(w.code, w.message, w.position);
     }
     warnings.push(w);
@@ -257,7 +257,7 @@ export function extractMsh18FromTentativeDecode(tentativeText: string): string |
  */
 function resolveBufferCharset(
   raw: Buffer,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   emit: (w: Hl7ParseWarning) => void,
   latin1: string | undefined,
 ): string {
@@ -284,7 +284,7 @@ function resolveBufferCharset(
  */
 export function chooseBufferCharset(
   declared: string | undefined,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   emit: (w: Hl7ParseWarning) => void,
 ): string | undefined {
   const override = options.charset;
@@ -369,7 +369,7 @@ export function extractMessageType(msh: RawSegment | undefined): {
  *
  * @internal
  */
-export function resolveEffectiveProfile(options: ParseOptions): Profile | undefined {
+export function resolveEffectiveProfile(options: Hl7ParseOptions): Profile | undefined {
   if (options.profile === null) return undefined;
   if (options.profile !== undefined) return options.profile;
   return getDefaultProfile();
@@ -383,7 +383,7 @@ export function resolveEffectiveProfile(options: ParseOptions): Profile | undefi
  * Both checks read the CANONICAL name, so `pid` resolves as PID rather than reading as an unknown
  * segment: the defect that silently dropped a flagged lab result from `observations()` because
  * the sender shipped `obx`. Profile customSegments keys are validated to /^Z[A-Z0-9]{2}$/ at
- * defineProfile time, so they are already canonical and need no folding on that side.
+ * defineHl7Profile time, so they are already canonical and need no folding on that side.
  *
  * The two warnings are MUTUALLY EXCLUSIVE, which is what keeps each of them honest. HL7_SEGMENT_CASE
  * says "this is a real segment, merely miscased", so it fires only when the canonical name
@@ -410,7 +410,7 @@ export function emitSegmentNameWarning(
   emit: (w: Hl7ParseWarning) => void,
 ): void {
   const canonicalName = canonicalSegmentName(name);
-  // The profile claim is checked under BOTH spellings. `defineProfile`
+  // The profile claim is checked under BOTH spellings. `defineHl7Profile`
   // validates customSegments keys to /^Z[A-Z0-9]{2}$/, so a declared key is
   // canonical and the folded lookup is the one that matters. But `parseHL7`
   // also accepts a hand-rolled `Profile` literal, which gets no such
@@ -479,7 +479,7 @@ export function emitStructureWarnings(
  * @internal
  */
 export function mergeDateFormats(
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   effectiveProfile: Profile | undefined,
 ): readonly string[] | undefined {
   // options.dateFormats precede profile.dateFormats in the try-order.
@@ -538,8 +538,8 @@ export function mergeDateFormats(
  *
  * @example
  * ```ts
- * import { defineProfile, parseHL7 } from "@cosyte/hl7";
- * const vendor = defineProfile({
+ * import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+ * const vendor = defineHl7Profile({
  *   name: "vendor",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -553,13 +553,13 @@ export function parseHL7(raw: string | Buffer): Hl7Message;
 export function parseHL7<P extends Profile>(raw: string | Buffer, profile: P): ProfiledMessage<P>;
 export function parseHL7<P extends Profile>(
   raw: string | Buffer,
-  options: ParseOptions & { readonly profile: P },
+  options: Hl7ParseOptions & { readonly profile: P },
 ): ProfiledMessage<P>;
-export function parseHL7(raw: string | Buffer, options: ParseOptions): Hl7Message;
+export function parseHL7(raw: string | Buffer, options: Hl7ParseOptions): Hl7Message;
 // The implementation signature; the overload signatures above carry the public JSDoc and @example.
 export function parseHL7(
   raw: string | Buffer,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): Hl7Message {
   return parseInput(raw, optionsOrProfile, undefined);
 }
@@ -581,7 +581,7 @@ export function parseHL7(
 export function parseBytesRead(
   bytes: Buffer,
   latin1: string,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
 ): Hl7Message {
   return parseInput(bytes, optionsOrProfile, latin1);
 }
@@ -589,7 +589,7 @@ export function parseBytesRead(
 /** `parseHL7`'s body; `latin1`, when given, is `raw` (bytes) read through `latin1`. */
 function parseInput(
   raw: string | Buffer,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
   latin1: string | undefined,
 ): Hl7Message {
   const options = discriminateOptionsOrProfile(optionsOrProfile);

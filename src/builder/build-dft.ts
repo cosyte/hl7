@@ -129,8 +129,8 @@ export interface DftCharge {
  *
  * @example
  * ```ts
- * import type { BuildDftInit } from "@cosyte/hl7";
- * const init: BuildDftInit = {
+ * import type { BuildDftInput } from "@cosyte/hl7";
+ * const init: BuildDftInput = {
  *   sendingApp: "CLINIC",
  *   receivingApp: "BILLING",
  *   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -138,7 +138,7 @@ export interface DftCharge {
  * };
  * ```
  */
-export interface BuildDftInit extends MessageEnvelope {
+export interface BuildDftInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: DftPatient;
   /** FT1 content. **Required, non-empty**: a DFT with no transaction is a typed error. */
@@ -148,6 +148,13 @@ export interface BuildDftInit extends MessageEnvelope {
   /** EVN content (EVN-1 is the trigger event; EVN-2/6 optional). */
   readonly event?: AdtEvent;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildDftInput}. This alias is removed in the next minor release.
+ */
+export type BuildDftInit = BuildDftInput;
 
 /**
  * A CP amount as an ordered component list: CP.1 is a nested MO
@@ -231,7 +238,7 @@ function ft1Segment(charge: DftCharge): RawSegment {
  * round.charges()[0]?.amountExtended;              // "150.00&USD": wire text, never a number
  * ```
  */
-export function buildDft(event: string, init: BuildDftInit): Hl7Message {
+export function buildDft(event: string, init: BuildDftInput): Hl7Message {
   assertTriggerEvent("buildDft", "P03", event);
   assertTypedInit("buildDft", init);
   if (init.patient === undefined) {

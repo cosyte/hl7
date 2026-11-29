@@ -1,16 +1,16 @@
 /**
  * `buildMessage`: top-level outbound factory for the `@cosyte/hl7`
- * package. Synthesizes a complete MSH `RawSegment` from `BuildMessageInit`
+ * package. Synthesizes a complete MSH `RawSegment` from `BuildMessageInput`
  * and returns a real `Hl7Message` (not a builder subtype). Callers chain
  * `.addSegment(...)` (mutation method) to append PID,
  * OBX, etc. Symmetric with `parseHL7`.
  *
- * `BuildMessageInit` is exported from this module and re-exported from
+ * `BuildMessageInput` is exported from this module and re-exported from
  * `src/index.ts`, so consumers can reference the type directly.
  *
  * Decisions:
  * - Top-level named export from `src/index.ts`.
- * - `BuildMessageInit` shape below.
+ * - `BuildMessageInput` shape below.
  * - Internally synthesizes a complete MSH `RawSegment` and hands to
  *   `new Hl7Message({...})`.
  * - ControlId auto-gen: YYYYMMDDHHmmssSSS + 6 alnum = 23 chars.
@@ -70,7 +70,7 @@ import { formatHl7Timestamp } from "./format-timestamp.js";
  * //   msg.setField("PID.2", '""');   // distinct from empty/omitted
  * ```
  */
-export interface BuildMessageInit {
+export interface BuildMessageInput {
   /**
    * HL7 message type, e.g. `"ADT^A01"` (code + trigger) or
    * `"ORU^R01^ORU_R01"` (code + trigger + structure). Required.
@@ -106,6 +106,13 @@ export interface BuildMessageInit {
 }
 
 /**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildMessageInput}. This alias is removed in the next minor release.
+ */
+export type BuildMessageInit = BuildMessageInput;
+
+/**
  * Construct an outbound `Hl7Message` from semantic MSH fields.
  * Synthesizes a complete MSH `RawSegment` and hands it to
  * `new Hl7Message({...})`. Callers chain `.addSegment(name, fields)`
@@ -133,7 +140,7 @@ export interface BuildMessageInit {
  * // msg.toString() now emits MSH-3 as `""` (2 chars), not as absent.
  * ```
  *
- * `BuildMessageInit` carries the same note on the input shape.
+ * `BuildMessageInput` carries the same note on the input shape.
  *
  * @example
  * ```ts
@@ -151,7 +158,7 @@ export interface BuildMessageInit {
  * console.log(round.meta.type); // "ADT^A01"
  * ```
  */
-export function buildMessage(init: BuildMessageInit): Hl7Message {
+export function buildMessage(init: BuildMessageInput): Hl7Message {
   // Validation: type must be a non-empty, non-whitespace string.
   // `init` may be `null`/`undefined` at runtime if a JS caller bypasses the
   // type: guard defensively.

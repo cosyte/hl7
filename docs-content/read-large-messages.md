@@ -93,5 +93,5 @@ would hold.
 
 ## Reference
 
-- `ParseOptions.lazy` in the [API reference](./api/src/README.md#lazy).
+- `Hl7ParseOptions.lazy` in the [API reference](./api/src/README.md#lazy).
 - [Performance](./performance.md): what we measure, and how.

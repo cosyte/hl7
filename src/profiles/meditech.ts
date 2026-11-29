@@ -30,29 +30,29 @@
  * (Field positions above are transcribed directly from the spec's segment
  * tables.)
  *
- * Authored from the public `defineProfile()` API: zero privileged
+ * Authored from the public `defineHl7Profile()` API: zero privileged
  * internal coupling. Consumers extend this profile via
- * `defineProfile({ name: '...', extends: profiles.meditech, ... })`.
+ * `defineHl7Profile({ name: '...', extends: hl7Profiles.meditech, ... })`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.meditech);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.meditech);
  * const zf1 = msg.allSegments().find((s) => s.type === "ZF1");
  * const copay = zf1?.get("visitCopay")?.value; // "20.00", synthetic
  * ```
  */
 
-import { defineProfile } from "./define.js";
+import { defineHl7Profile } from "./define.js";
 
 /**
  * Built-in MEDITECH MAGIC/6.x/Expanse profile. See file header for
- * rationale and spec citations; use via `parseHL7(raw, profiles.meditech)`.
+ * rationale and spec citations; use via `parseHL7(raw, hl7Profiles.meditech)`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.meditech);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.meditech);
  * ```
  */
 const options = {
@@ -86,5 +86,5 @@ const options = {
   },
 };
 
-/** Build the profile above; `profiles.meditech` calls it on its first read. @internal */
-export const meditech = () => defineProfile(options);
+/** Build the profile above; `hl7Profiles.meditech` calls it on its first read. @internal */
+export const meditech = () => defineHl7Profile(options);

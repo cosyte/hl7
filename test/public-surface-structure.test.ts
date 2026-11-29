@@ -13,7 +13,7 @@
  * removed or renamed field is a typecheck failure, not a runtime one.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import * as hl7 from "../src/index.js";
 import type {
@@ -44,7 +44,7 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "PREDICATE_CONNECTORS",
   "PREDICATE_VERBS",
   "PROFILE_LEVELS",
-  "ProfileDefinitionError",
+  "Hl7ProfileDefinitionError",
   "SUPPORTED_DATE_TOKENS",
   "Segment",
   "USAGE_CODES",
@@ -65,7 +65,7 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "conformance",
   "decodeText",
   "defineConformanceProfile",
-  "defineProfile",
+  "defineHl7Profile",
   "detectAckMode",
   "downgradePositiveAck",
   "dtmToDate",
@@ -214,5 +214,39 @@ describe("AC17: no exported structure type lost a field", () => {
     const s = hl7.analyzeMessageStructure("ADT", "A01", new Set(["MSH", "PID"]));
     expect(s.missingGroups).toEqual(["EVN", "PV1"]);
     expect(s.missingGroups).toEqual([...s.missingSegments]);
+  });
+});
+
+describe("the names before the Hl7 prefix stay one release as deprecated aliases", () => {
+  it("each old value name is the same value as its new name", () => {
+    expect(hl7.defineProfile).toBe(hl7.defineHl7Profile);
+    expect(hl7.profiles).toBe(hl7.hl7Profiles);
+    expect(hl7.ProfileDefinitionError).toBe(hl7.Hl7ProfileDefinitionError);
+  });
+
+  it("an error the new class throws matches the old name", () => {
+    let caught: unknown;
+    try {
+      hl7.defineHl7Profile({ name: "" });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(hl7.ProfileDefinitionError);
+    expect((caught as Error).name).toBe("Hl7ProfileDefinitionError");
+  });
+
+  it("each old type name is the new type", () => {
+    expectTypeOf<hl7.FatalCode>().toEqualTypeOf<hl7.Hl7FatalCode>();
+    expectTypeOf<hl7.WarningCode>().toEqualTypeOf<hl7.Hl7WarningCode>();
+    expectTypeOf<hl7.ParseOptions>().toEqualTypeOf<hl7.Hl7ParseOptions>();
+    expectTypeOf<hl7.DefineProfileOptions>().toEqualTypeOf<hl7.DefineHl7ProfileOptions>();
+    expectTypeOf<hl7.BuildMessageInit>().toEqualTypeOf<hl7.BuildMessageInput>();
+    expectTypeOf<hl7.BuildAdtInit>().toEqualTypeOf<hl7.BuildAdtInput>();
+    expectTypeOf<hl7.BuildOruInit>().toEqualTypeOf<hl7.BuildOruInput>();
+    expectTypeOf<hl7.BuildDftInit>().toEqualTypeOf<hl7.BuildDftInput>();
+    expectTypeOf<hl7.BuildMdmInit>().toEqualTypeOf<hl7.BuildMdmInput>();
+    expectTypeOf<hl7.BuildOrmInit>().toEqualTypeOf<hl7.BuildOrmInput>();
+    expectTypeOf<hl7.BuildSiuInit>().toEqualTypeOf<hl7.BuildSiuInput>();
+    expectTypeOf<hl7.BuildVxuInit>().toEqualTypeOf<hl7.BuildVxuInput>();
   });
 });

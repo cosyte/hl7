@@ -117,6 +117,6 @@ explains the memory bound and the boundary rules.
   [`BatchMessageEntry`](./api/src/README.md#batchmessageentry)
 - [`parseStream`](./api/src/README.md#parsestream), [`StreamMessageEntry`](./api/src/README.md#streammessageentry),
   [`Hl7StreamSource`](./api/src/README.md#hl7streamsource)
-- [`ParseOptions`](./api/src/README.md#parseoptions) (`stripMllpFraming`)
+- [`Hl7ParseOptions`](./api/src/README.md#parseoptions) (`stripMllpFraming`)
 - [`HL7_MLLP_FRAMING_STRIPPED`, `HL7_BATCH_COUNT_MISMATCH`, `HL7_BATCH_MISSING_TRAILER` and
   `HL7_UNTERMINATED_STREAM_MESSAGE`](./warning-and-fatal-codes.md)

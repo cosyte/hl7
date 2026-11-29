@@ -7,23 +7,23 @@
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.cerner);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.cerner);
  * const zds = msg.allSegments().find((s) => s.type === "ZDS");
  * const summary = zds?.get("summaryText")?.value; // free text: read it, never log it
  * ```
  */
 
-import { defineProfile } from "./define.js";
+import { defineHl7Profile } from "./define.js";
 
 /**
  * Built-in Cerner Millennium profile. See file header for
- * rationale; use via `parseHL7(raw, profiles.cerner)`.
+ * rationale; use via `parseHL7(raw, hl7Profiles.cerner)`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.cerner);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.cerner);
  * ```
  */
 const options = {
@@ -36,5 +36,5 @@ const options = {
   },
 };
 
-/** Build the profile above; `profiles.cerner` calls it on its first read. @internal */
-export const cerner = () => defineProfile(options);
+/** Build the profile above; `hl7Profiles.cerner` calls it on its first read. @internal */
+export const cerner = () => defineHl7Profile(options);

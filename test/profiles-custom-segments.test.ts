@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseHL7, HL7_WARNING_CODES } from "../src/index.js";
-import { defineProfile } from "../src/profiles/define.js";
+import { defineHl7Profile } from "../src/profiles/define.js";
 
 // Base MSH with a valid HL7 TS in MSH-7 (`20250101120000`). Dedicated date-format
 // tests below override MSH-7 to exercise non-HL7 formats.
@@ -18,7 +18,7 @@ const BASE_MSH = "MSH|^~\\&|SENDAPP|SENDFAC|RCVAPP|RCVFAC|20250101120000||ADT^A0
 
 describe("Segment.get(name): happy paths", () => {
   it("resolves a profile-declared field name to the correct Field", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: {
         ZPI: { fields: { encounterId: 3, visitType: 5 } },
@@ -32,7 +32,7 @@ describe("Segment.get(name): happy paths", () => {
   });
 
   it("returns undefined for a name NOT declared in customSegments", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
     });
@@ -53,7 +53,7 @@ describe("Segment.get(name): happy paths", () => {
   });
 
   it("returns undefined on a standard segment (defense-in-depth)", () => {
-    // defineProfile rejects standard-segment customSegments, so we
+    // defineHl7Profile rejects standard-segment customSegments, so we
     // bypass it with a hand-crafted Profile-shaped object: same as the
     // rogue-parent test in profiles-extends.test.ts. This proves
     // Segment.get returns undefined for a standard segment even when one
@@ -64,7 +64,7 @@ describe("Segment.get(name): happy paths", () => {
   });
 
   it("out-of-range position → undefined", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { farOut: 50 } } },
     });
@@ -83,7 +83,7 @@ describe("HL7_UNKNOWN_SEGMENT emit site", () => {
   });
 
   it("does NOT emit HL7_UNKNOWN_SEGMENT for a profile-declared Z-segment", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
@@ -94,7 +94,7 @@ describe("HL7_UNKNOWN_SEGMENT emit site", () => {
   });
 
   it("emits HL7_UNKNOWN_SEGMENT for a Z-segment NOT in the profile", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
@@ -154,7 +154,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
   });
 
   it("profile.dateFormats alone makes a non-HL7 MSH-7 parse", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       dateFormats: ["MM/DD/YYYY"],
     });
@@ -167,7 +167,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
     // Crafted so both formats match the input but produce DIFFERENT dates.
     // Input "01/02/2025": options "MM/DD/YYYY" → Jan 2, profile
     // "DD/MM/YYYY" → Feb 1. Options-first means Jan 2 wins.
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       dateFormats: ["DD/MM/YYYY"],
     });
@@ -181,7 +181,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
   });
 
   it("msg.dateFormats exposes the merged list (observable)", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       dateFormats: ["DD/MM/YYYY", "YYYY-MM-DD"],
     });
@@ -198,7 +198,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
   });
 
   it("only profile.dateFormats → msg.dateFormats reflects profile list", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       dateFormats: ["MM/DD/YYYY", "YYYY-MM-DD"],
     });
@@ -209,7 +209,7 @@ describe("merged dateFormats: options.dateFormats precedes profile.dateFormats",
 
 describe("round-trip: profile does NOT affect toString()", () => {
   it("parseHL7(raw, profile).toString() === parseHL7(raw).toString()", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
@@ -220,7 +220,7 @@ describe("round-trip: profile does NOT affect toString()", () => {
   });
 
   it("parse → toString → parse with profile round-trips structurally", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
     });
@@ -242,14 +242,14 @@ describe("backward compat: parse without profile still works", () => {
   });
 
   it("parseHL7(raw, profile) still populates msg.profile.name + lineage (profile attribution)", () => {
-    const profile = defineProfile({ name: "myProfile" });
+    const profile = defineHl7Profile({ name: "myProfile" });
     const msg = parseHL7(BASE_MSH + "PID\r", profile);
     expect(msg.profile?.name).toBe("myProfile");
     expect(msg.profile?.lineage).toEqual(["myProfile"]);
   });
 
   it("parseHL7(raw, profile) with customSegments threads them onto segments", () => {
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "myProfile",
       customSegments: { ZPI: { fields: { encounterId: 3 } } },
     });

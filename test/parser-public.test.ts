@@ -9,7 +9,7 @@ import {
   HL7_FATAL_CODES,
   DEFAULT_ENCODING_CHARACTERS,
   type Hl7ParseWarning,
-  type ParseOptions,
+  type Hl7ParseOptions,
   type Profile,
 } from "../src/index.js";
 
@@ -149,7 +149,7 @@ describe("parseHL7: Tier-2 warnings (lenient mode) + onWarning callback", () => 
 
   it("suppresses HL7_FIELD_WHITESPACE_TRIMMED when trimFields is explicitly false", () => {
     const withSpaces = "MSH|^~\\&|APP|FAC|APP|FAC|20250101||ADT^A01|1|P|2.5\rPID|  hi  |";
-    const msg = parseHL7(withSpaces, { trimFields: false } satisfies ParseOptions);
+    const msg = parseHL7(withSpaces, { trimFields: false } satisfies Hl7ParseOptions);
     expect(
       msg.warnings.some((w) => w.code === HL7_WARNING_CODES.HL7_FIELD_WHITESPACE_TRIMMED),
     ).toBe(false);
@@ -223,7 +223,7 @@ describe("parseHL7: argument discrimination", () => {
     expect(msg.profile?.lineage).toEqual(["base", "epic"]);
   });
 
-  it("treats ParseOptions with a nested profile field as options (not the profile overload)", () => {
+  it("treats Hl7ParseOptions with a nested profile field as options (not the profile overload)", () => {
     const msg = parseHL7(VALID_MSG, { profile: epicProfile, strict: false });
     expect(msg.profile?.name).toBe("epic");
   });

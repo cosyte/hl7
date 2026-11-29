@@ -73,8 +73,8 @@ export type OnWarningCallback = (warning: Hl7ParseWarning) => void;
  *
  * @example
  * ```ts
- * import { parseHL7, type ParseOptions } from "@cosyte/hl7";
- * const opts: ParseOptions = {
+ * import { parseHL7, type Hl7ParseOptions } from "@cosyte/hl7";
+ * const opts: Hl7ParseOptions = {
  *   strict: true,
  *   onWarning: (w) => console.warn(w.code),
  *   dateFormats: ["YYYY-MM-DD"],
@@ -82,7 +82,7 @@ export type OnWarningCallback = (warning: Hl7ParseWarning) => void;
  * parseHL7(raw, opts);
  * ```
  */
-export interface ParseOptions {
+export interface Hl7ParseOptions {
   readonly strict?: boolean;
   readonly onWarning?: OnWarningCallback;
   /**
@@ -144,8 +144,15 @@ export interface ParseOptions {
 }
 
 /**
+ * The name this type had before the `Hl7` prefix.
+ *
+ * @deprecated Use {@link Hl7ParseOptions}. This alias is removed in the next minor release.
+ */
+export type ParseOptions = Hl7ParseOptions;
+
+/**
  * Shape of a single segment field-name declaration used by profile authoring
- * (`defineProfile()`). `fields` maps a caller-visible field NAME to its
+ * (`defineHl7Profile()`). `fields` maps a caller-visible field NAME to its
  * 1-indexed HL7 position within the segment. Declared here (alongside
  * `Profile`) to keep the parser's type module the single source of truth;
  * `src/profiles/define.ts` re-exports this type, so consumers can write
@@ -172,13 +179,13 @@ export interface CustomSegmentDefinition {
 /**
  * Structural placeholder for HL7 profiles. A profile bundles vendor-specific
  * tolerances, date formats, custom segment definitions, and optional
- * callbacks. Profiles are built with the `defineProfile()` factory.
+ * callbacks. Profiles are built with the `defineHl7Profile()` factory.
  *
  * `customSegments` is narrowed to the locked `CustomSegmentDefinition` shape,
  * and `Profile` carries an optional `describe?` method
- * so `defineProfile()`-produced profiles can be introspected without
+ * so `defineHl7Profile()`-produced profiles can be introspected without
  * consumers needing to narrow away from the `Profile` type. The `describe`
- * method is only populated by `defineProfile()`: hand-authored `Profile`
+ * method is only populated by `defineHl7Profile()`: hand-authored `Profile`
  * objects may omit it.
  *
  * @example
@@ -202,7 +209,7 @@ export interface Profile {
   readonly description?: string;
   readonly lineage?: readonly string[];
   /**
-   * Date formats this vendor writes. Merged after `ParseOptions.dateFormats`
+   * Date formats this vendor writes. Merged after `Hl7ParseOptions.dateFormats`
    * and honored on every datetime the library returns, exactly as the option
    * form is.
    */

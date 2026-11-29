@@ -9,23 +9,23 @@
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.athena);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.athena);
  * const zca = msg.allSegments().find((s) => s.type === "ZCA");
  * const provider = zca?.get("providerName")?.value; // "Smith^Jane", synthetic
  * ```
  */
 
-import { defineProfile } from "./define.js";
+import { defineHl7Profile } from "./define.js";
 
 /**
  * Built-in athenahealth Interop profile. See file header for
- * rationale; use via `parseHL7(raw, profiles.athena)`.
+ * rationale; use via `parseHL7(raw, hl7Profiles.athena)`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.athena);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.athena);
  * ```
  */
 const options = {
@@ -37,5 +37,5 @@ const options = {
   },
 };
 
-/** Build the profile above; `profiles.athena` calls it on its first read. @internal */
-export const athena = () => defineProfile(options);
+/** Build the profile above; `hl7Profiles.athena` calls it on its first read. @internal */
+export const athena = () => defineHl7Profile(options);

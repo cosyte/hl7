@@ -16,7 +16,7 @@ import {
   HL7_AMBIGUOUS_DATE_ORDER,
   BUILTIN_DATE_FALLBACKS,
   HL7_WARNING_CODES,
-  defineProfile,
+  defineHl7Profile,
   parseHL7,
 } from "../src/index.js";
 import type { Hl7ParseWarning, Hl7Position } from "../src/index.js";
@@ -240,7 +240,7 @@ describe("AC7: a caller-declared order is the evidence the parser lacked", () =>
 
   it("a profile's dateFormats does the same", () => {
     const msg = parseHL7(messageWith("05/07/1988"), {
-      profile: defineProfile({ name: "day-first-vendor", dateFormats: ["DD/MM/YYYY"] }),
+      profile: defineHl7Profile({ name: "day-first-vendor", dateFormats: ["DD/MM/YYYY"] }),
     });
     expect(msg.meta.timestamp).toMatchObject({ valid: true, month: 7, day: 5 });
     expect(msg.meta.timestamp?.ambiguity).toBeUndefined();
@@ -288,7 +288,7 @@ describe("AC8: an over-complete declaration is still a declaration", () => {
   it("options precede profile in the merged try-order", () => {
     const msg = parseHL7(messageWith("05/07/1988"), {
       dateFormats: ["MM/DD/YYYY"],
-      profile: defineProfile({ name: "day-first-vendor", dateFormats: ["DD/MM/YYYY"] }),
+      profile: defineHl7Profile({ name: "day-first-vendor", dateFormats: ["DD/MM/YYYY"] }),
     });
     expect(msg.dateFormats).toEqual(["MM/DD/YYYY", "DD/MM/YYYY"]);
     expect(msg.meta.timestamp).toMatchObject({ month: 5, day: 7, matchedFormat: "MM/DD/YYYY" });

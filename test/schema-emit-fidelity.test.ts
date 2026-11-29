@@ -33,7 +33,7 @@ import {
   HL7_WARNING_CODES,
   messageJsonSchema,
   parseHL7,
-  profiles,
+  hl7Profiles,
 } from "../src/index.js";
 import type { JsonSchemaDocument, JsonSchemaNode, SerializedMessage } from "../src/index.js";
 
@@ -61,7 +61,7 @@ function corpusProjections(): { name: string; projection: SerializedMessage }[] 
   out.push({
     name: "adt-a01.hl7 (epic profile applied)",
     projection: parseHL7(readFileSync(path.join(CANONICAL_DIR, "adt-a01.hl7"), "utf8"), {
-      profile: profiles.epic,
+      profile: hl7Profiles.epic,
     }).toJSON(),
   });
   return out;

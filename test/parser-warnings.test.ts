@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_WARNING_CODES,
-  type WarningCode,
+  type Hl7WarningCode,
   ackNoCorrelationId,
   encodingMismatch,
   fieldWhitespaceTrimmed,
@@ -23,9 +23,9 @@ describe("parser/warnings: registry + factories", () => {
     for (const [k, v] of entries) expect(k).toBe(v);
   });
 
-  it("WarningCode narrowing rejects made-up strings at compile time", () => {
-    // @ts-expect-error "MADE_UP" is not a WarningCode
-    const bad: WarningCode = "MADE_UP";
+  it("Hl7WarningCode narrowing rejects made-up strings at compile time", () => {
+    // @ts-expect-error "MADE_UP" is not a Hl7WarningCode
+    const bad: Hl7WarningCode = "MADE_UP";
     expect(bad).toBeDefined();
   });
 

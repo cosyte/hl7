@@ -85,21 +85,21 @@ describe("the built-in profiles", () => {
       const real = await original<typeof Define>();
       return {
         ...real,
-        defineProfile: ((opts) => {
+        defineHl7Profile: ((opts) => {
           defined.push(opts.name);
-          return real.defineProfile(opts);
-        }) as typeof real.defineProfile,
+          return real.defineHl7Profile(opts);
+        }) as typeof real.defineHl7Profile,
       };
     });
-    const { profiles } = await importFresh();
+    const { hl7Profiles } = await importFresh();
     expect(defined).toEqual([]);
 
-    const epic = profiles.epic;
+    const epic = hl7Profiles.epic;
     expect(defined).toEqual(["epic"]);
-    expect(profiles.epic).toBe(epic);
+    expect(hl7Profiles.epic).toBe(epic);
     expect(defined).toEqual(["epic"]);
 
-    expect(Object.keys(profiles)).toEqual([
+    expect(Object.keys(hl7Profiles)).toEqual([
       "athena",
       "cerner",
       "epic",
@@ -109,9 +109,9 @@ describe("the built-in profiles", () => {
       "va",
       "visage",
     ]);
-    for (const name of Object.keys(profiles) as (keyof typeof profiles)[]) {
-      expect(profiles[name].name).toBe(name);
-      expect(Object.isFrozen(profiles[name])).toBe(true);
+    for (const name of Object.keys(hl7Profiles) as (keyof typeof hl7Profiles)[]) {
+      expect(hl7Profiles[name].name).toBe(name);
+      expect(Object.isFrozen(hl7Profiles[name])).toBe(true);
     }
     expect([...defined].sort()).toEqual([
       "athena",

@@ -28,7 +28,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseHL7 } from "../src/index.js";
 import { Hl7ParseError } from "../src/parser/errors.js";
-import type { ParseOptions } from "../src/parser/types.js";
+import type { Hl7ParseOptions } from "../src/parser/types.js";
 
 import { fileToCode } from "./_helpers/fixture-code.js";
 
@@ -72,7 +72,7 @@ const EMITTING_CODES: ReadonlySet<string> = new Set<string>([
  * caller to override with a disagreeing `options.charset` to trigger the
  * HL7_ENCODING_MISMATCH emit site in `resolveBufferCharset`.
  */
-const PER_FIXTURE_OPTIONS: Readonly<Record<string, ParseOptions>> = {
+const PER_FIXTURE_OPTIONS: Readonly<Record<string, Hl7ParseOptions>> = {
   "encoding-mismatch.hl7": { charset: "ASCII" },
 };
 
@@ -80,7 +80,7 @@ function readAsBuffer(file: string): Buffer {
   return readFileSync(path.join(VQ_DIR, file));
 }
 
-function optionsFor(file: string, extra?: ParseOptions): ParseOptions {
+function optionsFor(file: string, extra?: Hl7ParseOptions): Hl7ParseOptions {
   const base = PER_FIXTURE_OPTIONS[file];
   if (base === undefined && extra === undefined) return {};
   return { ...(base ?? {}), ...(extra ?? {}) };

@@ -314,7 +314,7 @@ These keep the import inside the budget:
   JavaScript. The published structure schemas, the largest table, are parsed on the first
   `validateMessageStructure` call rather than at import.
 - **Built on first use.** Each built-in profile is built the first time it is read
-  (`profiles.epic`), and the same frozen profile comes back on every read after it. The
+  (`hl7Profiles.epic`), and the same frozen profile comes back on every read after it. The
   character set table is built on the first message that declares one in MSH-18.
 
 ## What these numbers are not

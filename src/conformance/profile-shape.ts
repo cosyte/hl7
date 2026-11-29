@@ -9,7 +9,7 @@
  *   `HL7_PROFILE_MALFORMED` findings instead of validating a profile it cannot
  *   trust (never a silent pass).
  * - {@link defineConformanceProfile}: the **fail-fast authoring** helper. It
- *   runs the same collector and **throws {@link ProfileDefinitionError}** on the
+ *   runs the same collector and **throws {@link Hl7ProfileDefinitionError}** on the
  *   first-through-all defects, returning the profile typed on success. Use it at
  *   profile-authoring time; the engine itself never throws (task invariant).
  *
@@ -45,7 +45,7 @@
  */
 
 import { KNOWN_CODING_SYSTEMS, codingSystem } from "../model/coding-system.js";
-import { HL7_PROFILE_DEFINITION_ERROR_CODES, ProfileDefinitionError } from "../parser/errors.js";
+import { HL7_PROFILE_DEFINITION_ERROR_CODES, Hl7ProfileDefinitionError } from "../parser/errors.js";
 
 import { DEFAULT_PROFILE_LEVEL, claimsImplementable, usageIsImplementable } from "./level.js";
 import { collectPredicateDefects } from "./predicate.js";
@@ -721,16 +721,16 @@ function checkFieldRule(
 
 /**
  * The **fail-fast authoring** gate for a conformance profile: a malformed
- * profile raises a typed `ProfileDefinitionError` at build time, before any
+ * profile raises a typed `Hl7ProfileDefinitionError` at build time, before any
  * validation runs. Runs {@link collectProfileDefects}; on any defect, throws a
- * single {@link ProfileDefinitionError} listing every defect. On success,
+ * single {@link Hl7ProfileDefinitionError} listing every defect. On success,
  * returns the profile typed as {@link ConformanceProfile}.
  *
  * This is **optional**: {@link validateAgainstProfile} tolerates a raw profile
  * object and never throws: but it lets an author catch a typo when the profile
  * is written rather than when it is run.
  *
- * @throws {ProfileDefinitionError} when the profile is structurally malformed.
+ * @throws {Hl7ProfileDefinitionError} when the profile is structurally malformed.
  *
  * @example
  * ```ts
@@ -741,7 +741,7 @@ function checkFieldRule(
  * });
  * // A typo throws at authoring time:
  * // defineConformanceProfile({ name: "x", segments: [{ segment: "pid" }] });
- * //   → ProfileDefinitionError: segments[0].segment must be a valid segment name…
+ * //   → Hl7ProfileDefinitionError: segments[0].segment must be a valid segment name…
  * ```
  */
 export function defineConformanceProfile(profile: unknown): ConformanceProfile {
@@ -749,7 +749,7 @@ export function defineConformanceProfile(profile: unknown): ConformanceProfile {
   if (defects.length > 0) {
     const name =
       isObject(profile) && typeof profile["name"] === "string" ? profile["name"] : undefined;
-    throw new ProfileDefinitionError(
+    throw new Hl7ProfileDefinitionError(
       HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_CONFORMANCE_PROFILE_INVALID,
       `Conformance profile has ${String(defects.length)} defect(s): ` +
         defects.map((d) => d.detail).join("; "),

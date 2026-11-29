@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_FATAL_CODES,
-  type FatalCode,
+  type Hl7FatalCode,
   Hl7ParseError,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
 } from "../src/parser/errors.js";
 
 describe("parser/errors: fatal codes + error classes", () => {
@@ -31,21 +31,21 @@ describe("parser/errors: fatal codes + error classes", () => {
     expect(err.snippet).toBe("");
   });
 
-  it("FatalCode narrowing rejects made-up strings at compile time", () => {
-    // @ts-expect-error "FOO" is not a FatalCode
-    const bad: FatalCode = "FOO";
+  it("Hl7FatalCode narrowing rejects made-up strings at compile time", () => {
+    // @ts-expect-error "FOO" is not a Hl7FatalCode
+    const bad: Hl7FatalCode = "FOO";
     expect(bad).toBeDefined();
   });
 
-  it("ProfileDefinitionError is an Error subclass with a stable name", () => {
-    const err = new ProfileDefinitionError(
+  it("Hl7ProfileDefinitionError is an Error subclass with a stable name", () => {
+    const err = new Hl7ProfileDefinitionError(
       "HL7_PROFILE_INVALID_OPTIONS",
       "bad profile",
       "myProfile",
     );
     expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ProfileDefinitionError);
-    expect(err.name).toBe("ProfileDefinitionError");
+    expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+    expect(err.name).toBe("Hl7ProfileDefinitionError");
     expect(err.message).toBe("bad profile");
     expect(err.profileName).toBe("myProfile");
     expect(err.code).toBe("HL7_PROFILE_INVALID_OPTIONS");

@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_FINDING_CODES,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   USAGE_CODES,
   defineConformanceProfile,
   parseHL7,
@@ -245,9 +245,9 @@ describe("defineConformanceProfile: fail-fast authoring gate", () => {
     expect(p).toBe(MIN_PROFILE);
   });
 
-  it("throws ProfileDefinitionError listing the defects when malformed", () => {
+  it("throws Hl7ProfileDefinitionError listing the defects when malformed", () => {
     expect(() => defineConformanceProfile({ name: "x", segments: [{ segment: "pid" }] })).toThrow(
-      ProfileDefinitionError,
+      Hl7ProfileDefinitionError,
     );
   });
 
@@ -259,8 +259,8 @@ describe("defineConformanceProfile: fail-fast authoring gate", () => {
       });
       expect.unreachable("should have thrown");
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      expect((err as ProfileDefinitionError).message).toContain("must be a positive");
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      expect((err as Hl7ProfileDefinitionError).message).toContain("must be a positive");
     }
   });
 });
@@ -884,12 +884,12 @@ describe("the engine never throws for any resolution argument (AC16)", () => {
 
 describe("the fail-fast gate refuses exactly what validation refuses (AC17, AC23)", () => {
   it("raises on a typo and names its position, never the token", () => {
-    expect(() => defineConformanceProfile(pid8Profile("RQ"))).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(pid8Profile("RQ"))).toThrow(Hl7ProfileDefinitionError);
     try {
       defineConformanceProfile(pid8Profile("RQ"));
       expect.unreachable("should have thrown");
     } catch (err) {
-      const { message } = err as ProfileDefinitionError;
+      const { message } = err as Hl7ProfileDefinitionError;
       expect(message).toContain('segment "PID" field 8 usage is not a usage code');
       expect(message).not.toContain("RQ");
     }
@@ -898,10 +898,10 @@ describe("the fail-fast gate refuses exactly what validation refuses (AC17, AC23
   it("raises on every token the validation path refuses", () => {
     for (const token of ["RQ", "C(a/b)", "c(r/x)", "C(C(R/X)/O)", "C(R / X)"]) {
       expect(() => defineConformanceProfile(pid8Profile(token)), token).toThrow(
-        ProfileDefinitionError,
+        Hl7ProfileDefinitionError,
       );
     }
-    expect(() => defineConformanceProfile(pid8Profile(7))).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(pid8Profile(7))).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("names EVERY usage defect it found, by position, echoing none of them", () => {
@@ -918,7 +918,7 @@ describe("the fail-fast gate refuses exactly what validation refuses (AC17, AC23
       defineConformanceProfile(profile);
       expect.unreachable("should have thrown");
     } catch (err) {
-      const { message } = err as ProfileDefinitionError;
+      const { message } = err as Hl7ProfileDefinitionError;
       expect(message).toContain('segment "PID" usage is not a usage code');
       expect(message).toContain('segment "PID" field 8 usage is not a usage code');
       expect(message).toContain('segment "PV1" usage is not a usage code');

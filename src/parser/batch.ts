@@ -37,7 +37,7 @@ import { isBlankLine } from "./blank-line.js";
 import { Hl7ParseError } from "./errors.js";
 import { normalize } from "./normalize.js";
 import { splitSegments } from "./segments.js";
-import type { Hl7Position, ParseOptions, Profile } from "./types.js";
+import type { Hl7Position, Hl7ParseOptions, Profile } from "./types.js";
 import { batchCountMismatch, batchMissingTrailer } from "./warnings.js";
 import type { Hl7ParseWarning } from "./warnings.js";
 
@@ -294,18 +294,18 @@ function parseEntry(
   rawMessage: string,
   position: Hl7Position,
   wasBuffer: boolean,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
 ): BatchMessageEntry {
   const input: string | Buffer = wasBuffer ? Buffer.from(rawMessage, "latin1") : rawMessage;
   try {
-    // parseHL7 re-discriminates Profile vs ParseOptions from the argument's
+    // parseHL7 re-discriminates Profile vs Hl7ParseOptions from the argument's
     // runtime shape (its overloads share one implementation), so forwarding the
     // caller's second argument unchanged preserves identical per-message
     // semantics. The cast only selects an overload signature.
     const message =
       optionsOrProfile === undefined
         ? parseHL7(input)
-        : parseHL7(input, optionsOrProfile as ParseOptions);
+        : parseHL7(input, optionsOrProfile as Hl7ParseOptions);
     return { ok: true, message, raw: rawMessage, position };
   } catch (error) {
     if (error instanceof Hl7ParseError) {
@@ -355,8 +355,8 @@ function parseEntry(
  *
  * @example
  * ```ts
- * import { defineProfile, splitBatch } from "@cosyte/hl7";
- * const vendor = defineProfile({
+ * import { defineHl7Profile, splitBatch } from "@cosyte/hl7";
+ * const vendor = defineHl7Profile({
  *   name: "vendor",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -373,13 +373,13 @@ export function splitBatch<P extends Profile>(
 ): BatchSplitResult<ProfiledMessage<P>>;
 export function splitBatch<P extends Profile>(
   raw: string | Buffer,
-  options: ParseOptions & { readonly profile: P },
+  options: Hl7ParseOptions & { readonly profile: P },
 ): BatchSplitResult<ProfiledMessage<P>>;
-export function splitBatch(raw: string | Buffer, options: ParseOptions): BatchSplitResult;
+export function splitBatch(raw: string | Buffer, options: Hl7ParseOptions): BatchSplitResult;
 // The implementation signature; the overloads above carry the public JSDoc.
 export function splitBatch(
   raw: string | Buffer,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): BatchSplitResult {
   const wasBuffer = typeof raw !== "string";
   // latin1 is a lossless byte↔codepoint decode: envelope segments + the \r

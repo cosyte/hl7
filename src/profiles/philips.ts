@@ -36,29 +36,29 @@
  * that segment is PHI-bearing and must not be logged. This profile only
  * *names* the fields; it never decodes, decrypts, or rewrites them.
  *
- * Authored from the public `defineProfile()` API: zero privileged internal
+ * Authored from the public `defineHl7Profile()` API: zero privileged internal
  * coupling. Consumers extend this profile via
- * `defineProfile({ name: '...', extends: profiles.philips, ... })`.
+ * `defineHl7Profile({ name: '...', extends: hl7Profiles.philips, ... })`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.philips);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.philips);
  * const zds = msg.allSegments().find((s) => s.type === "ZDS");
  * const study = zds?.get("studyInstanceUid")?.value; // "1.2.826.0.1.3680043.10.99999.20250326.7", synthetic
  * ```
  */
 
-import { defineProfile } from "./define.js";
+import { defineHl7Profile } from "./define.js";
 
 /**
  * Built-in Philips Vue PACS ("IS Link") imaging profile. See file
- * header for rationale; use via `parseHL7(raw, profiles.philips)`.
+ * header for rationale; use via `parseHL7(raw, hl7Profiles.philips)`.
  *
  * @example
  * ```ts
- * import { parseHL7, profiles } from "@cosyte/hl7";
- * const msg = parseHL7(raw, profiles.philips);
+ * import { parseHL7, hl7Profiles } from "@cosyte/hl7";
+ * const msg = parseHL7(raw, hl7Profiles.philips);
  * ```
  */
 const options = {
@@ -131,5 +131,5 @@ const options = {
   },
 };
 
-/** Build the profile above; `profiles.philips` calls it on its first read. @internal */
-export const philips = () => defineProfile(options);
+/** Build the profile above; `hl7Profiles.philips` calls it on its first read. @internal */
+export const philips = () => defineHl7Profile(options);

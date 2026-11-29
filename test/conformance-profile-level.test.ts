@@ -33,7 +33,7 @@ import { describe, expect, it } from "vitest";
 import {
   HL7_FINDING_CODES,
   PROFILE_LEVELS,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -389,7 +389,7 @@ describe("an implementable claim is checked, not believed (AC7 to AC13)", () => 
 
   it("the fail-fast authoring helper throws for every refusal the engine reports", () => {
     for (const profile of [withPid8Usage("O"), withPid8Usage("C(R/O)"), PID8_UNDECLARED]) {
-      expect(() => defineConformanceProfile(profile)).toThrow(ProfileDefinitionError);
+      expect(() => defineConformanceProfile(profile)).toThrow(Hl7ProfileDefinitionError);
     }
     expect(() => defineConformanceProfile(withPid8Usage("RE"))).not.toThrow();
   });
@@ -431,9 +431,11 @@ describe("a level outside the three defined ones (AC14 to AC16)", () => {
 
   it("the authoring helper rejects a bad level by throwing, as for any other defect", () => {
     expect(() => defineConformanceProfile(withPid8Usage("RE", "certified"))).toThrow(
-      ProfileDefinitionError,
+      Hl7ProfileDefinitionError,
     );
-    expect(() => defineConformanceProfile(withPid8Usage("RE", 42))).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(withPid8Usage("RE", 42))).toThrow(
+      Hl7ProfileDefinitionError,
+    );
     expect(() => defineConformanceProfile(withPid8Usage("RE", undefined))).not.toThrow();
   });
 });

@@ -4,8 +4,8 @@
  *
  * These three modules sit at 81.98% branches as a whole (profiles/) because
  * a handful of internal branches are UNREACHABLE via the public
- * `defineProfile()` API: they only fire when a `Profile`-shaped object
- * bypasses `defineProfile`'s own validation/assembly (e.g. a hand-crafted
+ * `defineHl7Profile()` API: they only fire when a `Profile`-shaped object
+ * bypasses `defineHl7Profile`'s own validation/assembly (e.g. a hand-crafted
  * parent object missing `lineage`, or a `customSegments` map with a
  * `fields` entry whose value is `undefined`). The existing
  * `test/profiles-extends.test.ts` "rogue-parent" test already establishes
@@ -34,7 +34,7 @@ import { validateUniqueFieldNames } from "../src/profiles/validate.js";
 
 describe("mergeLineage: parent without a `lineage` field falls back to [p.name] (merge.ts:47)", () => {
   it("hand-crafted parent missing lineage contributes its own name", () => {
-    // Bypasses defineProfile (which always sets `lineage`) the same way
+    // Bypasses defineHl7Profile (which always sets `lineage`) the same way
     // the existing rogue-parent test does, so the `p.lineage ?? [p.name]`
     // fallback branch actually fires.
     const bareParent = { name: "bare-parent" } as unknown as Profile;

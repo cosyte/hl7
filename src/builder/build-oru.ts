@@ -85,7 +85,7 @@ export interface OruObservation {
 }
 
 /** Input for {@link buildOru}: the MSH envelope plus the typed segment bodies. */
-export interface BuildOruInit extends MessageEnvelope {
+export interface BuildOruInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: OruPatient;
   /** OBR content. Optional; an (empty) OBR is emitted regardless so the result group is well-formed. */
@@ -93,6 +93,13 @@ export interface BuildOruInit extends MessageEnvelope {
   /** OBX content. **Required, non-empty**: an ORU with no result is a typed error. */
   readonly observations: readonly OruObservation[];
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildOruInput}. This alias is removed in the next minor release.
+ */
+export type BuildOruInit = BuildOruInput;
 
 /**
  * Build a spec-clean ORU^R01 observation-result message from typed inputs.
@@ -126,10 +133,10 @@ export interface BuildOruInit extends MessageEnvelope {
  * round.observations()[0]?.value;         // "7.2"
  * ```
  */
-export function buildOru(init: BuildOruInit): Hl7Message {
+export function buildOru(init: BuildOruInput): Hl7Message {
   if (
     init === null ||
-    (init as BuildOruInit | undefined) === undefined ||
+    (init as BuildOruInput | undefined) === undefined ||
     init.patient === undefined
   ) {
     throw new Hl7UsageError(

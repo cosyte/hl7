@@ -153,8 +153,8 @@ export interface VxuImmunization {
  *
  * @example
  * ```ts
- * import type { BuildVxuInit } from "@cosyte/hl7";
- * const init: BuildVxuInit = {
+ * import type { BuildVxuInput } from "@cosyte/hl7";
+ * const init: BuildVxuInput = {
  *   sendingApp: "CLINIC",
  *   receivingApp: "IIS",
  *   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -162,12 +162,19 @@ export interface VxuImmunization {
  * };
  * ```
  */
-export interface BuildVxuInit extends MessageEnvelope {
+export interface BuildVxuInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: VxuPatient;
   /** RXA content. **Required, non-empty**: a vaccination update with no dose is a typed error. */
   readonly immunizations: readonly VxuImmunization[];
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildVxuInput}. This alias is removed in the next minor release.
+ */
+export type BuildVxuInit = BuildVxuInput;
 
 /** One RXA segment from typed immunization content. @internal */
 function rxaSegment(imm: VxuImmunization): RawSegment {
@@ -261,7 +268,7 @@ function rxrSegment(r: VxuRoute): RawSegment {
  * round.immunizations()[0]?.vaccineCode?.identifier;  // "115"
  * ```
  */
-export function buildVxu(init: BuildVxuInit): Hl7Message {
+export function buildVxu(init: BuildVxuInput): Hl7Message {
   assertTypedInit("buildVxu", init);
   if (init.patient === undefined) {
     throw new Hl7UsageError(

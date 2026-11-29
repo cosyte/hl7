@@ -8,7 +8,7 @@
  * Customize by following CUSTOMIZING.md.
  */
 
-import { defineProfile, profiles } from "@cosyte/hl7";
+import { defineHl7Profile, hl7Profiles } from "@cosyte/hl7";
 
 /**
  * Sample profile exported by this starter kit. Swap the identifier
@@ -25,10 +25,10 @@ import { defineProfile, profiles } from "@cosyte/hl7";
  * const allergyId = zal?.get("allergyId")?.value; // "ALG-0001", synthetic
  * ```
  */
-export const MyProfile = defineProfile({
+export const MyProfile = defineHl7Profile({
   name: "{{PROFILE_NAME}}",
   description: "Profile for {{YOUR_ORG}} HL7 integrations",
-  extends: profiles.genericLab,
+  extends: hl7Profiles.genericLab,
   customSegments: {
     ZAL: {
       fields: {

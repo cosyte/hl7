@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   Hl7ParseError,
   HL7_WARNING_CODES,
-  defineProfile,
+  defineHl7Profile,
   parseHL7,
   readMessages,
   readSegments,
@@ -25,7 +25,7 @@ import {
 import type {
   Hl7Message,
   Hl7ReadSource,
-  ParseOptions,
+  Hl7ParseOptions,
   Profile,
   ReadMessageItem,
   ReadSegmentItem,
@@ -89,7 +89,7 @@ function errorViewOf(item: ReadMessageItem): Record<string, unknown> {
 }
 
 /** What `parseHL7` gives for `input`, or the error it throws, as a comparable view. */
-function parsed(input: string | Buffer, options?: ParseOptions): unknown {
+function parsed(input: string | Buffer, options?: Hl7ParseOptions): unknown {
   try {
     const message = options === undefined ? parseHL7(input) : parseHL7(input, options);
     return { ok: true, message: view(message) };
@@ -219,7 +219,7 @@ describe("readMessages: a batch", () => {
     expect(lazy?.ok && eager?.ok).toBe(true);
     if (lazy?.ok !== true || eager?.ok !== true) return;
     expect(view(lazy.message)).toEqual(view(eager.message));
-    const vendor = defineProfile({
+    const vendor = defineHl7Profile({
       name: "vendor",
       customSegments: { ZDP: { fields: { code: 3 } } },
     });
@@ -409,7 +409,7 @@ describe("readMessages: a message that fails", () => {
     // The last item fails: strict mode stops there too.
     const lastFails = await drain(readMessages(`${adt("S4")}MSH|^`, { strict: true }));
     expect(lastFails.map((item) => item.ok)).toEqual([true, false]);
-    const profileOnly = await drain(readMessages(warned, defineProfile({ name: "p" })));
+    const profileOnly = await drain(readMessages(warned, defineHl7Profile({ name: "p" })));
     expect(profileOnly).toHaveLength(3);
   });
 
@@ -581,7 +581,7 @@ function segmentView(item: ReadSegmentItem): unknown {
 }
 
 /** What parseHL7 gives, as `readSegments` items would show it: segments and their warnings. */
-function segmentsOf(input: string | Buffer, options?: ParseOptions): unknown {
+function segmentsOf(input: string | Buffer, options?: Hl7ParseOptions): unknown {
   const message = options === undefined ? parseHL7(input) : parseHL7(input, options);
   return message.allSegments().map((segment, index) => ({
     index,
@@ -600,7 +600,7 @@ function sortedWarnings(warnings: readonly { code: string; message: string }[]):
 async function expectSegmentsMatch(
   source: Hl7ReadSource,
   whole: string | Buffer,
-  options?: ParseOptions,
+  options?: Hl7ParseOptions,
 ): Promise<ReadSegmentItem[]> {
   const items = await drain(
     options === undefined ? readSegments(source) : readSegments(source, options),
@@ -757,7 +757,7 @@ describe("readSegments: one message", () => {
   });
 
   it("applies the profile: claimed segments, named fields and date formats", async () => {
-    const vendor = defineProfile({
+    const vendor = defineHl7Profile({
       name: "vendor",
       customSegments: { ZDP: { fields: { code: 3 } } },
       segmentOverrides: { PID: { fields: { mrn: 3 } } },
@@ -860,7 +860,7 @@ describe("readSegments: what parseHL7 refuses", () => {
 });
 
 /** The error parseHL7 throws for `input`, as a comparable view, or undefined. */
-function parsedError(input: string | Buffer, options?: ParseOptions): unknown {
+function parsedError(input: string | Buffer, options?: Hl7ParseOptions): unknown {
   try {
     if (options === undefined) parseHL7(input);
     else parseHL7(input, options);

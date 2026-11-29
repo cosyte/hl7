@@ -39,7 +39,7 @@ import { buildScannedSegment } from "./tokenize.js";
 import type {
   EncodingCharacters,
   Hl7Position,
-  ParseOptions,
+  Hl7ParseOptions,
   Profile,
   RawField,
   RawSegment,
@@ -366,7 +366,7 @@ function isEnvelopeName(name: string): boolean {
 }
 
 /** Whether the options ask for strict mode. A profile alone never does. */
-function isStrict(optionsOrProfile: ParseOptions | Profile | undefined): boolean {
+function isStrict(optionsOrProfile: Hl7ParseOptions | Profile | undefined): boolean {
   return discriminateOptionsOrProfile(optionsOrProfile).strict === true;
 }
 
@@ -423,16 +423,16 @@ export function readMessages<P extends Profile>(
 ): AsyncGenerator<ReadMessageItem<ProfiledMessage<P>>, void, void>;
 export function readMessages<P extends Profile>(
   source: Hl7ReadSource,
-  options: ParseOptions & { readonly profile: P },
+  options: Hl7ParseOptions & { readonly profile: P },
 ): AsyncGenerator<ReadMessageItem<ProfiledMessage<P>>, void, void>;
 export function readMessages(
   source: Hl7ReadSource,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
 ): AsyncGenerator<ReadMessageItem, void, void>;
 // The implementation signature; the overloads above carry the public JSDoc.
 export async function* readMessages(
   source: Hl7ReadSource,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): AsyncGenerator<ReadMessageItem, void, void> {
   const strict = isStrict(optionsOrProfile);
   const kinds = new ChunkKind("readMessages");
@@ -469,7 +469,7 @@ export async function* readMessages(
       const message =
         optionsOrProfile === undefined
           ? parseHL7(raw)
-          : parseHL7(raw, optionsOrProfile as ParseOptions);
+          : parseHL7(raw, optionsOrProfile as Hl7ParseOptions);
       out.push(Object.freeze({ ok: true, message, ...base, streamWarnings }));
     } catch (error) {
       if (!(error instanceof Hl7ParseError)) throw error;
@@ -708,7 +708,7 @@ class FramingTracker {
  */
 export async function* readSegments(
   source: Hl7ReadSource,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): AsyncGenerator<ReadSegmentItem, void, void> {
   const options = discriminateOptionsOrProfile(optionsOrProfile);
   const profile = resolveEffectiveProfile(options);
@@ -909,7 +909,7 @@ function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
  */
 function startDecoder(
   chunks: readonly Uint8Array[],
-  options: ParseOptions,
+  options: Hl7ParseOptions,
   emit: (w: Hl7ParseWarning) => void,
 ): ChunkDecoder {
   const bytes = concatBytes(chunks);

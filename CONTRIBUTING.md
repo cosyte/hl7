@@ -128,7 +128,7 @@ to a passing assertion when the emit site lands.
 
 ## Authoring a profile
 
-Profiles are plain data produced by the public `defineProfile()` API.
+Profiles are plain data produced by the public `defineHl7Profile()` API.
 The easiest path to a working profile (whether you intend to upstream
 it as a built-in or publish your own package) is the starter kit.
 

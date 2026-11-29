@@ -24,8 +24,8 @@ import {
   buildAdt,
   buildOru,
   parseHL7,
-  type BuildAdtInit,
-  type BuildOruInit,
+  type BuildAdtInput,
+  type BuildOruInput,
 } from "../src/index.js";
 
 function golden(name: string): string {
@@ -37,7 +37,7 @@ function toGoldenForm(hl7: string): string {
   return hl7.replaceAll("\r", "\n") + "\n";
 }
 
-const ADT_INIT: BuildAdtInit = {
+const ADT_INIT: BuildAdtInput = {
   sendingApp: "CLINIC",
   sendingFacility: "MAIN",
   receivingApp: "LAB",
@@ -76,7 +76,7 @@ const ADT_INIT: BuildAdtInit = {
   },
 };
 
-const ORU_INIT: BuildOruInit = {
+const ORU_INIT: BuildOruInput = {
   sendingApp: "LAB",
   sendingFacility: "MAIN",
   receivingApp: "EHR",

@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_FINDING_CODES,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -366,7 +366,9 @@ describe("coding-system binding: an unrecognized identifier is refused when the 
   });
 
   it("defineConformanceProfile throws the typed profile-definition error", () => {
-    expect(() => defineConformanceProfile(withUnrecognized("ZZZ"))).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(withUnrecognized("ZZZ"))).toThrow(
+      Hl7ProfileDefinitionError,
+    );
   });
 
   it("the error names the position, says the LIBRARY does not recognize it, never echoes it", () => {
@@ -405,7 +407,9 @@ describe("coding-system binding: an unrecognized identifier is refused when the 
     // `HPC` is a real Table 0396 acronym and is deliberately outside this
     // library's frozen subset. It is refused rather than compared against a
     // system that cannot be resolved: stated, not accidental.
-    expect(() => defineConformanceProfile(withUnrecognized("HPC"))).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(withUnrecognized("HPC"))).toThrow(
+      Hl7ProfileDefinitionError,
+    );
   });
 });
 
@@ -443,7 +447,7 @@ describe("coding-system binding: every malformed shape is refused the same way",
   });
 
   it.each(cases)("%s throws at definition time", (_label, rule) => {
-    expect(() => defineConformanceProfile(asProfile(rule))).toThrow(ProfileDefinitionError);
+    expect(() => defineConformanceProfile(asProfile(rule))).toThrow(Hl7ProfileDefinitionError);
   });
 
   it.each(cases)("%s validates to HL7_PROFILE_MALFORMED only, without throwing", (_label, rule) => {

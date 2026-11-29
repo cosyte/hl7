@@ -500,7 +500,7 @@ export interface ParseDtmCascadeOptions {
 /**
  * Datetime parse for the TS composite path: strict HL7 DTM via
  * {@link parseDtm} first, then the formats the caller DECLARED
- * (`ParseOptions.dateFormats` merged with the applied profile's), in order,
+ * (`Hl7ParseOptions.dateFormats` merged with the applied profile's), in order,
  * first match wins. **{@link BUILTIN_DATE_FALLBACKS} is deliberately not
  * consulted here**, and that omission is the safety property, not an oversight:
  * the built-in list carries `MM/DD/YYYY` and no day-first form, so a feed

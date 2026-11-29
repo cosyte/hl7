@@ -1,6 +1,6 @@
 /**
  * The date-format token grammar: one statement of what a `dateFormats` entry
- * may contain, shared by the `defineProfile()` validator that refuses a bad
+ * may contain, shared by the `defineHl7Profile()` validator that refuses a bad
  * format at definition time and the matcher that honors a good one at parse
  * time. Publishing the vocabulary from a single table is what keeps
  * {@link SUPPORTED_DATE_TOKENS} honest: a token in that list has a spec here,
@@ -52,7 +52,7 @@ export type DateFormatToken = (typeof TOKEN_ORDER)[number];
 
 /**
  * Every date-format token the library's format matcher and the
- * `defineProfile()` `dateFormats` validator recognize. Re-exported so profile
+ * `defineHl7Profile()` `dateFormats` validator recognize. Re-exported so profile
  * authors can introspect the valid token set.
  *
  * Every token listed here is honored by the matcher: none is silently

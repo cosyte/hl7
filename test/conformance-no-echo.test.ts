@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   HL7_FINDING_CODES,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -43,8 +43,8 @@ const thrownBy = (profile: unknown): string => {
   try {
     defineConformanceProfile(profile);
   } catch (err) {
-    expect(err).toBeInstanceOf(ProfileDefinitionError);
-    return (err as ProfileDefinitionError).message;
+    expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+    return (err as Hl7ProfileDefinitionError).message;
   }
   return expect.unreachable("should have thrown");
 };

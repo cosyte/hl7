@@ -38,7 +38,7 @@ export function safeCharsetLabel(value: string): string {
 /**
  * Stable string codes for every Tier-2 warning the parser may emit. The
  * registry is frozen via `as const` so TypeScript infers the exact string
- * literal union for `WarningCode`: there is zero runtime cost and no
+ * literal union for `Hl7WarningCode`: there is zero runtime cost and no
  * magic-string comparisons for consumers.
  *
  * @example
@@ -102,9 +102,9 @@ export const WARNING_CODES = {
  *
  * @example
  * ```ts
- * import type { Hl7ParseWarning, WarningCode } from "@cosyte/hl7";
+ * import type { Hl7ParseWarning, Hl7WarningCode } from "@cosyte/hl7";
  * function describe(w: Hl7ParseWarning): string {
- *   const code: WarningCode = w.code;
+ *   const code: Hl7WarningCode = w.code;
  *   switch (code) {
  *     case "HL7_MLLP_FRAMING_STRIPPED":
  *       return "stripped MLLP framing";
@@ -114,7 +114,14 @@ export const WARNING_CODES = {
  * }
  * ```
  */
-export type WarningCode = (typeof HL7_WARNING_CODES)[keyof typeof HL7_WARNING_CODES];
+export type Hl7WarningCode = (typeof HL7_WARNING_CODES)[keyof typeof HL7_WARNING_CODES];
+
+/**
+ * The name this type had before the `Hl7` prefix.
+ *
+ * @deprecated Use {@link Hl7WarningCode}. This alias is removed in the next minor release.
+ */
+export type WarningCode = Hl7WarningCode;
 
 /**
  * Data shape for every Tier-2 warning emitted by the parser. Warnings are
@@ -133,7 +140,7 @@ export type WarningCode = (typeof HL7_WARNING_CODES)[keyof typeof HL7_WARNING_CO
  * ```
  */
 export interface Hl7ParseWarning {
-  readonly code: WarningCode;
+  readonly code: Hl7WarningCode;
   readonly message: string;
   readonly position: Hl7Position;
 }

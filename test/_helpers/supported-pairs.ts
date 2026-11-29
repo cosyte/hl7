@@ -17,12 +17,12 @@ import {
   buildSiu,
   buildVxu,
   parseHL7,
-  type BuildAdtInit,
-  type BuildDftInit,
-  type BuildMdmInit,
-  type BuildOrmInit,
-  type BuildSiuInit,
-  type BuildVxuInit,
+  type BuildAdtInput,
+  type BuildDftInput,
+  type BuildMdmInput,
+  type BuildOrmInput,
+  type BuildSiuInput,
+  type BuildVxuInput,
   type Hl7Message,
   type SupportedBuilderMessage,
 } from "../../src/index.js";
@@ -71,7 +71,7 @@ export const MERGE_EVENTS: readonly string[] = Object.freeze(
 );
 
 /** A full ADT init for `event`; prior identity is supplied only when required. */
-export function adtInit(event: string): BuildAdtInit {
+export function adtInit(event: string): BuildAdtInput {
   return {
     ...ENVELOPE,
     event: { recordedDateTime: "20260801101500" },
@@ -82,7 +82,7 @@ export function adtInit(event: string): BuildAdtInit {
 }
 
 /** A full VXU init: one administered dose and one refused dose. */
-export const VXU_INIT: BuildVxuInit = {
+export const VXU_INIT: BuildVxuInput = {
   ...ENVELOPE,
   patient: PATIENT,
   immunizations: [
@@ -118,7 +118,7 @@ export const VXU_INIT: BuildVxuInit = {
 };
 
 /** A full DFT init: two charges, posted in the order supplied. */
-export const DFT_INIT: BuildDftInit = {
+export const DFT_INIT: BuildDftInput = {
   ...ENVELOPE,
   event: { recordedDateTime: "20260801101500" },
   patient: PATIENT,
@@ -151,7 +151,7 @@ export const DFT_INIT: BuildDftInit = {
 export const MDM_CONTENT_EVENTS: readonly string[] = ["T02", "T04", "T06", "T08", "T10"];
 
 /** A full MDM init; the transcribed body is supplied for every event. */
-export const MDM_INIT: BuildMdmInit = {
+export const MDM_INIT: BuildMdmInput = {
   ...ENVELOPE,
   event: { recordedDateTime: "20260801101500" },
   patient: PATIENT,
@@ -172,7 +172,7 @@ export const MDM_INIT: BuildMdmInit = {
 };
 
 /** A full SIU init: two resource groups covering all four resource kinds. */
-export const SIU_INIT: BuildSiuInit = {
+export const SIU_INIT: BuildSiuInput = {
   ...ENVELOPE,
   patient: PATIENT,
   visit: { patientClass: "O", visitNumber: { idNumber: "V123" } },
@@ -208,7 +208,7 @@ export const SIU_INIT: BuildSiuInit = {
 };
 
 /** A full ORM init: two orders, the first carrying an observation. */
-export const ORM_INIT: BuildOrmInit = {
+export const ORM_INIT: BuildOrmInput = {
   ...ENVELOPE,
   patient: PATIENT,
   orders: [

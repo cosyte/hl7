@@ -123,8 +123,8 @@ export interface MdmDocument {
  *
  * @example
  * ```ts
- * import type { BuildMdmInit } from "@cosyte/hl7";
- * const init: BuildMdmInit = {
+ * import type { BuildMdmInput } from "@cosyte/hl7";
+ * const init: BuildMdmInput = {
  *   sendingApp: "TRANSCRIPTION",
  *   receivingApp: "EHR",
  *   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -132,7 +132,7 @@ export interface MdmDocument {
  * };
  * ```
  */
-export interface BuildMdmInit extends MessageEnvelope {
+export interface BuildMdmInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: MdmPatient;
   /** TXA content. **Required**: a document notification with no document is a typed error. */
@@ -142,6 +142,13 @@ export interface BuildMdmInit extends MessageEnvelope {
   /** EVN content (EVN-1 is the trigger event; EVN-2/6 optional). */
   readonly event?: AdtEvent;
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildMdmInput}. This alias is removed in the next minor release.
+ */
+export type BuildMdmInit = BuildMdmInput;
 
 /** One TXA segment from typed document content. @internal */
 function txaSegment(doc: MdmDocument): RawSegment {
@@ -207,7 +214,7 @@ function txaSegment(doc: MdmDocument): RawSegment {
  * round.documents()[0]?.observations[0]?.value; // "Discharge summary text."
  * ```
  */
-export function buildMdm(event: string, init: BuildMdmInit): Hl7Message {
+export function buildMdm(event: string, init: BuildMdmInput): Hl7Message {
   assertTriggerEvent("buildMdm", "T02", event);
   assertTypedInit("buildMdm", init);
   if (init.patient === undefined) {

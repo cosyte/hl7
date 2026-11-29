@@ -19,7 +19,7 @@ import { runInNewContext } from "node:vm";
 
 import { describe, expect, it } from "vitest";
 
-import { parseHL7, splitBatch, type Hl7Message, type ParseOptions } from "../../src/index.js";
+import { parseHL7, splitBatch, type Hl7Message, type Hl7ParseOptions } from "../../src/index.js";
 
 setFlagsFromString("--expose-gc");
 const collect = runInNewContext("gc") as () => void;
@@ -86,7 +86,7 @@ function readTypical(msg: Hl7Message): unknown[] {
  */
 function retainedPerByte(
   texts: readonly string[],
-  options: ParseOptions = {},
+  options: Hl7ParseOptions = {},
   read: (msg: Hl7Message) => unknown = () => undefined,
 ): number {
   // Warm up, so code compiled on first use is not counted as the message's.

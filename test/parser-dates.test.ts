@@ -17,7 +17,7 @@ import {
   matchTokenParts,
   tokenizeDateFormat,
 } from "../src/parser/date-tokens.js";
-import { defineProfile, parseHL7 } from "../src/index.js";
+import { defineHl7Profile, parseHL7 } from "../src/index.js";
 import { HL7_WARNING_CODES, type Hl7ParseWarning } from "../src/parser/warnings.js";
 import type { DateFormatToken } from "../src/parser/date-tokens.js";
 import type { Hl7Position } from "../src/parser/types.js";
@@ -702,7 +702,7 @@ describe("parser/dates: the matcher never throws and never guesses", () => {
     // (part, position) that is 2^12 paths; with it the walk is bounded by the
     // state space.
     const format = "M[1]".repeat(12);
-    expect(() => defineProfile({ name: "backtracking", dateFormats: [format] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "backtracking", dateFormats: [format] })).not.toThrow();
     const started = Date.now();
     expect(matchDateFormat("1".repeat(35) + "x", format)).toBeUndefined();
     expect(Date.now() - started).toBeLessThan(1000);
@@ -710,7 +710,7 @@ describe("parser/dates: the matcher never throws and never guesses", () => {
 
   it("refuses an unsplittable digit run rather than picking one of its readings", () => {
     // The adjacency rule is a property of the format, so it holds wherever the
-    // format arrives from. `defineProfile()` refuses these; the parse options
+    // format arrives from. `defineHl7Profile()` refuses these; the parse options
     // are unvalidated, and the honest answer there is no match. "125" is month
     // 12 day 5 and month 1 day 25, equally.
     expect(matchDateFormat("125/1988", "MD/YYYY")).toBeUndefined();

@@ -117,7 +117,7 @@ export class Segment<FieldName extends string = string> {
   /**
    * The message's merged `dateFormats`, handed to every `Field` this
    * segment builds so a typed `TS` coercion honors what the caller declared.
-   * Empty when neither `ParseOptions.dateFormats` nor the applied profile
+   * Empty when neither `Hl7ParseOptions.dateFormats` nor the applied profile
    * declared any.
    * @internal
    */
@@ -322,8 +322,8 @@ export class Segment<FieldName extends string = string> {
    *
    * @example
    * ```ts
-   * import { defineProfile, parseHL7 } from "@cosyte/hl7";
-   * const profile = defineProfile({
+   * import { defineHl7Profile, parseHL7 } from "@cosyte/hl7";
+   * const profile = defineHl7Profile({
    *   name: "vendor",
    *   customSegments: { ZPI: { fields: { encounterId: 3 } } },
    * });

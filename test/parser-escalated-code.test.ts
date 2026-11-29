@@ -2,7 +2,7 @@
  * An escalated warning keeps its own code. Under `{ strict: true }` a Tier-2
  * warning is thrown as an `Hl7ParseError` whose `code` is the warning's code,
  * not a member of `HL7_FATAL_CODES`, so `Hl7ParseError.code` is typed
- * `FatalCode | WarningCode`. The runtime cases pin the behavior; the type-level
+ * `Hl7FatalCode | Hl7WarningCode`. The runtime cases pin the behavior; the type-level
  * cases are checked by `pnpm typecheck`, which compiles this file.
  */
 
@@ -13,8 +13,8 @@ import {
   Hl7ParseError,
   parseHL7,
   HL7_WARNING_CODES,
-  type FatalCode,
-  type WarningCode,
+  type Hl7FatalCode,
+  type Hl7WarningCode,
 } from "../src/index.js";
 
 /** A synthetic message with an unknown segment: a warning when lenient. */
@@ -61,11 +61,11 @@ describe("Hl7ParseError.code for an escalated warning", () => {
     }
   });
 
-  it("is typed FatalCode | WarningCode", () => {
+  it("is typed Hl7FatalCode | Hl7WarningCode", () => {
     const err = caught(() => parseHL7(UNKNOWN_SEGMENT_INPUT, { strict: true }));
-    expectTypeOf(err.code).toEqualTypeOf<FatalCode | WarningCode>();
-    // @ts-expect-error: an escalated warning's code is not a FatalCode, so the type must not claim it is.
-    const fatal: FatalCode = err.code;
+    expectTypeOf(err.code).toEqualTypeOf<Hl7FatalCode | Hl7WarningCode>();
+    // @ts-expect-error: an escalated warning's code is not a Hl7FatalCode, so the type must not claim it is.
+    const fatal: Hl7FatalCode = err.code;
     expect(fatal).toBe(HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT);
   });
 

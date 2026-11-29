@@ -51,7 +51,7 @@ import { Buffer } from "node:buffer";
 import { parseBytesRead, parseHL7 } from "./index.js";
 import { isBlankLine } from "./blank-line.js";
 import { Hl7ParseError, HL7_USAGE_ERROR_CODES, Hl7UsageError } from "./errors.js";
-import type { Hl7Position, ParseOptions, Profile } from "./types.js";
+import type { Hl7Position, Hl7ParseOptions, Profile } from "./types.js";
 import { unterminatedStreamMessage } from "./warnings.js";
 import type { Hl7ParseWarning } from "./warnings.js";
 
@@ -280,7 +280,7 @@ function parseStreamEntry(
   rawMessage: string,
   position: Hl7Position,
   wasBuffer: boolean,
-  optionsOrProfile: ParseOptions | Profile | undefined,
+  optionsOrProfile: Hl7ParseOptions | Profile | undefined,
   streamWarnings: readonly Hl7ParseWarning[],
 ): StreamMessageEntry {
   try {
@@ -289,7 +289,7 @@ function parseStreamEntry(
     // message. From text, `parseHL7` keeps the string it is given.
     const message = wasBuffer
       ? parseBytesRead(Buffer.from(rawMessage, "latin1"), rawMessage, optionsOrProfile)
-      : parseHL7(rawMessage, optionsOrProfile as ParseOptions);
+      : parseHL7(rawMessage, optionsOrProfile as Hl7ParseOptions);
     return Object.freeze({ ok: true, message, raw: rawMessage, position, streamWarnings });
   } catch (error) {
     if (error instanceof Hl7ParseError) {
@@ -342,8 +342,8 @@ function parseStreamEntry(
  *
  * @example
  * ```ts
- * import { defineProfile, parseStream } from "@cosyte/hl7";
- * const vendor = defineProfile({
+ * import { defineHl7Profile, parseStream } from "@cosyte/hl7";
+ * const vendor = defineHl7Profile({
  *   name: "vendor",
  *   customSegments: { ZDP: { fields: { departmentCode: 3 } } },
  * });
@@ -362,16 +362,16 @@ export function parseStream<P extends Profile>(
 ): AsyncGenerator<StreamMessageEntry<ProfiledMessage<P>>, void, void>;
 export function parseStream<P extends Profile>(
   source: Hl7StreamSource,
-  options: ParseOptions & { readonly profile: P },
+  options: Hl7ParseOptions & { readonly profile: P },
 ): AsyncGenerator<StreamMessageEntry<ProfiledMessage<P>>, void, void>;
 export function parseStream(
   source: Hl7StreamSource,
-  options: ParseOptions,
+  options: Hl7ParseOptions,
 ): AsyncGenerator<StreamMessageEntry, void, void>;
 // The implementation signature; the overloads above carry the public JSDoc.
 export async function* parseStream(
   source: Hl7StreamSource,
-  optionsOrProfile?: ParseOptions | Profile,
+  optionsOrProfile?: Hl7ParseOptions | Profile,
 ): AsyncGenerator<StreamMessageEntry, void, void> {
   // A bare string is Iterable<string> (of single characters) and a bare Buffer
   // is Iterable<number> (of bytes): both would be silently mis-consumed as a

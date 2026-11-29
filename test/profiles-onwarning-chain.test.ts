@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 import { parseHL7, HL7_WARNING_CODES } from "../src/index.js";
 import { Hl7ParseError } from "../src/parser/errors.js";
 import type { Hl7ParseWarning } from "../src/parser/warnings.js";
-import { defineProfile } from "../src/profiles/define.js";
+import { defineHl7Profile } from "../src/profiles/define.js";
 
 // Message guaranteed to emit HL7_UNKNOWN_SEGMENT (at least one warning the chain
 // can observe). ZZZ is neither in KNOWN_SEGMENTS nor claimed by a test
@@ -32,7 +32,7 @@ const WARN_MSH = "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5
 describe("profile.onWarning fires BEFORE options.onWarning", () => {
   it("both handlers fire in profile-first order on a single emitted warning", () => {
     const callLog: Array<{ who: string; code: string }> = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => callLog.push({ who: "profile", code: w.code }),
     });
@@ -54,7 +54,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("both handlers receive the SAME warning object (reference identity)", () => {
     const received: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => received.push(w),
     });
@@ -69,7 +69,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("a throw in profile.onWarning does NOT prevent options.onWarning from receiving the warning", () => {
     const optionsReceived: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: () => {
         throw new Error("profile handler boom");
@@ -87,7 +87,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("a throw in options.onWarning does NOT surface to the parseHL7 caller (symmetric silent swallow)", () => {
     const profileReceived: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => profileReceived.push(w),
     });
@@ -105,7 +105,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("profile.onWarning undefined + options.onWarning defined → only options fires", () => {
     const received: Hl7ParseWarning[] = [];
-    const profile = defineProfile({ name: "test" }); // no onWarning
+    const profile = defineHl7Profile({ name: "test" }); // no onWarning
     parseHL7(WARN_MSH, {
       profile,
       onWarning: (w) => received.push(w),
@@ -115,7 +115,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
 
   it("options.onWarning undefined + profile.onWarning defined → only profile fires", () => {
     const received: Hl7ParseWarning[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => received.push(w),
     });
@@ -126,7 +126,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
   it("strict mode: NEITHER handler fires; parseHL7 throws Hl7ParseError", () => {
     const profileLog: string[] = [];
     const optionsLog: string[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: () => profileLog.push("p"),
     });
@@ -145,7 +145,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
     // Two ZZZ segments → two HL7_UNKNOWN_SEGMENT emissions.
     const raw = "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rZZZ|a\rZZZ|b\r";
     const sequence: string[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => sequence.push(`p:${String(w.position.segmentIndex)}`),
     });
@@ -178,7 +178,7 @@ describe("profile.onWarning fires BEFORE options.onWarning", () => {
       VT + "MSH|^~\\&|APP|FAC|APP|FAC|20250101120000||ADT^A01|MSG001|P|2.5\rPID|||MRN\r" + FS + CR;
     const profileCodes: string[] = [];
     const optionsCodes: string[] = [];
-    const profile = defineProfile({
+    const profile = defineHl7Profile({
       name: "test",
       onWarning: (w) => profileCodes.push(w.code),
     });

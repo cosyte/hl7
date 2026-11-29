@@ -1,7 +1,7 @@
 import { Hl7UsageError } from "../src/index.js";
 import { describe, expect, it } from "vitest";
 import { buildMessage, dtmToDate, parseHL7 } from "../src/index.js";
-import type { BuildMessageInit } from "../src/index.js";
+import type { BuildMessageInput } from "../src/index.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../src/parser/delimiters.js";
 
 describe("buildMessage", () => {
@@ -169,7 +169,7 @@ describe("buildMessage", () => {
   describe("validation", () => {
     it("throws Hl7UsageError on missing type", () => {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-      const missingType = {} as BuildMessageInit;
+      const missingType = {} as BuildMessageInput;
       expect(() => buildMessage(missingType)).toThrow(Hl7UsageError);
       expect(() => buildMessage(missingType)).toThrow(/type/);
     });

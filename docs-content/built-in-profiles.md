@@ -7,28 +7,28 @@ description: "The eight vendor profiles that ship with the package: the date for
 
 # Built-in profiles
 
-Eight profiles ship on the `profiles` object. Each is defined with the public `defineProfile()`
-API, so you can use one directly (`parseHL7(raw, profiles.epic)`) or extend it
-(`defineProfile({ name: "mine", extends: profiles.epic })`). [Use and write vendor
+Eight profiles ship on the `profiles` object. Each is defined with the public `defineHl7Profile()`
+API, so you can use one directly (`parseHL7(raw, hl7Profiles.epic)`) or extend it
+(`defineHl7Profile({ name: "mine", extends: hl7Profiles.epic })`). [Use and write vendor
 profiles](./profiles.md) shows both.
 
-| Profile               | Sender                                  | Date formats it adds                  | Z-segments it declares                   |
-| --------------------- | --------------------------------------- | ------------------------------------- | ---------------------------------------- |
-| `profiles.epic`       | Epic Bridges Interconnect               | `MM/DD/YYYY HH:mm:ss`, `MM/DD/YYYY`   | `ZDP`, `ZRS`                             |
-| `profiles.cerner`     | Cerner Millennium                       | `YYYY-MM-DD[T]HH:mm:ss`, `YYYY-MM-DD` | `ZDS`, `ZCO`                             |
-| `profiles.meditech`   | MEDITECH MAGIC, 6.x and Expanse         | `YYYYMMDDHHmm`                        | `ZF1`, `ZF2`                             |
-| `profiles.athena`     | athenahealth                            | `MM/DD/YYYY`                          | `ZCA`                                    |
-| `profiles.genericLab` | a reference laboratory                  | `YYYYMMDD HHmm`, `YYYY-MM-DD`         | `ZLB`, `ZNT`                             |
-| `profiles.visage`     | Visage 7 imaging (PACS)                 | none                                  | `ZDS`                                    |
-| `profiles.philips`    | Philips Vue PACS (IS Link)              | none                                  | `ZDS`, `ZLK`, `ZAO`, `ZEB`, `ZAP`, `ZAV` |
-| `profiles.va`         | VA VistA Radiology and Nuclear Medicine | none                                  | `ZDS`                                    |
+| Profile                  | Sender                                  | Date formats it adds                  | Z-segments it declares                   |
+| ------------------------ | --------------------------------------- | ------------------------------------- | ---------------------------------------- |
+| `hl7Profiles.epic`       | Epic Bridges Interconnect               | `MM/DD/YYYY HH:mm:ss`, `MM/DD/YYYY`   | `ZDP`, `ZRS`                             |
+| `hl7Profiles.cerner`     | Cerner Millennium                       | `YYYY-MM-DD[T]HH:mm:ss`, `YYYY-MM-DD` | `ZDS`, `ZCO`                             |
+| `hl7Profiles.meditech`   | MEDITECH MAGIC, 6.x and Expanse         | `YYYYMMDDHHmm`                        | `ZF1`, `ZF2`                             |
+| `hl7Profiles.athena`     | athenahealth                            | `MM/DD/YYYY`                          | `ZCA`                                    |
+| `hl7Profiles.genericLab` | a reference laboratory                  | `YYYYMMDD HHmm`, `YYYY-MM-DD`         | `ZLB`, `ZNT`                             |
+| `hl7Profiles.visage`     | Visage 7 imaging (PACS)                 | none                                  | `ZDS`                                    |
+| `hl7Profiles.philips`    | Philips Vue PACS (IS Link)              | none                                  | `ZDS`, `ZLK`, `ZAO`, `ZEB`, `ZAP`, `ZAV` |
+| `hl7Profiles.va`         | VA VistA Radiology and Nuclear Medicine | none                                  | `ZDS`                                    |
 
 ```ts runnable
-import { profiles } from "@cosyte/hl7";
+import { hl7Profiles } from "@cosyte/hl7";
 
-Object.keys(profiles).sort(); // => ["athena", "cerner", "epic", "genericLab", "meditech", "philips", "va", "visage"]
-profiles.meditech.dateFormats; // => ["YYYYMMDDHHmm"]
-Object.keys(profiles.philips.customSegments ?? {}); // => ["ZDS", "ZLK", "ZAO", "ZEB", "ZAP", "ZAV"]
+Object.keys(hl7Profiles).sort(); // => ["athena", "cerner", "epic", "genericLab", "meditech", "philips", "va", "visage"]
+hl7Profiles.meditech.dateFormats; // => ["YYYYMMDDHHmm"]
+Object.keys(hl7Profiles.philips.customSegments ?? {}); // => ["ZDS", "ZLK", "ZAO", "ZEB", "ZAP", "ZAV"]
 ```
 
 ## Where each profile comes from
@@ -80,9 +80,9 @@ Each name reads with `seg.get(name)` once the profile is applied.
 
 `ZDS` in the three imaging profiles carries the DICOM Study Instance UID, which ties an HL7 order to
 its imaging study. In `cerner`, `ZDS` is a different segment that happens to share the name: a
-discharge summary. `profiles.philips.customSegments` lists every `ZAO` and `ZAP` field.
+discharge summary. `hl7Profiles.philips.customSegments` lists every `ZAO` and `ZAP` field.
 
 ## Reference
 
 - [`profiles`](./api/src/README.md#profiles), [`Profile`](./api/src/README.md#profile),
-  [`defineProfile`](./api/src/README.md#defineprofile)
+  [`defineHl7Profile`](./api/src/README.md#defineprofile)

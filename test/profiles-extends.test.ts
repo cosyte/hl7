@@ -1,49 +1,49 @@
 import { describe, expect, it } from "vitest";
 
-import { ProfileDefinitionError } from "../src/parser/errors.js";
+import { Hl7ProfileDefinitionError } from "../src/parser/errors.js";
 import type { Profile } from "../src/parser/types.js";
 import type { Hl7ParseWarning } from "../src/parser/warnings.js";
-import { defineProfile } from "../src/profiles/define.js";
+import { defineHl7Profile } from "../src/profiles/define.js";
 
 describe("extends: lineage", () => {
   it("single parent → [parent, child]", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b", extends: a });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b", extends: a });
     expect(b.lineage).toEqual(["a", "b"]);
   });
 
   it("array [p1, p2] with p2 extending p1 → [a, b, c] deduped", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b", extends: a }); // lineage ['a', 'b']
-    const c = defineProfile({ name: "c", extends: [a, b] });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b", extends: a }); // lineage ['a', 'b']
+    const c = defineHl7Profile({ name: "c", extends: [a, b] });
     expect(c.lineage).toEqual(["a", "b", "c"]);
   });
 
   it("deep chain a ← b ← c ← d preserves full lineage", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b", extends: a });
-    const c = defineProfile({ name: "c", extends: b });
-    const d = defineProfile({ name: "d", extends: c });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b", extends: a });
+    const c = defineHl7Profile({ name: "c", extends: b });
+    const d = defineHl7Profile({ name: "d", extends: c });
     expect(d.lineage).toEqual(["a", "b", "c", "d"]);
   });
 
   it("self-name already present in parent lineage is NOT re-appended", () => {
-    const a = defineProfile({ name: "a" });
+    const a = defineHl7Profile({ name: "a" });
     // Manually craft a child named 'a' extending 'a': rare but legal.
-    const aPrime = defineProfile({ name: "a", extends: a });
+    const aPrime = defineHl7Profile({ name: "a", extends: a });
     expect(aPrime.lineage).toEqual(["a"]); // no ['a', 'a']
   });
 
   it("no parents → lineage = [selfName] (single-profile behavior)", () => {
-    const a = defineProfile({ name: "a" });
+    const a = defineHl7Profile({ name: "a" });
     expect(a.lineage).toEqual(["a"]);
   });
 });
 
 describe("extends: dateFormats", () => {
   it("concat preserves parent order, then child", () => {
-    const a = defineProfile({ name: "a", dateFormats: ["YYYY-MM-DD"] });
-    const b = defineProfile({
+    const a = defineHl7Profile({ name: "a", dateFormats: ["YYYY-MM-DD"] });
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       dateFormats: ["MM/DD/YYYY"],
@@ -52,12 +52,12 @@ describe("extends: dateFormats", () => {
   });
 
   it("first-occurrence dedupe across [p1, p2] + self", () => {
-    const a = defineProfile({ name: "a", dateFormats: ["YYYY-MM-DD"] });
-    const b = defineProfile({
+    const a = defineHl7Profile({ name: "a", dateFormats: ["YYYY-MM-DD"] });
+    const b = defineHl7Profile({
       name: "b",
       dateFormats: ["MM/DD/YYYY", "YYYY-MM-DD"],
     });
-    const c = defineProfile({
+    const c = defineHl7Profile({
       name: "c",
       extends: [a, b],
       dateFormats: ["YYYY"],
@@ -68,11 +68,11 @@ describe("extends: dateFormats", () => {
 
 describe("extends: customSegments", () => {
   it("parent ZPI.a:3 + child ZPI.b:5 → merged ZPI { a:3, b:5 }", () => {
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
-    const b = defineProfile({
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       customSegments: { ZPI: { fields: { b: 5 } } },
@@ -81,11 +81,11 @@ describe("extends: customSegments", () => {
   });
 
   it("distinct Z-segments merge additively", () => {
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
-    const b = defineProfile({
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       customSegments: { ZDP: { fields: { x: 1 } } },
@@ -94,11 +94,11 @@ describe("extends: customSegments", () => {
   });
 
   it("position conflict: child wins (parent ZPI.a:3, child ZPI.a:5 → a:5)", () => {
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       customSegments: { ZPI: { fields: { a: 3 } } },
     });
-    const b = defineProfile({
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       customSegments: { ZPI: { fields: { a: 5 } } },
@@ -109,8 +109,8 @@ describe("extends: customSegments", () => {
 
 describe("extends: scalars", () => {
   it("child description overrides parent", () => {
-    const a = defineProfile({ name: "a", description: "parent" });
-    const b = defineProfile({
+    const a = defineHl7Profile({ name: "a", description: "parent" });
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       description: "child",
@@ -119,21 +119,21 @@ describe("extends: scalars", () => {
   });
 
   it("child without description inherits from parent", () => {
-    const a = defineProfile({ name: "a", description: "parent" });
-    const b = defineProfile({ name: "b", extends: a });
+    const a = defineHl7Profile({ name: "a", description: "parent" });
+    const b = defineHl7Profile({ name: "b", extends: a });
     expect(b.description).toBe("parent");
   });
 
   it("with [p1, p2] + no child desc, LAST parent with description wins", () => {
-    const a = defineProfile({ name: "a", description: "a-desc" });
-    const b = defineProfile({ name: "b", description: "b-desc" });
-    const c = defineProfile({ name: "c", extends: [a, b] });
+    const a = defineHl7Profile({ name: "a", description: "a-desc" });
+    const b = defineHl7Profile({ name: "b", description: "b-desc" });
+    const c = defineHl7Profile({ name: "c", extends: [a, b] });
     expect(c.description).toBe("b-desc");
   });
 
   it("empty-undefined description on child does NOT clear parent", () => {
-    const a = defineProfile({ name: "a", description: "parent" });
-    const b = defineProfile({ name: "b", extends: a }); // description omitted
+    const a = defineHl7Profile({ name: "a", description: "parent" });
+    const b = defineHl7Profile({ name: "b", extends: a }); // description omitted
     expect(b.description).toBe("parent");
   });
 });
@@ -147,11 +147,11 @@ describe("extends: onWarning chain", () => {
 
   it("parent + child handlers both fire in order", () => {
     const callLog: string[] = [];
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       onWarning: () => callLog.push("a"),
     });
-    const b = defineProfile({
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       onWarning: () => callLog.push("b"),
@@ -162,14 +162,14 @@ describe("extends: onWarning chain", () => {
 
   it("handler exceptions are silently swallowed; subsequent handlers still run", () => {
     const callLog: string[] = [];
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       onWarning: () => {
         callLog.push("a");
         throw new Error("boom");
       },
     });
-    const b = defineProfile({
+    const b = defineHl7Profile({
       name: "b",
       extends: a,
       onWarning: () => callLog.push("b"),
@@ -179,22 +179,22 @@ describe("extends: onWarning chain", () => {
   });
 
   it("no handlers anywhere → onWarning undefined", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b", extends: a });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b", extends: a });
     expect(b.onWarning).toBeUndefined();
   });
 
   it("[p1, p2] + child handler: all 3 invoked in order", () => {
     const callLog: string[] = [];
-    const a = defineProfile({
+    const a = defineHl7Profile({
       name: "a",
       onWarning: () => callLog.push("a"),
     });
-    const b = defineProfile({
+    const b = defineHl7Profile({
       name: "b",
       onWarning: () => callLog.push("b"),
     });
-    const c = defineProfile({
+    const c = defineHl7Profile({
       name: "c",
       extends: [a, b],
       onWarning: () => callLog.push("c"),
@@ -206,15 +206,15 @@ describe("extends: onWarning chain", () => {
 
 describe("extends: post-merge re-validation (rogue-parent)", () => {
   it("parent containing non-Z segment (bypass) makes child throw on merge", () => {
-    // Manually-crafted profile bypassing defineProfile is still validated
+    // Manually-crafted profile bypassing defineHl7Profile is still validated
     // at merge time.
     const rogueParent = {
       name: "rogue",
       lineage: ["rogue"],
       customSegments: { PID: { fields: { mrn: 3 } } },
     } as unknown as Profile;
-    expect(() => defineProfile({ name: "child", extends: rogueParent })).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({ name: "child", extends: rogueParent })).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
@@ -222,23 +222,23 @@ describe("extends: post-merge re-validation (rogue-parent)", () => {
   // present in validate.ts as defense-in-depth. Under the present
   // mergeCustomSegments strategy it is unreachable (the position-
   // indexed accumulator collapses same-name-different-position to a
-  // single entry), so no test asserts defineProfile throws through
+  // single entry), so no test asserts defineHl7Profile throws through
   // that path today. See validateUniqueFieldNames JSDoc for the
   // rationale.
 });
 
 describe("extends: returned profile remains frozen", () => {
   it("Object.isFrozen on the extends result is true", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b", extends: a });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b", extends: a });
     expect(Object.isFrozen(b)).toBe(true);
   });
 });
 
 describe("extends: describe() reflects merged lineage", () => {
   it("lineage line shows parent → child arrow for 2+ names", () => {
-    const a = defineProfile({ name: "a" });
-    const b = defineProfile({ name: "b", extends: a });
+    const a = defineHl7Profile({ name: "a" });
+    const b = defineHl7Profile({ name: "b", extends: a });
     const desc = b.describe?.() ?? "";
     expect(desc).toContain("lineage: a → b");
   });

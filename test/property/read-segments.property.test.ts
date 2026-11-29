@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { hostileInput, message, messageText } from "../../src/arbitraries/index.js";
 import { parseHL7, readSegments } from "../../src/index.js";
-import type { Hl7ReadSource, ParseOptions, ReadSegmentItem } from "../../src/index.js";
+import type { Hl7ReadSource, Hl7ParseOptions, ReadSegmentItem } from "../../src/index.js";
 import { fieldArrivedAltered } from "../../src/parser/wire-fidelity.js";
 import { checkAsyncProperty } from "../_helpers/property.js";
 
@@ -40,7 +40,7 @@ function segmentView(item: ReadSegmentItem): unknown {
 }
 
 /** What `readSegments` gives for `source`: its items, or the error it throws. */
-async function readView(source: Hl7ReadSource, options: ParseOptions): Promise<unknown> {
+async function readView(source: Hl7ReadSource, options: Hl7ParseOptions): Promise<unknown> {
   try {
     const items = await drain(readSegments(source, options));
     return [
@@ -57,7 +57,7 @@ async function readView(source: Hl7ReadSource, options: ParseOptions): Promise<u
 }
 
 /** What `parseHL7` gives for the whole message, shown as `readView` shows a reader's items. */
-function wholeView(input: string | Buffer, options: ParseOptions): unknown {
+function wholeView(input: string | Buffer, options: Hl7ParseOptions): unknown {
   try {
     const parsed = parseHL7(input, options);
     return [

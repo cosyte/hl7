@@ -92,7 +92,7 @@ export class Field {
 
   /**
    * The date formats the caller declared for this message
-   * (`ParseOptions.dateFormats` ++ the applied profile's, deduplicated
+   * (`Hl7ParseOptions.dateFormats` ++ the applied profile's, deduplicated
    * first-occurrence-wins), threaded down from `Hl7Message.dateFormats` so a
    * typed `TS` coercion can honor them. Empty when neither route declared
    * any, which is the strict-only parse. Read by `asTs()` and by the two

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { SUPPORTED_DATE_TOKENS } from "../src/parser/dates.js";
-import { ProfileDefinitionError } from "../src/parser/errors.js";
+import { Hl7ProfileDefinitionError } from "../src/parser/errors.js";
 import {
-  defineProfile,
+  defineHl7Profile,
   type CustomSegmentDefinition,
-  type DefineProfileOptions,
+  type DefineHl7ProfileOptions,
 } from "../src/profiles/define.js";
 
 describe("SUPPORTED_DATE_TOKENS", () => {
@@ -22,9 +22,9 @@ describe("SUPPORTED_DATE_TOKENS", () => {
   });
 });
 
-describe("defineProfile: happy path", () => {
+describe("defineHl7Profile: happy path", () => {
   it("returns a frozen profile with name-only input", () => {
-    const p = defineProfile({ name: "x" });
+    const p = defineHl7Profile({ name: "x" });
     expect(p.name).toBe("x");
     expect(p.lineage).toEqual(["x"]);
     expect(p.customSegments).toEqual({});
@@ -36,12 +36,12 @@ describe("defineProfile: happy path", () => {
   });
 
   it("preserves description when supplied", () => {
-    const p = defineProfile({ name: "x", description: "a test profile" });
+    const p = defineHl7Profile({ name: "x", description: "a test profile" });
     expect(p.description).toBe("a test profile");
   });
 
   it("preserves customSegments with Z-segment keys", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "x",
       customSegments: { ZPI: { fields: { encounterId: 3, visitId: 5 } } },
     });
@@ -51,7 +51,7 @@ describe("defineProfile: happy path", () => {
   });
 
   it("preserves dateFormats in order", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "x",
       dateFormats: ["MM/DD/YYYY", "YYYY-MM-DD"],
     });
@@ -61,8 +61,8 @@ describe("defineProfile: happy path", () => {
   it("extends computes full lineage [parent, child]", () => {
     // Lineage flattens parent
     // lineage + appends child name, deduped by first occurrence.
-    const parent = defineProfile({ name: "parent" });
-    const child = defineProfile({ name: "child", extends: parent });
+    const parent = defineHl7Profile({ name: "parent" });
+    const child = defineHl7Profile({ name: "child", extends: parent });
     expect(child.lineage).toEqual(["parent", "child"]);
   });
 
@@ -75,7 +75,7 @@ describe("defineProfile: happy path", () => {
     const handler = (): void => {
       called = true;
     };
-    const p = defineProfile({ name: "x", onWarning: handler });
+    const p = defineHl7Profile({ name: "x", onWarning: handler });
     expect(typeof p.onWarning).toBe("function");
     p.onWarning?.({
       code: "HL7_UNKNOWN_SEGMENT",
@@ -86,21 +86,21 @@ describe("defineProfile: happy path", () => {
   });
 });
 
-describe("defineProfile: customSegments validation", () => {
+describe("defineHl7Profile: customSegments validation", () => {
   it("throws on standard-segment overlay (PID)", () => {
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         customSegments: {
           PID: { fields: { mrn: 3 } },
         },
       }),
-    ).toThrow(ProfileDefinitionError);
+    ).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("error message names the offending segment + mentions Z-segments", () => {
     try {
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         customSegments: {
           PID: { fields: { mrn: 3 } },
@@ -108,8 +108,8 @@ describe("defineProfile: customSegments validation", () => {
       });
       expect.fail("should throw");
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      if (err instanceof ProfileDefinitionError) {
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      if (err instanceof Hl7ProfileDefinitionError) {
         expect(err.message).toContain("PID");
         expect(err.message).toContain("Z-segments");
         expect(err.profileName).toBe("bad");
@@ -119,17 +119,17 @@ describe("defineProfile: customSegments validation", () => {
 
   it("throws on 4-char Z-ish segment (ZZZZ)", () => {
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         customSegments: {
           ZZZZ: { fields: { a: 1 } },
         },
       }),
-    ).toThrow(ProfileDefinitionError);
+    ).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("accepts Z99 (Z + 2 alnum)", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "ok",
       customSegments: { Z99: { fields: { a: 1 } } },
     });
@@ -138,45 +138,45 @@ describe("defineProfile: customSegments validation", () => {
 
   it("throws on non-positive field position", () => {
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         customSegments: { ZPI: { fields: { x: 0 } } },
       }),
-    ).toThrow(ProfileDefinitionError);
+    ).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("throws on non-integer field position", () => {
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         customSegments: { ZPI: { fields: { x: 1.5 } } },
       }),
-    ).toThrow(ProfileDefinitionError);
+    ).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("throws on missing fields map", () => {
     expect(() =>
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         customSegments: {
           ZPI: {},
         } as unknown as Readonly<Record<string, CustomSegmentDefinition>>,
       }),
-    ).toThrow(ProfileDefinitionError);
+    ).toThrow(Hl7ProfileDefinitionError);
   });
 });
 
-describe("defineProfile: unknown top-level keys", () => {
+describe("defineHl7Profile: unknown top-level keys", () => {
   it("throws on typo'd 'dateFormatz' with 'did you mean dateFormats?' hint", () => {
     try {
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         dateFormatz: ["MM/DD/YYYY"],
-      } as unknown as DefineProfileOptions);
+      } as unknown as DefineHl7ProfileOptions);
       expect.fail("should throw");
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      if (err instanceof ProfileDefinitionError) {
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      if (err instanceof Hl7ProfileDefinitionError) {
         expect(err.message).toContain("dateFormatz");
         expect(err.message).toContain("dateFormats");
         expect(err.message).toContain("Did you mean");
@@ -186,14 +186,14 @@ describe("defineProfile: unknown top-level keys", () => {
 
   it("throws without hint when key is Levenshtein > 2 from every known key", () => {
     try {
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         totallyMadeUp: "foo",
-      } as unknown as DefineProfileOptions);
+      } as unknown as DefineHl7ProfileOptions);
       expect.fail("should throw");
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      if (err instanceof ProfileDefinitionError) {
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      if (err instanceof Hl7ProfileDefinitionError) {
         expect(err.message).toContain("unknown option key");
         expect(err.message).not.toContain("Did you mean");
       }
@@ -201,36 +201,38 @@ describe("defineProfile: unknown top-level keys", () => {
   });
 });
 
-describe("defineProfile: date format validation", () => {
+describe("defineHl7Profile: date format validation", () => {
   it("throws on format with no recognised token (literal-only string)", () => {
     // "YYY/MM" is not a negative case:
     // string contains "MM" as a literal substring and legitimately matches
     // the month token. Use a string with zero recognised tokens to exercise
     // the throw path.
-    expect(() => defineProfile({ name: "bad", dateFormats: ["nope"] })).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({ name: "bad", dateFormats: ["nope"] })).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
   it("throws on empty format string", () => {
-    expect(() => defineProfile({ name: "bad", dateFormats: [""] })).toThrow(ProfileDefinitionError);
+    expect(() => defineHl7Profile({ name: "bad", dateFormats: [""] })).toThrow(
+      Hl7ProfileDefinitionError,
+    );
   });
 
   it("accepts format containing only YYYY", () => {
-    const p = defineProfile({ name: "ok", dateFormats: ["YYYY"] });
+    const p = defineHl7Profile({ name: "ok", dateFormats: ["YYYY"] });
     expect(p.dateFormats).toEqual(["YYYY"]);
   });
 
   it("error message names the bad index", () => {
     try {
-      defineProfile({
+      defineHl7Profile({
         name: "bad",
         dateFormats: ["YYYY-MM-DD", "nope"],
       });
       expect.fail("should throw");
     } catch (err) {
-      expect(err).toBeInstanceOf(ProfileDefinitionError);
-      if (err instanceof ProfileDefinitionError) {
+      expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+      if (err instanceof Hl7ProfileDefinitionError) {
         expect(err.message).toContain("dateFormats[1]");
       }
     }
@@ -239,10 +241,10 @@ describe("defineProfile: date format validation", () => {
   it("refuses SSSS with no seconds token, which used to construct and never match", () => {
     // Previously accepted: the validator recognised the token and the matcher
     // could not, so the format sat in the list matching nothing.
-    expect(() => defineProfile({ name: "bad", dateFormats: ["SSSS"] })).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({ name: "bad", dateFormats: ["SSSS"] })).toThrow(
+      Hl7ProfileDefinitionError,
     );
-    expect(defineProfile({ name: "ok", dateFormats: ["ss.SSSS"] }).dateFormats).toEqual([
+    expect(defineHl7Profile({ name: "ok", dateFormats: ["ss.SSSS"] }).dateFormats).toEqual([
       "ss.SSSS",
     ]);
   });
@@ -251,18 +253,18 @@ describe("defineProfile: date format validation", () => {
 /** Every message must name the offending format so a developer can find it. */
 function refusalMessage(format: string): string {
   try {
-    defineProfile({ name: "vendor", dateFormats: [format] });
+    defineHl7Profile({ name: "vendor", dateFormats: [format] });
   } catch (err) {
-    if (err instanceof ProfileDefinitionError) return err.message;
+    if (err instanceof Hl7ProfileDefinitionError) return err.message;
     throw err;
   }
   throw new Error(`expected ${JSON.stringify(format)} to be refused, and it was accepted`);
 }
 
-describe("defineProfile: dateFormats refuses a two-digit year", () => {
+describe("defineHl7Profile: dateFormats refuses a two-digit year", () => {
   it.each(["MM/DD/YY", "YY-MM-DD", "DD/MM/YY HH:mm"])("refuses %s", (format) => {
-    expect(() => defineProfile({ name: "vendor", dateFormats: [format] })).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({ name: "vendor", dateFormats: [format] })).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
@@ -274,11 +276,11 @@ describe("defineProfile: dateFormats refuses a two-digit year", () => {
   });
 
   it("a two-digit year inside a literal escape is a literal, not a year", () => {
-    expect(() => defineProfile({ name: "vendor", dateFormats: ["YYYY[YY]MM"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "vendor", dateFormats: ["YYYY[YY]MM"] })).not.toThrow();
   });
 });
 
-describe("defineProfile: dateFormats refuses an unescaped letter or digit that forms no token", () => {
+describe("defineHl7Profile: dateFormats refuses an unescaped letter or digit that forms no token", () => {
   it.each([
     ["MM/DD/YYYY hrs", "r"],
     ["YYY/MM", "Y"],
@@ -299,9 +301,9 @@ describe("defineProfile: dateFormats refuses an unescaped letter or digit that f
 
   it("accepts the same characters once they are escaped", () => {
     expect(
-      defineProfile({ name: "ok", dateFormats: ["YYYY-MM-DD[T]HH:mm:ss"] }).dateFormats,
+      defineHl7Profile({ name: "ok", dateFormats: ["YYYY-MM-DD[T]HH:mm:ss"] }).dateFormats,
     ).toEqual(["YYYY-MM-DD[T]HH:mm:ss"]);
-    expect(() => defineProfile({ name: "ok", dateFormats: ["MM/DD/YYYY [hrs]"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["MM/DD/YYYY [hrs]"] })).not.toThrow();
   });
 
   it("refuses a literal escape that is never closed", () => {
@@ -310,7 +312,7 @@ describe("defineProfile: dateFormats refuses an unescaped letter or digit that f
   });
 });
 
-describe("defineProfile: dateFormats refuses a broken token pairing", () => {
+describe("defineHl7Profile: dateFormats refuses a broken token pairing", () => {
   it("refuses a 12-hour token with no meridiem, naming the missing pairing", () => {
     for (const format of ["h:mm", "YYYY-MM-DD hh:mm", "YYYY-MM-DD h"]) {
       const message = refusalMessage(format);
@@ -332,17 +334,17 @@ describe("defineProfile: dateFormats refuses a broken token pairing", () => {
   });
 
   it("accepts each pairing once it is complete", () => {
-    expect(() => defineProfile({ name: "ok", dateFormats: ["M/D/YYYY h:mm A"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["M/D/YYYY h:mm A"] })).not.toThrow();
     expect(() =>
-      defineProfile({ name: "ok", dateFormats: ["YYYY-MM-DD hh:mm:ss A"] }),
+      defineHl7Profile({ name: "ok", dateFormats: ["YYYY-MM-DD hh:mm:ss A"] }),
     ).not.toThrow();
     expect(() =>
-      defineProfile({ name: "ok", dateFormats: ["YYYY-MM-DD HH:mm:ss.SSSS"] }),
+      defineHl7Profile({ name: "ok", dateFormats: ["YYYY-MM-DD HH:mm:ss.SSSS"] }),
     ).not.toThrow();
   });
 });
 
-describe("defineProfile: dateFormats refuses an ambiguous adjacency", () => {
+describe("defineHl7Profile: dateFormats refuses an ambiguous adjacency", () => {
   it.each([
     ["MDYYYY", "M", "D"],
     ["YYYYMD", "YYYY", "M"],
@@ -370,25 +372,25 @@ describe("defineProfile: dateFormats refuses an ambiguous adjacency", () => {
   });
 
   it("accepts an empty escape where it hides no ambiguity", () => {
-    expect(() => defineProfile({ name: "ok", dateFormats: ["YYYY[]-MM-DD"] })).not.toThrow();
-    expect(() => defineProfile({ name: "ok", dateFormats: ["YYYY[]MM[]DD"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["YYYY[]-MM-DD"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["YYYY[]MM[]DD"] })).not.toThrow();
   });
 
   it("accepts two adjacent FIXED-width numeric tokens, which split deterministically", () => {
-    expect(() => defineProfile({ name: "ok", dateFormats: ["YYYYMMDDHHmmss"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["YYYYMMDDHHmmss"] })).not.toThrow();
   });
 
   it("accepts the same tokens once a literal separates them", () => {
-    expect(() => defineProfile({ name: "ok", dateFormats: ["M/D/YYYY"] })).not.toThrow();
-    expect(() => defineProfile({ name: "ok", dateFormats: ["YYYY[Q]M"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["M/D/YYYY"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["YYYY[Q]M"] })).not.toThrow();
   });
 
   it("a letter token beside a numeric token is not ambiguous", () => {
-    expect(() => defineProfile({ name: "ok", dateFormats: ["MMMD, YYYY"] })).not.toThrow();
+    expect(() => defineHl7Profile({ name: "ok", dateFormats: ["MMMD, YYYY"] })).not.toThrow();
   });
 });
 
-describe("defineProfile: dateFormats accepts the whole widened vocabulary", () => {
+describe("defineHl7Profile: dateFormats accepts the whole widened vocabulary", () => {
   it.each([
     "YYYY",
     "YYYY-MM",
@@ -404,7 +406,7 @@ describe("defineProfile: dateFormats accepts the whole widened vocabulary", () =
     "D [of] MMMM YYYY",
     "H:mm",
   ])("accepts %s", (format) => {
-    expect(defineProfile({ name: "ok", dateFormats: [format] }).dateFormats).toEqual([format]);
+    expect(defineHl7Profile({ name: "ok", dateFormats: [format] }).dateFormats).toEqual([format]);
   });
 
   it("still accepts every format the built-in profiles ship", () => {
@@ -416,48 +418,48 @@ describe("defineProfile: dateFormats accepts the whole widened vocabulary", () =
       "YYYYMMDD HHmm",
       "YYYYMMDDHHmm",
     ]) {
-      expect(() => defineProfile({ name: "ok", dateFormats: [format] })).not.toThrow();
+      expect(() => defineHl7Profile({ name: "ok", dateFormats: [format] })).not.toThrow();
     }
   });
 });
 
-describe("defineProfile: name validation", () => {
+describe("defineHl7Profile: name validation", () => {
   it("throws on missing name", () => {
-    expect(() => defineProfile({} as unknown as DefineProfileOptions)).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({} as unknown as DefineHl7ProfileOptions)).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
   it("throws on empty name", () => {
-    expect(() => defineProfile({ name: "" })).toThrow(ProfileDefinitionError);
+    expect(() => defineHl7Profile({ name: "" })).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("throws on whitespace-only name", () => {
-    expect(() => defineProfile({ name: "   " })).toThrow(ProfileDefinitionError);
+    expect(() => defineHl7Profile({ name: "   " })).toThrow(Hl7ProfileDefinitionError);
   });
 
   it("throws on null opts", () => {
-    expect(() => defineProfile(null as unknown as DefineProfileOptions)).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile(null as unknown as DefineHl7ProfileOptions)).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
   it("throws on undefined opts", () => {
-    expect(() => defineProfile(undefined as unknown as DefineProfileOptions)).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile(undefined as unknown as DefineHl7ProfileOptions)).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 
   it("throws on non-string name (null)", () => {
-    expect(() => defineProfile({ name: null as unknown as string })).toThrow(
-      ProfileDefinitionError,
+    expect(() => defineHl7Profile({ name: null as unknown as string })).toThrow(
+      Hl7ProfileDefinitionError,
     );
   });
 });
 
-describe("defineProfile: describe()", () => {
+describe("defineHl7Profile: describe()", () => {
   it("returns a multi-line string containing the profile name", () => {
-    const p = defineProfile({ name: "epic" });
+    const p = defineHl7Profile({ name: "epic" });
     const desc = p.describe?.() ?? "";
     expect(desc.length).toBeGreaterThan(0);
     expect(desc).toContain("epic");
@@ -465,14 +467,14 @@ describe("defineProfile: describe()", () => {
   });
 
   it("includes description line only when supplied", () => {
-    const a = defineProfile({ name: "x", description: "hi" });
-    const b = defineProfile({ name: "x" });
+    const a = defineHl7Profile({ name: "x", description: "hi" });
+    const b = defineHl7Profile({ name: "x" });
     expect(a.describe?.()).toContain("description: hi");
     expect(b.describe?.()).not.toContain("description:");
   });
 
   it("includes customSegments count + names when populated", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "x",
       customSegments: {
         ZDP: { fields: { a: 1 } },
@@ -485,12 +487,12 @@ describe("defineProfile: describe()", () => {
   it("renders lineage with arrows when more than one name present", () => {
     // describe() must handle multi-name lineage: verify via a
     // hand-built Profile passed through buildDescribe.
-    const p = defineProfile({ name: "solo" });
+    const p = defineHl7Profile({ name: "solo" });
     expect(p.describe?.()).toContain("lineage: solo");
   });
 
   it("includes onWarning: registered only when supplied", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "x",
       onWarning: (): void => undefined,
     });
@@ -498,12 +500,12 @@ describe("defineProfile: describe()", () => {
   });
 
   it("omits onWarning line when not supplied", () => {
-    const p = defineProfile({ name: "x" });
+    const p = defineHl7Profile({ name: "x" });
     expect(p.describe?.()).not.toContain("onWarning:");
   });
 
   it("includes dateFormats line with count when populated", () => {
-    const p = defineProfile({
+    const p = defineHl7Profile({
       name: "x",
       dateFormats: ["MM/DD/YYYY", "YYYY-MM-DD"],
     });
@@ -511,9 +513,9 @@ describe("defineProfile: describe()", () => {
   });
 });
 
-describe("defineProfile: return-value immutability", () => {
+describe("defineHl7Profile: return-value immutability", () => {
   it("top-level object is frozen", () => {
-    const p = defineProfile({ name: "x" });
+    const p = defineHl7Profile({ name: "x" });
     expect(Object.isFrozen(p)).toBe(true);
   });
 });

@@ -99,8 +99,8 @@ export interface OrmOrder extends OruOrder {
  *
  * @example
  * ```ts
- * import type { BuildOrmInit } from "@cosyte/hl7";
- * const init: BuildOrmInit = {
+ * import type { BuildOrmInput } from "@cosyte/hl7";
+ * const init: BuildOrmInput = {
  *   sendingApp: "EHR",
  *   receivingApp: "LAB",
  *   patient: { identifiers: { idNumber: "MRN001", identifierTypeCode: "MR" } },
@@ -108,12 +108,19 @@ export interface OrmOrder extends OruOrder {
  * };
  * ```
  */
-export interface BuildOrmInit extends MessageEnvelope {
+export interface BuildOrmInput extends MessageEnvelope {
   /** PID content. **Required**: never fabricated. */
   readonly patient: OrmPatient;
   /** ORC/OBR content. **Required, non-empty**: an ORM with no order is a typed error. */
   readonly orders: readonly OrmOrder[];
 }
+
+/**
+ * The name this type had before the builder inputs were named `Input`.
+ *
+ * @deprecated Use {@link BuildOrmInput}. This alias is removed in the next minor release.
+ */
+export type BuildOrmInit = BuildOrmInput;
 
 /** One ORC segment from typed order-control content. @internal */
 function orcSegment(order: OrmOrder): RawSegment {
@@ -198,7 +205,7 @@ function obrSegment(order: OrmOrder): RawSegment {
  * round.orders()[0]?.universalServiceId?.identifier;  // "CBC"
  * ```
  */
-export function buildOrm(init: BuildOrmInit): Hl7Message {
+export function buildOrm(init: BuildOrmInput): Hl7Message {
   assertTypedInit("buildOrm", init);
   if (init.patient === undefined) {
     throw new Hl7UsageError(

@@ -3,15 +3,15 @@
  * Tier-3 codes cover every unrecoverable structural failure; anything less
  * severe is a Tier-2 warning (see `./warnings.ts`). `Hl7ParseError` is
  * thrown directly; consumers narrow via the `code` discriminant, which is a
- * `FatalCode` or, for a warning escalated by `{ strict: true }`, that
- * warning's `WarningCode`.
+ * `Hl7FatalCode` or, for a warning escalated by `{ strict: true }`, that
+ * warning's `Hl7WarningCode`.
  *
- * `ProfileDefinitionError` is declared here so the whole error taxonomy
+ * `Hl7ProfileDefinitionError` is declared here so the whole error taxonomy
  * lives in one module.
  */
 
 import type { Hl7Position } from "./types.js";
-import type { WarningCode } from "./warnings.js";
+import type { Hl7WarningCode } from "./warnings.js";
 
 /**
  * Stable string codes for every Tier-3 fatal the parser may throw. Locked
@@ -53,18 +53,18 @@ export const FATAL_CODES = {
 /**
  * The four Tier-3 fatal codes, the type over the `HL7_FATAL_CODES` registry.
  * `HL7_FATAL_CODES` is locked at four, so an exhaustive `switch` over a
- * `FatalCode` value stays exhaustive.
+ * `Hl7FatalCode` value stays exhaustive.
  *
  * **It is not the whole type of `Hl7ParseError.code`.** Under
  * `{ strict: true }` a Tier-2 warning is thrown as an `Hl7ParseError` whose
- * `code` is that warning's {@link WarningCode}, so `Hl7ParseError.code` is
- * `FatalCode | WarningCode`. A `switch` over a caught error's `code` needs a
+ * `code` is that warning's {@link Hl7WarningCode}, so `Hl7ParseError.code` is
+ * `Hl7FatalCode | Hl7WarningCode`. A `switch` over a caught error's `code` needs a
  * `default` branch for the escalated warnings; see {@link Hl7ParseError}.
  *
  * @example
  * ```ts
- * import type { FatalCode } from "@cosyte/hl7";
- * function describe(code: FatalCode): string {
+ * import type { Hl7FatalCode } from "@cosyte/hl7";
+ * function describe(code: Hl7FatalCode): string {
  *   switch (code) {
  *     case "HL7_EMPTY_INPUT":
  *       return "input was empty";
@@ -78,7 +78,14 @@ export const FATAL_CODES = {
  * }
  * ```
  */
-export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
+export type Hl7FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
+
+/**
+ * The name this type had before the `Hl7` prefix.
+ *
+ * @deprecated Use {@link Hl7FatalCode}. This alias is removed in the next minor release.
+ */
+export type FatalCode = Hl7FatalCode;
 
 /**
  * Thrown by `parseHL7` when the input violates one of the 4 unrecoverable
@@ -101,8 +108,8 @@ export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
  * 14), which matters if you construct warnings yourself.
  *
  * Under `{ strict: true }` an escalated Tier-2 warning is thrown as this
- * error, carrying the warning's own code (so `code` is a {@link FatalCode} or
- * a {@link WarningCode}), its bounded message and its position.
+ * error, carrying the warning's own code (so `code` is a {@link Hl7FatalCode} or
+ * a {@link Hl7WarningCode}), its bounded message and its position.
  *
  * Test for the fatal codes you handle and treat any other `code` as an
  * escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a
@@ -123,10 +130,10 @@ export type FatalCode = (typeof HL7_FATAL_CODES)[keyof typeof HL7_FATAL_CODES];
  */
 export class Hl7ParseError extends Error {
   /**
-   * A {@link FatalCode}, or the {@link WarningCode} of a warning escalated by
+   * A {@link Hl7FatalCode}, or the {@link Hl7WarningCode} of a warning escalated by
    * `{ strict: true }`.
    */
-  public readonly code: FatalCode | WarningCode;
+  public readonly code: Hl7FatalCode | Hl7WarningCode;
   /** Where the parser stopped: the segment, and the field where one is known. */
   public readonly position: Hl7Position;
   /**
@@ -144,7 +151,7 @@ export class Hl7ParseError extends Error {
    *
    * @internal
    */
-  public constructor(code: FatalCode | WarningCode, message: string, position: Hl7Position) {
+  public constructor(code: Hl7FatalCode | Hl7WarningCode, message: string, position: Hl7Position) {
     super(message);
     this.name = "Hl7ParseError";
     this.code = code;
@@ -153,17 +160,17 @@ export class Hl7ParseError extends Error {
 }
 
 /**
- * Every code a {@link ProfileDefinitionError} carries: which part of a parse profile or a
+ * Every code a {@link Hl7ProfileDefinitionError} carries: which part of a parse profile or a
  * conformance profile was refused when it was defined.
  *
  * @example
  * ```ts
- * import { HL7_PROFILE_DEFINITION_ERROR_CODES, ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+ * import { HL7_PROFILE_DEFINITION_ERROR_CODES, Hl7ProfileDefinitionError, defineHl7Profile } from "@cosyte/hl7";
  * try {
- *   defineProfile({ name: "" });
+ *   defineHl7Profile({ name: "" });
  * } catch (err) {
  *   if (
- *     err instanceof ProfileDefinitionError &&
+ *     err instanceof Hl7ProfileDefinitionError &&
  *     err.code === HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME
  *   ) {
  *     // name the profile
@@ -191,15 +198,22 @@ export const HL7_PROFILE_DEFINITION_ERROR_CODES = {
  *
  * @example
  * ```ts
- * import type { ProfileDefinitionErrorCode } from "@cosyte/hl7";
- * const code: ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
+ * import type { Hl7ProfileDefinitionErrorCode } from "@cosyte/hl7";
+ * const code: Hl7ProfileDefinitionErrorCode = "HL7_PROFILE_INVALID_NAME";
  * ```
  */
-export type ProfileDefinitionErrorCode =
+export type Hl7ProfileDefinitionErrorCode =
   (typeof HL7_PROFILE_DEFINITION_ERROR_CODES)[keyof typeof HL7_PROFILE_DEFINITION_ERROR_CODES];
 
 /**
- * Thrown by `defineProfile()` and profile-validation code when a
+ * The name this type had before the `Hl7` prefix.
+ *
+ * @deprecated Use {@link Hl7ProfileDefinitionErrorCode}. This alias is removed in the next minor release.
+ */
+export type ProfileDefinitionErrorCode = Hl7ProfileDefinitionErrorCode;
+
+/**
+ * Thrown by `defineHl7Profile()` and profile-validation code when a
  * profile definition is structurally invalid: e.g. references an undefined
  * parent, declares a malformed custom segment, or includes an unsupported
  * date format. Callers may optionally supply the offending profile name for
@@ -207,30 +221,30 @@ export type ProfileDefinitionErrorCode =
  *
  * @example
  * ```ts
- * import { ProfileDefinitionError, defineProfile } from "@cosyte/hl7";
+ * import { Hl7ProfileDefinitionError, defineHl7Profile } from "@cosyte/hl7";
  * try {
- *   defineProfile({ name: "" });
+ *   defineHl7Profile({ name: "" });
  * } catch (err) {
- *   if (err instanceof ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
+ *   if (err instanceof Hl7ProfileDefinitionError) console.log(err.code); // "HL7_PROFILE_INVALID_NAME"
  * }
  * ```
  */
-export class ProfileDefinitionError extends Error {
+export class Hl7ProfileDefinitionError extends Error {
   /** Which part of the definition was refused. */
-  public readonly code: ProfileDefinitionErrorCode;
+  public readonly code: Hl7ProfileDefinitionErrorCode;
   /** The name the profile gave itself, when it gave a usable one. */
   public readonly profileName: string | undefined;
 
   /**
-   * Construct a new `ProfileDefinitionError`. `profileName` is optional so
+   * Construct a new `Hl7ProfileDefinitionError`. `profileName` is optional so
    * callers may omit it when the offending profile cannot be named
    * (e.g. during initial validation before a name is parsed).
    *
    * @internal
    */
-  public constructor(code: ProfileDefinitionErrorCode, message: string, profileName?: string) {
+  public constructor(code: Hl7ProfileDefinitionErrorCode, message: string, profileName?: string) {
     super(message);
-    this.name = "ProfileDefinitionError";
+    this.name = "Hl7ProfileDefinitionError";
     this.code = code;
     this.profileName = profileName;
   }
@@ -318,3 +332,19 @@ export class Hl7UsageError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * The name this class had before the `Hl7` prefix: the same class, so `instanceof` against either
+ * name matches the same errors. The error's `name` is now `"Hl7ProfileDefinitionError"`.
+ *
+ * @deprecated Use {@link Hl7ProfileDefinitionError}. This alias is removed in the next minor
+ * release.
+ */
+export const ProfileDefinitionError = Hl7ProfileDefinitionError;
+/**
+ * The instance type under the old class name.
+ *
+ * @deprecated Use {@link Hl7ProfileDefinitionError}. This alias is removed in the next minor
+ * release.
+ */
+export type ProfileDefinitionError = Hl7ProfileDefinitionError;

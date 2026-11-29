@@ -45,17 +45,17 @@ The 4 Tier-3 fatal codes (`HL7_NO_MSH_SEGMENT`, `HL7_MSH_TOO_SHORT`, `HL7_INVALI
 
 Six kinds of error are thrown, each a top-level export with a `code` from its own registry. Narrow with `instanceof`, then on `code`:
 
-| Error                    | Thrown by                                                                                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Hl7ParseError`          | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                                                                               |
-| `ProfileDefinitionError` | `defineProfile` and `defineConformanceProfile`, for a declaration they refuse                                                                                                        |
-| `SchemaTargetError`      | `emitMessageSchema`, for a target it does not support                                                                                                                                |
-| `Hl7EncodeError`         | `msg.toBytes`, for a character its character set has no byte for, or a set it has no encoder for                                                                                     |
-| `Hl7XmlError`            | `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml`, for a document or message they refuse                                                                                                  |
-| `Hl7UsageError`          | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
+| Error                       | Thrown by                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Hl7ParseError`             | `parseHL7` on one of the four fatal codes, and on any warning under `{ strict: true }`                                                                                               |
+| `Hl7ProfileDefinitionError` | `defineHl7Profile` and `defineConformanceProfile`, for a declaration they refuse                                                                                                     |
+| `SchemaTargetError`         | `emitMessageSchema`, for a target it does not support                                                                                                                                |
+| `Hl7EncodeError`            | `msg.toBytes`, for a character its character set has no byte for, or a set it has no encoder for                                                                                     |
+| `Hl7XmlError`               | `parseHL7Xml`, `xmlDataTypes` and `toHl7Xml`, for a document or message they refuse                                                                                                  |
+| `Hl7UsageError`             | a programming error: a malformed dot-path, `setField` on a segment the message lacks, a bad segment name, removing MSH, or a typed builder missing content its message type requires |
 
 A call the library refuses throws an `Hl7UsageError`, where it once threw a native `TypeError`; its `code` is
-one of `HL7_USAGE_ERROR_CODES`. `ProfileDefinitionError` carries a code from
+one of `HL7_USAGE_ERROR_CODES`. `Hl7ProfileDefinitionError` carries a code from
 `HL7_PROFILE_DEFINITION_ERROR_CODES`, and `SchemaTargetError` one from `HL7_SCHEMA_ERROR_CODES`; it
 echoes the requested target only when the target has the shape of a target name.
 
@@ -91,7 +91,7 @@ Under `{ strict: true }` an escalated Tier-2 warning is thrown as an `Hl7ParseEr
 
 Under `{ strict: true }` every Tier-2 warning is thrown as an `Hl7ParseError` whose `code` is **the warning's own code**, such as `HL7_UNKNOWN_SEGMENT`, not a member of `HL7_FATAL_CODES`. The warning is not also added to `msg.warnings`, and `onWarning` does not fire for it.
 
-So `Hl7ParseError.code` is typed `FatalCode | WarningCode`, not `FatalCode` alone. Test for the fatal codes you handle and treat any other `code` as an escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a `switch` over `err.code` that lists the four fatal codes needs a `default` branch.
+So `Hl7ParseError.code` is typed `Hl7FatalCode | Hl7WarningCode`, not `Hl7FatalCode` alone. Test for the fatal codes you handle and treat any other `code` as an escalated warning: `err.code in HL7_FATAL_CODES` tells the two apart, and a `switch` over `err.code` that lists the four fatal codes needs a `default` branch.
 
 ```ts runnable
 import { HL7_FATAL_CODES, Hl7ParseError, parseHL7 } from "@cosyte/hl7";
@@ -116,10 +116,10 @@ fatal; // => false
 Tier-2 deviations: plain data, not thrown. Accumulated on `msg.warnings` and delivered to any `onWarning` callback in parse order. See the example in [Real-world tolerance](#real-world-tolerance).
 
 ```ts runnable
-import { type Hl7ParseWarning, parseHL7, type WarningCode } from "@cosyte/hl7";
+import { type Hl7ParseWarning, parseHL7, type Hl7WarningCode } from "@cosyte/hl7";
 
 function label(w: Hl7ParseWarning): string {
-  const c: WarningCode = w.code;
+  const c: Hl7WarningCode = w.code;
   switch (c) {
     case "HL7_MLLP_FRAMING_STRIPPED":
       return "framed input";
@@ -133,18 +133,18 @@ function label(w: Hl7ParseWarning): string {
 parseHL7("MSH|^~\\&|A|B|C|D|20260101||ACK|1|P|2.5\rMSA|AA|1\rZZZ|1").warnings.map(label); // => ["unknown segment"]
 ```
 
-Switch on the `WarningCode` union for exhaustive handling: with a `switch-exhaustiveness-check` lint rule, a missing case is reported.
+Switch on the `Hl7WarningCode` union for exhaustive handling: with a `switch-exhaustiveness-check` lint rule, a missing case is reported.
 
-### `ProfileDefinitionError`
+### `Hl7ProfileDefinitionError`
 
-Thrown by `defineProfile()` when the options are structurally invalid, and by `defineConformanceProfile()` for a conformance profile with defects:
+Thrown by `defineHl7Profile()` when the options are structurally invalid, and by `defineConformanceProfile()` for a conformance profile with defects:
 
 ```ts runnable
-import { defineProfile, ProfileDefinitionError } from "@cosyte/hl7";
+import { defineHl7Profile, Hl7ProfileDefinitionError } from "@cosyte/hl7";
 
 let error: unknown;
 try {
-  defineProfile({
+  defineHl7Profile({
     name: "broken",
     customSegments: { AB: { fields: { foo: 1 } } }, // a custom segment must be a Z-segment
   });
@@ -152,11 +152,11 @@ try {
   error = caught;
 }
 
-error instanceof ProfileDefinitionError; // => true
-(error as ProfileDefinitionError).profileName; // => "broken"
+error instanceof Hl7ProfileDefinitionError; // => true
+(error as Hl7ProfileDefinitionError).profileName; // => "broken"
 ```
 
-The cases that make `defineProfile()` throw:
+The cases that make `defineHl7Profile()` throw:
 
 1. **Missing or non-string `name`**: every profile must identify itself.
 2. **Malformed `customSegments` or `segmentOverrides`**: a custom segment must be a Z-segment and an override a standard segment; each field must map to a positive 1-indexed integer; no duplicate field names across merged segments.

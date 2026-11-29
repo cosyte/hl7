@@ -3,8 +3,8 @@
  * Used by vendor-quirks and malformed sweeps to map a filename like
  * `mllp-framing-stripped.hl7` to its expected enum value
  * `HL7_MLLP_FRAMING_STRIPPED`. Pure string transform: does not validate
- * against any enum, so it serves both `WarningCode` and
- * `FatalCode` sweeps.
+ * against any enum, so it serves both `Hl7WarningCode` and
+ * `Hl7FatalCode` sweeps.
  *
  * @example
  * ```ts

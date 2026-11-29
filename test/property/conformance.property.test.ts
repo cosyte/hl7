@@ -24,7 +24,7 @@ import {
   PREDICATE_CONNECTORS,
   PREDICATE_VERBS,
   PROFILE_LEVELS,
-  ProfileDefinitionError,
+  Hl7ProfileDefinitionError,
   defineConformanceProfile,
   parseHL7,
   validateAgainstProfile,
@@ -596,8 +596,8 @@ describe("property: the wider vocabulary and caller-supplied resolutions", () =>
         try {
           defineConformanceProfile(profile);
         } catch (err) {
-          expect(err).toBeInstanceOf(ProfileDefinitionError);
-          expectNothingEchoed((err as ProfileDefinitionError).message);
+          expect(err).toBeInstanceOf(Hl7ProfileDefinitionError);
+          expectNothingEchoed((err as Hl7ProfileDefinitionError).message);
         }
       }),
       RUN_CONFIG,

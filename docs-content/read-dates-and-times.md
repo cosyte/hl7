@@ -211,7 +211,7 @@ pid7?.raw; // => "07/05/1988" /* synthetic */
 `BUILTIN_DATE_FALLBACKS` (ISO 8601 and the US slash forms) is a last resort for `msg.meta.timestamp`
 alone. A format is written from a fixed set of tokens, listed with every rule in the
 [date token grammar](./date-token-grammar.md); there is no two-digit year token, because a wrong
-century moves a birth date by a hundred years without failing. `defineProfile()` refuses a format
+century moves a birth date by a hundred years without failing. `defineHl7Profile()` refuses a format
 the grammar cannot honor when the profile is defined. A built-in vendor profile already carries
 its vendor's formats, and a format passed as an option is tried before a profile's.
 

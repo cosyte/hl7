@@ -130,7 +130,7 @@ findings[0]?.message; // => "PID-8 rep 0 component 1 value is not in the profile
 The engine never throws (a malformed profile gives `HL7_PROFILE_MALFORMED` findings), a valid message
 gives no findings, no finding carries a value from the message, and the message is not changed.
 `defineConformanceProfile(profile)` is the strict alternative for authoring: it throws a
-`ProfileDefinitionError` listing every defect.
+`Hl7ProfileDefinitionError` listing every defect.
 
 A conditional usage can carry a predicate the engine evaluates against the message. Here PID-8 is
 required when a birth date was sent and not permitted when it was not:
