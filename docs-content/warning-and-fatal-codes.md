@@ -11,7 +11,7 @@ Every deviation the parser notices lands in one of two places, and the split is 
 model:
 
 - A **warning** is data on `msg.warnings`. The parse still succeeded and the value is still there.
-  Twenty-one codes, listed below, exported as `HL7_WARNING_CODES`.
+  Sixteen codes, listed below, exported as `HL7_WARNING_CODES`.
 - A **fatal** is a thrown `Hl7ParseError`. The input is not recoverable as HL7 at all. Four codes,
   listed below, exported as `HL7_FATAL_CODES`.
 
@@ -50,14 +50,9 @@ promoted to a thrown `Hl7ParseError` instead, whose `code` is the warning's own 
 | `HL7_UNKNOWN_ESCAPE_SEQUENCE`         | An escape was not recognizable HL7 escape grammar, or ran to end of input unterminated. It is preserved verbatim in the parsed value.                                 |
 | `HL7_TIMESTAMP_FALLBACK_FORMAT`       | A timestamp did not match the strict HL7 shape, but a declared or built-in fallback format resolved it. Not produced by a parse: see below.                           |
 | `HL7_SEGMENT_CASE`                    | A segment identifier carried a lowercase letter. It resolves as the segment it names, and the spelling that arrived is re-emitted unchanged.                          |
-| `HL7_EXTRA_FIELDS`                    | A segment carries more fields than the active profile declares. The extras are preserved on the raw segment rather than dropped.                                      |
 | `HL7_UNKNOWN_SEGMENT`                 | No standard segment carries that name, compared ignoring case, and no active profile claims it as a custom segment either.                                            |
-| `HL7_DUPLICATE_REQUIRED_SEGMENT`      | A segment the active profile marks as a singleton appears more than once. Both copies are kept for you to reconcile.                                                  |
 | `HL7_ENCODING_MISMATCH`               | The encoding characters declared in MSH-2 disagree with the separators the later segments actually used.                                                              |
-| `HL7_MISSING_REQUIRED_FIELD`          | A field the active profile marks as required is absent or empty. Distinct from the fatal raised when MSH itself is missing.                                           |
 | `HL7_MISSING_EXPECTED_GROUP`          | The published structure for this message type gives a minimum of one of some segment or group, and the message carries none of it.                                    |
-| `HL7_OUT_OF_ORDER_SEGMENT`            | A segment appears outside the order the active profile declares for it. Nothing is reordered; the deviation is reported.                                              |
-| `HL7_VERSION_MISMATCH`                | MSH-12 declares an HL7 version that differs from the one a profile or the parse options explicitly expected.                                                          |
 | `HL7_UNKNOWN_CHARSET`                 | MSH-18 or a charset override names a value that HL7 Table 0211 does not contain. Bytes are read as latin1 rather than guessed at.                                     |
 | `HL7_UNSUPPORTED_CHARSET`             | A recognized Table 0211 set was not decoded, either because it is out of scope here or because a strict decode of it failed.                                          |
 | `HL7_ACK_NO_CORRELATION_ID`           | The inbound message carried no MSH-10 control id, so the built acknowledgment leaves MSA-2 empty instead of inventing one.                                            |
@@ -72,12 +67,6 @@ result rather than on `msg.warnings`: `HL7_ACK_NO_CORRELATION_ID` from the ackno
 `HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR` from `identityEvents()`, the two batch codes plus
 `HL7_UNTERMINATED_STREAM_MESSAGE` from `splitBatch()` and `parseStream()`, and
 `HL7_NON_REPEATING_FIELD_REPEATED` from `msg.patient`, on `patient.warnings`.
-
-Five codes are published and exported, but nothing in the library emits them yet: `HL7_EXTRA_FIELDS`,
-`HL7_DUPLICATE_REQUIRED_SEGMENT`, `HL7_MISSING_REQUIRED_FIELD`, `HL7_OUT_OF_ORDER_SEGMENT` and
-`HL7_VERSION_MISMATCH`. Each has a factory function, so the code and its message shape are fixed, but
-no parse, profile or helper raises one today. They are listed so `HL7_WARNING_CODES` has no
-undocumented member; do not write a check that waits for one to arrive.
 
 `HL7_TIMESTAMP_FALLBACK_FORMAT` is another exception, of a different kind: it is a published, stable
 code with no emit site a parse reaches, so it does not appear on `msg.warnings` at all. Read

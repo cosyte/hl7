@@ -705,17 +705,16 @@ describe("links into the generated reference", () => {
 describe("code contract refusals", () => {
   it("refuses a code the source defines but the reference page omits, printing the code", () => {
     const docs = newTree();
-    // Every mention goes, the table row and the note on codes nothing emits yet, so the page
-    // names the code nowhere.
+    // Every mention goes, so the page names the code nowhere.
     const text = page(docs, "warning-and-fatal-codes.md");
-    expect(text).toContain("`HL7_EXTRA_FIELDS`");
+    expect(text).toContain("`HL7_SEGMENT_CASE`");
     writeFileSync(
       join(docs, "warning-and-fatal-codes.md"),
-      text.replaceAll("`HL7_EXTRA_FIELDS`", "`EXTRA__FIELDS`"),
+      text.replaceAll("`HL7_SEGMENT_CASE`", "`SEGMENT__CASE`"),
     );
     const r = run(docs);
     expect(r.code).not.toBe(0);
-    expect(r.output).toContain("HL7_EXTRA_FIELDS is defined in the source registries but absent");
+    expect(r.output).toContain("HL7_SEGMENT_CASE is defined in the source registries but absent");
   });
 
   it("refuses a code on the page that no source registry defines, printing the code", () => {

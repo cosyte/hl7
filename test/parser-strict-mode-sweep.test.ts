@@ -41,10 +41,8 @@ const fixtures = readdirSync(VQ_DIR)
 /**
  * Warning codes the lenient parser actively emits today. Derived by probing
  * every fixture and recording which `msg.warnings` codes surface. Other codes
- * in `src/parser/warnings.ts::HL7_WARNING_CODES` have factory functions but no
- * call site in the parser pipeline (HL7_EXTRA_FIELDS,
- * HL7_DUPLICATE_REQUIRED_SEGMENT, HL7_MISSING_REQUIRED_FIELD, HL7_OUT_OF_ORDER_SEGMENT,
- * HL7_VERSION_MISMATCH, HL7_TIMESTAMP_FALLBACK_FORMAT).
+ * in `src/parser/warnings.ts::HL7_WARNING_CODES` are emitted by another surface, or
+ * (HL7_TIMESTAMP_FALLBACK_FORMAT) by no call site a parse reaches.
  *
  * When a future plan wires one of those factories into the parser, move its
  * code from the `NON_EMITTING_CODES` set into `EMITTING_CODES` and the
@@ -89,8 +87,8 @@ function optionsFor(file: string, extra?: ParseOptions): ParseOptions {
 }
 
 describe("vendor-quirks fixture sweep", () => {
-  it("the directory contains exactly 13 fixtures (one per HL7_WARNING_CODES entry)", () => {
-    expect(fixtures).toHaveLength(13);
+  it("the directory contains exactly 8 fixtures (one per HL7_WARNING_CODES entry)", () => {
+    expect(fixtures).toHaveLength(8);
   });
 
   describe.each(fixtures)("vendor-quirks/%s", (file) => {

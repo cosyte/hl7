@@ -4,27 +4,22 @@ import {
   HL7_WARNING_CODES,
   type WarningCode,
   ackNoCorrelationId,
-  duplicateRequiredSegment,
   encodingMismatch,
-  extraFields,
   fieldWhitespaceTrimmed,
-  missingRequiredField,
   mllpFramingStripped,
   nonRepeatingFieldRepeated,
-  outOfOrderSegment,
   segmentCase,
   timestampFallbackFormat,
   unknownCharset,
   unknownEscapeSequence,
   unknownSegment,
   unterminatedEscapeSequence,
-  versionMismatch,
 } from "../src/parser/warnings.js";
 
 describe("parser/warnings: registry + factories", () => {
-  it("HL7_WARNING_CODES has exactly 21 entries with matching key/value strings", () => {
+  it("HL7_WARNING_CODES has exactly 16 entries with matching key/value strings", () => {
     const entries = Object.entries(HL7_WARNING_CODES);
-    expect(entries).toHaveLength(21);
+    expect(entries).toHaveLength(16);
     for (const [k, v] of entries) expect(k).toBe(v);
   });
 
@@ -48,25 +43,20 @@ describe("parser/warnings: registry + factories", () => {
     expect(w.message).toMatch(/1 trailing/);
   });
 
-  it("all 14 factories produce warnings whose code matches the factory identity", () => {
+  it("all 9 factories produce warnings whose code matches the factory identity", () => {
     const cases = [
       [mllpFramingStripped({ segmentIndex: 0 }), "HL7_MLLP_FRAMING_STRIPPED"],
       [fieldWhitespaceTrimmed({ segmentIndex: 0 }, 1, 0), "HL7_FIELD_WHITESPACE_TRIMMED"],
       [unknownEscapeSequence({ segmentIndex: 0 }, "Z99"), "HL7_UNKNOWN_ESCAPE_SEQUENCE"],
       [timestampFallbackFormat({ segmentIndex: 0 }, "ISO"), "HL7_TIMESTAMP_FALLBACK_FORMAT"],
       [segmentCase({ segmentIndex: 0 }, "pid"), "HL7_SEGMENT_CASE"],
-      [extraFields({ segmentIndex: 0 }, "PID", 3), "HL7_EXTRA_FIELDS"],
       [unknownSegment({ segmentIndex: 0 }, "ZZZ"), "HL7_UNKNOWN_SEGMENT"],
-      [duplicateRequiredSegment({ segmentIndex: 0 }, "MSH"), "HL7_DUPLICATE_REQUIRED_SEGMENT"],
       [encodingMismatch({ segmentIndex: 0 }, "detail"), "HL7_ENCODING_MISMATCH"],
-      [missingRequiredField({ segmentIndex: 0 }, "MSH", 3), "HL7_MISSING_REQUIRED_FIELD"],
-      [outOfOrderSegment({ segmentIndex: 0 }, "EVN"), "HL7_OUT_OF_ORDER_SEGMENT"],
-      [versionMismatch({ segmentIndex: 0 }, "2.9", "2.8"), "HL7_VERSION_MISMATCH"],
       [unknownCharset({ segmentIndex: 0 }, "ISO IR 999"), "HL7_UNKNOWN_CHARSET"],
       [ackNoCorrelationId({ segmentIndex: 0 }), "HL7_ACK_NO_CORRELATION_ID"],
     ] as const;
     for (const [w, expected] of cases) expect(w.code).toBe(expected);
-    expect(cases).toHaveLength(14);
+    expect(cases).toHaveLength(9);
   });
 
   it("nonRepeatingFieldRepeated names the field and the count, and withholds a malformed name", () => {

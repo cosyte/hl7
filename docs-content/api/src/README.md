@@ -16949,17 +16949,9 @@ magic-string comparisons for consumers.
 
 > `readonly` **HL7\_BATCH\_MISSING\_TRAILER**: `"HL7_BATCH_MISSING_TRAILER"` = `"HL7_BATCH_MISSING_TRAILER"`
 
-##### HL7\_DUPLICATE\_REQUIRED\_SEGMENT
-
-> `readonly` **HL7\_DUPLICATE\_REQUIRED\_SEGMENT**: `"HL7_DUPLICATE_REQUIRED_SEGMENT"` = `"HL7_DUPLICATE_REQUIRED_SEGMENT"`
-
 ##### HL7\_ENCODING\_MISMATCH
 
 > `readonly` **HL7\_ENCODING\_MISMATCH**: `"HL7_ENCODING_MISMATCH"` = `"HL7_ENCODING_MISMATCH"`
-
-##### HL7\_EXTRA\_FIELDS
-
-> `readonly` **HL7\_EXTRA\_FIELDS**: `"HL7_EXTRA_FIELDS"` = `"HL7_EXTRA_FIELDS"`
 
 ##### HL7\_FIELD\_WHITESPACE\_TRIMMED
 
@@ -16973,10 +16965,6 @@ magic-string comparisons for consumers.
 
 > `readonly` **HL7\_MISSING\_EXPECTED\_GROUP**: `"HL7_MISSING_EXPECTED_GROUP"` = `"HL7_MISSING_EXPECTED_GROUP"`
 
-##### HL7\_MISSING\_REQUIRED\_FIELD
-
-> `readonly` **HL7\_MISSING\_REQUIRED\_FIELD**: `"HL7_MISSING_REQUIRED_FIELD"` = `"HL7_MISSING_REQUIRED_FIELD"`
-
 ##### HL7\_MLLP\_FRAMING\_STRIPPED
 
 > `readonly` **HL7\_MLLP\_FRAMING\_STRIPPED**: `"HL7_MLLP_FRAMING_STRIPPED"` = `"HL7_MLLP_FRAMING_STRIPPED"`
@@ -16984,10 +16972,6 @@ magic-string comparisons for consumers.
 ##### HL7\_NON\_REPEATING\_FIELD\_REPEATED
 
 > `readonly` **HL7\_NON\_REPEATING\_FIELD\_REPEATED**: `"HL7_NON_REPEATING_FIELD_REPEATED"` = `"HL7_NON_REPEATING_FIELD_REPEATED"`
-
-##### HL7\_OUT\_OF\_ORDER\_SEGMENT
-
-> `readonly` **HL7\_OUT\_OF\_ORDER\_SEGMENT**: `"HL7_OUT_OF_ORDER_SEGMENT"` = `"HL7_OUT_OF_ORDER_SEGMENT"`
 
 ##### HL7\_SEGMENT\_CASE
 
@@ -17016,10 +17000,6 @@ magic-string comparisons for consumers.
 ##### HL7\_UNTERMINATED\_STREAM\_MESSAGE
 
 > `readonly` **HL7\_UNTERMINATED\_STREAM\_MESSAGE**: `"HL7_UNTERMINATED_STREAM_MESSAGE"` = `"HL7_UNTERMINATED_STREAM_MESSAGE"`
-
-##### HL7\_VERSION\_MISMATCH
-
-> `readonly` **HL7\_VERSION\_MISMATCH**: `"HL7_VERSION_MISMATCH"` = `"HL7_VERSION_MISMATCH"`
 
 #### Example
 
@@ -17662,17 +17642,9 @@ value the prefixed code it became, so a comparison written through this object k
 
 > `readonly` **BATCH\_MISSING\_TRAILER**: `"HL7_BATCH_MISSING_TRAILER"` = `HL7_WARNING_CODES.HL7_BATCH_MISSING_TRAILER`
 
-##### ~~DUPLICATE\_REQUIRED\_SEGMENT~~
-
-> `readonly` **DUPLICATE\_REQUIRED\_SEGMENT**: `"HL7_DUPLICATE_REQUIRED_SEGMENT"` = `HL7_WARNING_CODES.HL7_DUPLICATE_REQUIRED_SEGMENT`
-
 ##### ~~ENCODING\_MISMATCH~~
 
 > `readonly` **ENCODING\_MISMATCH**: `"HL7_ENCODING_MISMATCH"` = `HL7_WARNING_CODES.HL7_ENCODING_MISMATCH`
-
-##### ~~EXTRA\_FIELDS~~
-
-> `readonly` **EXTRA\_FIELDS**: `"HL7_EXTRA_FIELDS"` = `HL7_WARNING_CODES.HL7_EXTRA_FIELDS`
 
 ##### ~~FIELD\_WHITESPACE\_TRIMMED~~
 
@@ -17686,10 +17658,6 @@ value the prefixed code it became, so a comparison written through this object k
 
 > `readonly` **MISSING\_EXPECTED\_GROUP**: `"HL7_MISSING_EXPECTED_GROUP"` = `HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP`
 
-##### ~~MISSING\_REQUIRED\_FIELD~~
-
-> `readonly` **MISSING\_REQUIRED\_FIELD**: `"HL7_MISSING_REQUIRED_FIELD"` = `HL7_WARNING_CODES.HL7_MISSING_REQUIRED_FIELD`
-
 ##### ~~MLLP\_FRAMING\_STRIPPED~~
 
 > `readonly` **MLLP\_FRAMING\_STRIPPED**: `"HL7_MLLP_FRAMING_STRIPPED"` = `HL7_WARNING_CODES.HL7_MLLP_FRAMING_STRIPPED`
@@ -17697,10 +17665,6 @@ value the prefixed code it became, so a comparison written through this object k
 ##### ~~NON\_REPEATING\_FIELD\_REPEATED~~
 
 > `readonly` **NON\_REPEATING\_FIELD\_REPEATED**: `"HL7_NON_REPEATING_FIELD_REPEATED"` = `HL7_WARNING_CODES.HL7_NON_REPEATING_FIELD_REPEATED`
-
-##### ~~OUT\_OF\_ORDER\_SEGMENT~~
-
-> `readonly` **OUT\_OF\_ORDER\_SEGMENT**: `"HL7_OUT_OF_ORDER_SEGMENT"` = `HL7_WARNING_CODES.HL7_OUT_OF_ORDER_SEGMENT`
 
 ##### ~~SEGMENT\_CASE~~
 
@@ -17729,10 +17693,6 @@ value the prefixed code it became, so a comparison written through this object k
 ##### ~~UNTERMINATED\_STREAM\_MESSAGE~~
 
 > `readonly` **UNTERMINATED\_STREAM\_MESSAGE**: `"HL7_UNTERMINATED_STREAM_MESSAGE"` = `HL7_WARNING_CODES.HL7_UNTERMINATED_STREAM_MESSAGE`
-
-##### ~~VERSION\_MISMATCH~~
-
-> `readonly` **VERSION\_MISMATCH**: `"HL7_VERSION_MISMATCH"` = `HL7_WARNING_CODES.HL7_VERSION_MISMATCH`
 
 #### Deprecated
 
@@ -18965,38 +18925,6 @@ dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 })?.toISOString();
 
 ***
 
-### duplicateRequiredSegment()
-
-> **duplicateRequiredSegment**(`position`, `segmentName`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build a `HL7_DUPLICATE_REQUIRED_SEGMENT` warning. Emitted when a segment the
-profile marks as singleton appears more than once (e.g. two `MSH`
-segments). The parser keeps both; the warning alerts the consumer to
-potential sender bugs.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { duplicateRequiredSegment } from "@cosyte/hl7";
-const w = duplicateRequiredSegment({ segmentIndex: 1 }, "MSH");
-```
-
-***
-
 ### emitMessageSchema()
 
 > **emitMessageSchema**(`target`): `string`
@@ -19780,41 +19708,6 @@ const w = encodingMismatch({ segmentIndex: 0 }, "MSH-2 declares ^~\\& but segmen
 
 ***
 
-### extraFields()
-
-> **extraFields**(`position`, `segmentName`, `extraCount`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build an `HL7_EXTRA_FIELDS` warning. Emitted when a segment contains more
-fields than the profile definition (or HL7 spec) declares: the extras
-are preserved on `RawSegment.fields` but flagged for consumers.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-##### extraCount
-
-`number`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { extraFields } from "@cosyte/hl7";
-const w = extraFields({ segmentIndex: 4 }, "PID", 3);
-```
-
-***
-
 ### fieldWhitespaceTrimmed()
 
 > **fieldWhitespaceTrimmed**(`position`, `leadingCount`, `trailingCount`): [`Hl7ParseWarning`](#hl7parsewarning)
@@ -20231,41 +20124,6 @@ const w = missingExpectedGroup(
 
 ***
 
-### missingRequiredField()
-
-> **missingRequiredField**(`position`, `segmentName`, `fieldIndex`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build a `HL7_MISSING_REQUIRED_FIELD` warning. Emitted when a field the active
-profile marks as required is empty or missing. Distinct from the
-`HL7_NO_MSH_SEGMENT` fatal, which escalates a missing MSH altogether.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-##### fieldIndex
-
-`number`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { missingRequiredField } from "@cosyte/hl7";
-const w = missingRequiredField({ segmentIndex: 0, fieldIndex: 3 }, "MSH", 3);
-```
-
-***
-
 ### missingRequiredSegment()
 
 > **missingRequiredSegment**(`position`, `messageType`, `segmentName`, `structureId`): [`Hl7ParseWarning`](#hl7parsewarning)
@@ -20387,37 +20245,6 @@ The message carries only the segment id, the field number and the count, never a
 ```ts
 import { nonRepeatingFieldRepeated } from "@cosyte/hl7";
 const w = nonRepeatingFieldRepeated({ segmentIndex: 1, fieldIndex: 35 }, "PID", 35, 2);
-```
-
-***
-
-### outOfOrderSegment()
-
-> **outOfOrderSegment**(`position`, `segmentName`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build an `HL7_OUT_OF_ORDER_SEGMENT` warning. Emitted when a segment appears
-outside the order the active profile declares (e.g. `EVN` appearing
-before `MSH` in a typical ADT message).
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### segmentName
-
-`string`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { outOfOrderSegment } from "@cosyte/hl7";
-const w = outOfOrderSegment({ segmentIndex: 2 }, "EVN");
 ```
 
 ***
@@ -23708,41 +23535,6 @@ const result = validateMessageStructure(parseHL7(raw));
 result.validated; // false for a message type the registry does not model
 result.structureId; // e.g. "ADT_A01-A": the variant the findings are against
 result.findings.map((f) => f.code);
-```
-
-***
-
-### versionMismatch()
-
-> **versionMismatch**(`position`, `declared`, `expected`): [`Hl7ParseWarning`](#hl7parsewarning)
-
-Build a `HL7_VERSION_MISMATCH` warning. Emitted when MSH-12 declares an HL7
-version that does not match what the active profile or `ParseOptions`
-expected.
-
-#### Parameters
-
-##### position
-
-[`Hl7Position`](#hl7position)
-
-##### declared
-
-`string`
-
-##### expected
-
-`string`
-
-#### Returns
-
-[`Hl7ParseWarning`](#hl7parsewarning)
-
-#### Example
-
-```ts
-import { versionMismatch } from "@cosyte/hl7";
-const w = versionMismatch({ segmentIndex: 0, fieldIndex: 12 }, "2.9", "2.5");
 ```
 
 ***

@@ -27,7 +27,7 @@ The picture is less empty than "no tables ship". Read from the source at commit 
 | 0211 Alternate character sets                     | a registry the parser resolves MSH-18 against, built on the first message that declares a set                 | `src/parser/charset.ts`                      |
 | 0076 Message type, 0003 Event type                | no table; the message structure registry keys on the code and event pairs of the vendored HL7 v2+ publication | `src/parser/generated/message-structures.ts` |
 | 0103 Processing ID                                | no table; `buildMessage` and `buildAck` default MSH-11 to `P`, and nothing checks it                          | `src/builder/`                               |
-| 0104 Version ID                                   | no table; MSH-12 is compared only against a version the caller expects (`HL7_VERSION_MISMATCH`)               | `src/parser/`                                |
+| 0104 Version ID                                   | no table; nothing compares MSH-12 with a version the caller expects                                           | `src/parser/`                                |
 
 The reader surfaces MSA-1 and ERR-3 verbatim and looks nothing up (`src/helpers/acknowledgment.ts`).
 The QAK segment is recognized by name and not modeled.

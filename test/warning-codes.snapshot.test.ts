@@ -53,16 +53,12 @@ describe("public API: HL7_WARNING_CODES surface is stable", () => {
         "HL7_ACK_NO_CORRELATION_ID",
         "HL7_BATCH_COUNT_MISMATCH",
         "HL7_BATCH_MISSING_TRAILER",
-        "HL7_DUPLICATE_REQUIRED_SEGMENT",
         "HL7_ENCODING_MISMATCH",
-        "HL7_EXTRA_FIELDS",
         "HL7_FIELD_WHITESPACE_TRIMMED",
         "HL7_MERGE_MISSING_PRIOR_OR_SURVIVOR",
         "HL7_MISSING_EXPECTED_GROUP",
-        "HL7_MISSING_REQUIRED_FIELD",
         "HL7_MLLP_FRAMING_STRIPPED",
         "HL7_NON_REPEATING_FIELD_REPEATED",
-        "HL7_OUT_OF_ORDER_SEGMENT",
         "HL7_SEGMENT_CASE",
         "HL7_TIMESTAMP_FALLBACK_FORMAT",
         "HL7_UNKNOWN_CHARSET",
@@ -70,7 +66,6 @@ describe("public API: HL7_WARNING_CODES surface is stable", () => {
         "HL7_UNKNOWN_SEGMENT",
         "HL7_UNSUPPORTED_CHARSET",
         "HL7_UNTERMINATED_STREAM_MESSAGE",
-        "HL7_VERSION_MISMATCH",
       ]
     `);
   });
@@ -79,8 +74,8 @@ describe("public API: HL7_WARNING_CODES surface is stable", () => {
     for (const [k, v] of Object.entries(HL7_WARNING_CODES)) expect(k).toBe(v);
   });
 
-  it("there are exactly 21 Tier-2 warning codes", () => {
-    expect(Object.keys(HL7_WARNING_CODES)).toHaveLength(21);
+  it("there are exactly 16 Tier-2 warning codes", () => {
+    expect(Object.keys(HL7_WARNING_CODES)).toHaveLength(16);
   });
 });
 

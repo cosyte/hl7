@@ -98,20 +98,6 @@ function body(segments) {
   writeFileSync(path.join(OUT_DIR, "segment-case.hl7"), raw);
 }
 
-// ─── HL7_EXTRA_FIELDS ─────────────────────────────────────────────────────────
-// EVN padded beyond its spec width. NOTE: parser has no emit site for
-// `extraFields`: all field excess is preserved without warning. Fixture
-// authored for future completeness.
-{
-  const raw = body([
-    "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260419100000||ADT^A01^ADT_A01|MSGVQ006|P|2.5",
-    "EVN|A01|20260419100000|||extra1|extra2|extra3|extra4|extra5",
-    "PID|1||MRN-VQ-006^^^HOSP^MR||Doe^John||19800101|M",
-    "PV1|1|I|UNIT^^^HOSP",
-  ]);
-  writeFileSync(path.join(OUT_DIR, "extra-fields.hl7"), raw);
-}
-
 // ─── HL7_UNKNOWN_SEGMENT ──────────────────────────────────────────────────────
 // Z-segment with no profile claim: fires HL7_UNKNOWN_SEGMENT in the lenient path.
 {
@@ -123,20 +109,6 @@ function body(segments) {
     "ZZZ|1|customField",
   ]);
   writeFileSync(path.join(OUT_DIR, "unknown-segment.hl7"), raw);
-}
-
-// ─── HL7_DUPLICATE_REQUIRED_SEGMENT ───────────────────────────────────────────
-// Two MSH segments. NOTE: parser has no emit site: the duplicate flows
-// through as a raw second segment. Fixture authored for future completeness.
-{
-  const raw = body([
-    "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260419100000||ADT^A01^ADT_A01|MSGVQ008|P|2.5",
-    "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260419100001||ADT^A01^ADT_A01|MSGVQ008B|P|2.5",
-    "EVN|A01|20260419100000",
-    "PID|1||MRN-VQ-008^^^HOSP^MR||Doe^John||19800101|M",
-    "PV1|1|I|UNIT^^^HOSP",
-  ]);
-  writeFileSync(path.join(OUT_DIR, "duplicate-required-segment.hl7"), raw);
 }
 
 // ─── HL7_ENCODING_MISMATCH ────────────────────────────────────────────────────
@@ -153,47 +125,6 @@ function body(segments) {
     "PV1|1|I|UNIT^^^HOSP",
   ]);
   writeFileSync(path.join(OUT_DIR, "encoding-mismatch.hl7"), raw);
-}
-
-// ─── HL7_MISSING_REQUIRED_FIELD ───────────────────────────────────────────────
-// MSH-9 empty. NOTE: parser has no emit site: no required-field schema is
-// wired at lenient-default level. Fixture authored for future completeness.
-{
-  const raw = body([
-    "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260419100000|||MSGVQ010|P|2.5",
-    "EVN|A01|20260419100000",
-    "PID|1||MRN-VQ-010^^^HOSP^MR||Doe^John||19800101|M",
-    "PV1|1|I|UNIT^^^HOSP",
-  ]);
-  writeFileSync(path.join(OUT_DIR, "missing-required-field.hl7"), raw);
-}
-
-// ─── HL7_OUT_OF_ORDER_SEGMENT ─────────────────────────────────────────────────
-// PID before EVN. NOTE: parser has no emit site: segment ordering is not
-// validated at the lenient-default level. Fixture authored for future
-// completeness.
-{
-  const raw = body([
-    "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260419100000||ADT^A01^ADT_A01|MSGVQ011|P|2.5",
-    "PID|1||MRN-VQ-011^^^HOSP^MR||Doe^John||19800101|M",
-    "EVN|A01|20260419100000",
-    "PV1|1|I|UNIT^^^HOSP",
-  ]);
-  writeFileSync(path.join(OUT_DIR, "out-of-order-segment.hl7"), raw);
-}
-
-// ─── HL7_VERSION_MISMATCH ─────────────────────────────────────────────────────
-// MSH-12 = 2.9. NOTE: parser has no emit site: there is no anchored
-// "expected version" anywhere in the lenient default path. Fixture authored
-// for future completeness.
-{
-  const raw = body([
-    "MSH|^~\\&|SENDAPP|SENDFAC|RECVAPP|RECVFAC|20260419100000||ADT^A01^ADT_A01|MSGVQ012|P|2.9",
-    "EVN|A01|20260419100000",
-    "PID|1||MRN-VQ-012^^^HOSP^MR||Doe^John||19800101|M",
-    "PV1|1|I|UNIT^^^HOSP",
-  ]);
-  writeFileSync(path.join(OUT_DIR, "version-mismatch.hl7"), raw);
 }
 
 // ─── HL7_UNKNOWN_CHARSET ──────────────────────────────────────────────────────

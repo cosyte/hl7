@@ -69,7 +69,6 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "detectAckMode",
   "downgradePositiveAck",
   "dtmToDate",
-  "duplicateRequiredSegment",
   "encodeCe",
   "encodeComposite",
   "encodeCompositeReps",
@@ -85,7 +84,6 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "encodeXpn",
   "encodeXtn",
   "encodingMismatch",
-  "extraFields",
   "fieldWhitespaceTrimmed",
   "formatDtm",
   "getDefaultProfile",
@@ -93,9 +91,7 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "isPositiveAck",
   "mergeMissingPriorOrSurvivor",
   "missingExpectedGroup",
-  "missingRequiredField",
   "mllpFramingStripped",
-  "outOfOrderSegment",
   "parseCe",
   "parseCwe",
   "parseCx",
@@ -132,12 +128,11 @@ const PREVIOUS_VALUE_EXPORTS: readonly string[] = [
   "unterminatedStreamMessage",
   "usageOutcomes",
   "validateAgainstProfile",
-  "versionMismatch",
 ];
 
 describe("AC17: the entry point still exports everything it used to", () => {
-  it("exports all 108 previously exported values", () => {
-    expect(PREVIOUS_VALUE_EXPORTS).toHaveLength(108);
+  it("exports all 103 previously exported values", () => {
+    expect(PREVIOUS_VALUE_EXPORTS).toHaveLength(103);
     const surface = new Set(Object.keys(hl7));
     const missing = PREVIOUS_VALUE_EXPORTS.filter((name) => !surface.has(name));
     expect(missing).toEqual([]);
@@ -154,8 +149,8 @@ describe("AC17: the entry point still exports everything it used to", () => {
     expect(w.message).toContain("OBR/OBX");
   });
 
-  it("the warning code set lost no code: 21, one added since, none renamed or removed", () => {
-    expect(Object.keys(hl7.HL7_WARNING_CODES)).toHaveLength(21);
+  it("the warning code set: 16, after five codes nothing emitted were removed", () => {
+    expect(Object.keys(hl7.HL7_WARNING_CODES)).toHaveLength(16);
     expect(hl7.HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP).toBe("HL7_MISSING_EXPECTED_GROUP");
   });
 });

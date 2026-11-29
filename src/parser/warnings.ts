@@ -56,14 +56,9 @@ export const HL7_WARNING_CODES = {
   HL7_UNKNOWN_ESCAPE_SEQUENCE: "HL7_UNKNOWN_ESCAPE_SEQUENCE",
   HL7_TIMESTAMP_FALLBACK_FORMAT: "HL7_TIMESTAMP_FALLBACK_FORMAT",
   HL7_SEGMENT_CASE: "HL7_SEGMENT_CASE",
-  HL7_EXTRA_FIELDS: "HL7_EXTRA_FIELDS",
   HL7_UNKNOWN_SEGMENT: "HL7_UNKNOWN_SEGMENT",
-  HL7_DUPLICATE_REQUIRED_SEGMENT: "HL7_DUPLICATE_REQUIRED_SEGMENT",
   HL7_ENCODING_MISMATCH: "HL7_ENCODING_MISMATCH",
-  HL7_MISSING_REQUIRED_FIELD: "HL7_MISSING_REQUIRED_FIELD",
   HL7_MISSING_EXPECTED_GROUP: "HL7_MISSING_EXPECTED_GROUP",
-  HL7_OUT_OF_ORDER_SEGMENT: "HL7_OUT_OF_ORDER_SEGMENT",
-  HL7_VERSION_MISMATCH: "HL7_VERSION_MISMATCH",
   HL7_UNKNOWN_CHARSET: "HL7_UNKNOWN_CHARSET",
   HL7_UNSUPPORTED_CHARSET: "HL7_UNSUPPORTED_CHARSET",
   HL7_ACK_NO_CORRELATION_ID: "HL7_ACK_NO_CORRELATION_ID",
@@ -86,14 +81,9 @@ export const WARNING_CODES = {
   UNKNOWN_ESCAPE_SEQUENCE: HL7_WARNING_CODES.HL7_UNKNOWN_ESCAPE_SEQUENCE,
   TIMESTAMP_FALLBACK_FORMAT: HL7_WARNING_CODES.HL7_TIMESTAMP_FALLBACK_FORMAT,
   SEGMENT_CASE: HL7_WARNING_CODES.HL7_SEGMENT_CASE,
-  EXTRA_FIELDS: HL7_WARNING_CODES.HL7_EXTRA_FIELDS,
   UNKNOWN_SEGMENT: HL7_WARNING_CODES.HL7_UNKNOWN_SEGMENT,
-  DUPLICATE_REQUIRED_SEGMENT: HL7_WARNING_CODES.HL7_DUPLICATE_REQUIRED_SEGMENT,
   ENCODING_MISMATCH: HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
-  MISSING_REQUIRED_FIELD: HL7_WARNING_CODES.HL7_MISSING_REQUIRED_FIELD,
   MISSING_EXPECTED_GROUP: HL7_WARNING_CODES.HL7_MISSING_EXPECTED_GROUP,
-  OUT_OF_ORDER_SEGMENT: HL7_WARNING_CODES.HL7_OUT_OF_ORDER_SEGMENT,
-  VERSION_MISMATCH: HL7_WARNING_CODES.HL7_VERSION_MISMATCH,
   UNKNOWN_CHARSET: HL7_WARNING_CODES.HL7_UNKNOWN_CHARSET,
   UNSUPPORTED_CHARSET: HL7_WARNING_CODES.HL7_UNSUPPORTED_CHARSET,
   ACK_NO_CORRELATION_ID: HL7_WARNING_CODES.HL7_ACK_NO_CORRELATION_ID,
@@ -350,29 +340,6 @@ export function segmentCase(position: Hl7Position, observed: string): Hl7ParseWa
 }
 
 /**
- * Build an `HL7_EXTRA_FIELDS` warning. Emitted when a segment contains more
- * fields than the profile definition (or HL7 spec) declares: the extras
- * are preserved on `RawSegment.fields` but flagged for consumers.
- *
- * @example
- * ```ts
- * import { extraFields } from "@cosyte/hl7";
- * const w = extraFields({ segmentIndex: 4 }, "PID", 3);
- * ```
- */
-export function extraFields(
-  position: Hl7Position,
-  segmentName: string,
-  extraCount: number,
-): Hl7ParseWarning {
-  return {
-    code: HL7_WARNING_CODES.HL7_EXTRA_FIELDS,
-    message: `Segment "${safeDerivedToken(segmentName, "segmentId")}" has ${String(extraCount)} more field(s) than the profile declares.`,
-    position,
-  };
-}
-
-/**
  * Build an `HL7_UNKNOWN_SEGMENT` warning. Emitted when a segment identifier is
  * not in the HL7 spec's standard set and not registered in the active
  * profile's `customSegments`.
@@ -402,29 +369,6 @@ export function unknownSegment(position: Hl7Position, segmentName: string): Hl7P
 }
 
 /**
- * Build a `HL7_DUPLICATE_REQUIRED_SEGMENT` warning. Emitted when a segment the
- * profile marks as singleton appears more than once (e.g. two `MSH`
- * segments). The parser keeps both; the warning alerts the consumer to
- * potential sender bugs.
- *
- * @example
- * ```ts
- * import { duplicateRequiredSegment } from "@cosyte/hl7";
- * const w = duplicateRequiredSegment({ segmentIndex: 1 }, "MSH");
- * ```
- */
-export function duplicateRequiredSegment(
-  position: Hl7Position,
-  segmentName: string,
-): Hl7ParseWarning {
-  return {
-    code: HL7_WARNING_CODES.HL7_DUPLICATE_REQUIRED_SEGMENT,
-    message: `Required singleton segment "${safeDerivedToken(segmentName, "segmentId")}" appears more than once.`,
-    position,
-  };
-}
-
-/**
  * Build an `HL7_ENCODING_MISMATCH` warning. Emitted when the MSH-2 encoding
  * characters declared by the sender do not match what the parser observed
  * downstream (e.g. the sender declares `^~\&` but uses `!@#$` as actual
@@ -440,29 +384,6 @@ export function encodingMismatch(position: Hl7Position, detail: string): Hl7Pars
   return {
     code: HL7_WARNING_CODES.HL7_ENCODING_MISMATCH,
     message: `Encoding mismatch: ${detail}`,
-    position,
-  };
-}
-
-/**
- * Build a `HL7_MISSING_REQUIRED_FIELD` warning. Emitted when a field the active
- * profile marks as required is empty or missing. Distinct from the
- * `HL7_NO_MSH_SEGMENT` fatal, which escalates a missing MSH altogether.
- *
- * @example
- * ```ts
- * import { missingRequiredField } from "@cosyte/hl7";
- * const w = missingRequiredField({ segmentIndex: 0, fieldIndex: 3 }, "MSH", 3);
- * ```
- */
-export function missingRequiredField(
-  position: Hl7Position,
-  segmentName: string,
-  fieldIndex: number,
-): Hl7ParseWarning {
-  return {
-    code: HL7_WARNING_CODES.HL7_MISSING_REQUIRED_FIELD,
-    message: `Required field ${safeDerivedToken(segmentName, "segmentId")}-${String(fieldIndex)} is missing or empty.`,
     position,
   };
 }
@@ -547,48 +468,6 @@ export function missingRequiredSegment(
     message:
       `Message type "${safeDerivedToken(messageType, "messageType")}" is missing segment "${segmentName}", ` +
       `${source}; message may be truncated or misrouted.`,
-    position,
-  };
-}
-
-/**
- * Build an `HL7_OUT_OF_ORDER_SEGMENT` warning. Emitted when a segment appears
- * outside the order the active profile declares (e.g. `EVN` appearing
- * before `MSH` in a typical ADT message).
- *
- * @example
- * ```ts
- * import { outOfOrderSegment } from "@cosyte/hl7";
- * const w = outOfOrderSegment({ segmentIndex: 2 }, "EVN");
- * ```
- */
-export function outOfOrderSegment(position: Hl7Position, segmentName: string): Hl7ParseWarning {
-  return {
-    code: HL7_WARNING_CODES.HL7_OUT_OF_ORDER_SEGMENT,
-    message: `Segment "${safeDerivedToken(segmentName, "segmentId")}" appears out of the order declared by the active profile.`,
-    position,
-  };
-}
-
-/**
- * Build a `HL7_VERSION_MISMATCH` warning. Emitted when MSH-12 declares an HL7
- * version that does not match what the active profile or `ParseOptions`
- * expected.
- *
- * @example
- * ```ts
- * import { versionMismatch } from "@cosyte/hl7";
- * const w = versionMismatch({ segmentIndex: 0, fieldIndex: 12 }, "2.9", "2.5");
- * ```
- */
-export function versionMismatch(
-  position: Hl7Position,
-  declared: string,
-  expected: string,
-): Hl7ParseWarning {
-  return {
-    code: HL7_WARNING_CODES.HL7_VERSION_MISMATCH,
-    message: `HL7 version mismatch: message declares "${safeDerivedToken(declared, "version")}", expected "${expected}".`,
     position,
   };
 }
