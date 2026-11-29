@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseHL7 } from "../src/index.js";
-import { toDate, toISO, toObject } from "../src/parser/date-conversion.js";
+import { toDate, toDateParts, toISO, toObject } from "../src/parser/date-conversion.js";
 import type { ToDateOptions } from "../src/parser/date-conversion.js";
 import { dtmToDate, formatDtm, parseDtm, parseDtmCascade } from "../src/parser/dates.js";
 import type { DtmParts, DtmToDateOptions } from "../src/parser/dates.js";
@@ -42,16 +42,16 @@ describe("conversion surface: shared case table", () => {
   it("R1 year-precision value: toObject has exactly {year}, toISO is the 4-digit year", () => {
     const parts = parseDtm("1970");
 
-    expect(toObject(parts)).toEqual({ year: 1970 });
-    expect(Object.keys(toObject(parts) ?? {})).toEqual(["year"]);
+    expect(toDateParts(parts)).toEqual({ year: 1970 });
+    expect(Object.keys(toDateParts(parts) ?? {})).toEqual(["year"]);
     expect(toISO(parts)).toBe("1970");
   });
 
   it("R2 day-precision, no offset: exactly {year,month,day}, no trailing Z, no Date", () => {
     const parts = parseDtm("19880705");
 
-    expect(toObject(parts)).toEqual({ year: 1988, month: 7, day: 5 });
-    expect(Object.keys(toObject(parts) ?? {})).toEqual(["year", "month", "day"]);
+    expect(toDateParts(parts)).toEqual({ year: 1988, month: 7, day: 5 });
+    expect(Object.keys(toDateParts(parts) ?? {})).toEqual(["year", "month", "day"]);
     expect(toISO(parts)).toBe("1988-07-05");
     expect(toISO(parts)?.endsWith("Z")).toBe(false);
     expect(toDate(parts)).toBeUndefined();
@@ -76,7 +76,7 @@ describe("conversion surface: shared case table", () => {
   it("R5 second precision with a non-zero offset: signed, rendered, and instant-exact", () => {
     const parts = parseDtm("20250102153045-0500");
 
-    expect(toObject(parts)?.offsetMinutes).toBe(-300);
+    expect(toDateParts(parts)?.offsetMinutes).toBe(-300);
     expect(toISO(parts)).toBe("2025-01-02T15:30:45-05:00");
     expect(toDate(parts)?.toISOString()).toBe("2025-01-02T20:30:45.000Z");
     // The stated offset wins: assumeOffsetMinutes is ignored, never blended.
@@ -85,7 +85,7 @@ describe("conversion surface: shared case table", () => {
     );
 
     const east = parseDtm("20250102153045+0530");
-    expect(toObject(east)?.offsetMinutes).toBe(330);
+    expect(toDateParts(east)?.offsetMinutes).toBe(330);
     expect(toISO(east)).toBe("2025-01-02T15:30:45+05:30");
   });
 
@@ -94,7 +94,7 @@ describe("conversion surface: shared case table", () => {
     const plusZero = parseDtm("20250102153045+0000");
 
     for (const parts of [dashZero, plusZero]) {
-      const obj = toObject(parts);
+      const obj = toDateParts(parts);
       expect(Object.keys(obj ?? {})).toContain("offsetMinutes");
       // Object.is, not toBe alone: HL7's `-0000` parses to -0 on DtmParts and
       // must surface here as a plain 0.
@@ -108,46 +108,46 @@ describe("conversion surface: shared case table", () => {
     expect(formatDtm(plusZero)).toBe("20250102153045+0000");
   });
 
-  it("R7 stated fractional seconds: verbatim first-three-digit millisecond and rendering", () => {
+  it("R7 stated fractional seconds: the digits as a fraction, and rendering", () => {
     const parts = parseDtm("20250102153045.0500-0430");
 
-    expect(toObject(parts)?.millisecond).toBe(50);
+    expect(toDateParts(parts)?.fraction).toBe(0.05);
     expect(toISO(parts)).toBe("2025-01-02T15:30:45.0500-04:30");
 
     // The rule is verbatim digits, not a float multiplication.
-    expect(toObject(parseDtm("20250102153045.5"))?.millisecond).toBe(500);
-    expect(toObject(parseDtm("20250102153045.05"))?.millisecond).toBe(50);
-    expect(toObject(parseDtm("20250102153045.1234"))?.millisecond).toBe(123);
-    expect(toObject(parseDtm("20250102153045"))?.millisecond).toBeUndefined();
+    expect(toDateParts(parseDtm("20250102153045.5"))?.fraction).toBe(0.5);
+    expect(toDateParts(parseDtm("20250102153045.05"))?.fraction).toBe(0.05);
+    expect(toDateParts(parseDtm("20250102153045.1234"))?.fraction).toBe(0.1234);
+    expect(toDateParts(parseDtm("20250102153045"))?.fraction).toBeUndefined();
   });
 
   it("R8 a value the parser marked invalid: all three undefined, nothing throws", () => {
     const parts = parseDtm("not-a-date");
 
     expect(parts.valid).toBe(false);
-    expect(() => toObject(parts)).not.toThrow();
+    expect(() => toDateParts(parts)).not.toThrow();
     expect(() => toISO(parts)).not.toThrow();
     expect(() => toDate(parts)).not.toThrow();
-    expect(toObject(parts)).toBeUndefined();
+    expect(toDateParts(parts)).toBeUndefined();
     expect(toISO(parts)).toBeUndefined();
     expect(toDate(parts)).toBeUndefined();
     expect(toDate(parts, { assumeOffsetMinutes: 0 })).toBeUndefined();
 
-    expect(toObject(HAND_BUILT_INVALID)).toBeUndefined();
+    expect(toDateParts(HAND_BUILT_INVALID)).toBeUndefined();
     expect(toISO(HAND_BUILT_INVALID)).toBeUndefined();
     expect(toDate(HAND_BUILT_INVALID)).toBeUndefined();
   });
 
   it("R9 undefined as the value: all three undefined, nothing throws", () => {
-    expect(() => toObject(undefined)).not.toThrow();
+    expect(() => toDateParts(undefined)).not.toThrow();
     expect(() => toISO(undefined)).not.toThrow();
     expect(() => toDate(undefined)).not.toThrow();
-    expect(toObject(undefined)).toBeUndefined();
+    expect(toDateParts(undefined)).toBeUndefined();
     expect(toISO(undefined)).toBeUndefined();
     expect(toDate(undefined, { assumeOffsetMinutes: 0 })).toBeUndefined();
 
     // null is the same answer, for the same reason.
-    expect(toObject(null)).toBeUndefined();
+    expect(toDateParts(null)).toBeUndefined();
     expect(toISO(null)).toBeUndefined();
     expect(toDate(null)).toBeUndefined();
   });
@@ -169,7 +169,7 @@ describe("conversion surface: shared case table", () => {
     // range, so the value parses as invalid rather than as 09:30:45.
     const timeOnly = parseDtm("093045");
 
-    expect(toObject(timeOnly)).toEqual({ hour: 9, minute: 30, second: 45 });
+    expect(toDateParts(timeOnly)).toBeUndefined();
     expect(toISO(timeOnly)).toBe("09:30:45");
     expect(toDate(timeOnly)).toBeUndefined();
   });
@@ -177,7 +177,7 @@ describe("conversion surface: shared case table", () => {
   it("R11 year 0050 at day precision with a determinate zone: the Date reports year 50", () => {
     const parts = parseDtm("00500101");
 
-    expect(toObject(parts)).toEqual({ year: 50, month: 1, day: 1 });
+    expect(toDateParts(parts)).toBeUndefined();
     expect(toISO(parts)).toBe("0050-01-01");
 
     const instant = toDate(parts, { assumeOffsetMinutes: 0 });
@@ -186,9 +186,9 @@ describe("conversion surface: shared case table", () => {
   });
 });
 
-describe("conversion surface: toObject", () => {
+describe("conversion surface: toDateParts", () => {
   it("carries no fidelity metadata: no raw, valid, precision, hasTimezone or matchedFormat", () => {
-    const obj = toObject(parseDtm("19880705"));
+    const obj = toDateParts(parseDtm("19880705"));
 
     expect(obj).toEqual({ year: 1988, month: 7, day: 5 });
     for (const forbidden of ["raw", "valid", "precision", "hasTimezone", "matchedFormat"]) {
@@ -206,15 +206,17 @@ describe("conversion surface: toObject", () => {
     const strict = parseDtm("19880725");
 
     expect(cascaded.matchedFormat).toBe("MM/DD/YYYY");
-    expect(Object.keys(toObject(cascaded) ?? {})).toEqual(Object.keys(toObject(strict) ?? {}));
-    expect(Object.keys(toObject(cascaded) ?? {})).not.toContain("matchedFormat");
-    expect(toObject(cascaded)).toEqual({ year: 1988, month: 7, day: 25 });
+    expect(Object.keys(toDateParts(cascaded) ?? {})).toEqual(
+      Object.keys(toDateParts(strict) ?? {}),
+    );
+    expect(Object.keys(toDateParts(cascaded) ?? {})).not.toContain("matchedFormat");
+    expect(toDateParts(cascaded)).toEqual({ year: 1988, month: 7, day: 25 });
 
     // An offset-bearing cascade match (ISO-8601) keeps the offset key.
     const iso = parseDtmCascade("1988-07-05T09:30:45Z", {});
     expect(iso.matchedFormat).toBe("ISO-8601");
-    expect(Object.is(toObject(iso)?.offsetMinutes, 0)).toBe(true);
-    expect(Object.keys(toObject(iso) ?? {})).not.toContain("matchedFormat");
+    expect(Object.is(toDateParts(iso)?.offsetMinutes, 0)).toBe(true);
+    expect(Object.keys(toDateParts(iso) ?? {})).not.toContain("matchedFormat");
   });
 
   it("converts an order-ambiguous refusal to nothing, and never leaks its report", () => {
@@ -226,74 +228,74 @@ describe("conversion surface: toObject", () => {
 
     expect(refused.valid).toBe(false);
     expect(refused.ambiguity?.code).toBe("HL7_AMBIGUOUS_DATE_ORDER");
-    expect(toObject(refused)).toBeUndefined();
+    expect(toDateParts(refused)).toBeUndefined();
     expect(toISO(refused)).toBeUndefined();
     expect(toDate(refused, { assumeOffsetMinutes: 0 })).toBeUndefined();
-    expect(() => toObject(refused)).not.toThrow();
+    expect(() => toDateParts(refused)).not.toThrow();
   });
 
   it("states month spec-native 1 to 12, so the object feeds a plain-date constructor as-is", () => {
     // The compatibility target (Temporal.PlainDateTime.from, luxon
     // DateTime.fromObject) is NOT proved by a dependency here: the assertion is
     // the exact key set, the singular names, and the 1-to-12 month.
-    const obj = toObject(parseDtm("20251201093000"));
+    const obj = toDateParts(parseDtm("20251201093000"));
 
     expect(obj).toEqual({ year: 2025, month: 12, day: 1, hour: 9, minute: 30, second: 0 });
     expect(obj?.month).toBe(12);
 
-    const withOffset = toObject(parseDtm("20251201093000-0500"));
+    const withOffset = toDateParts(parseDtm("20251201093000-0500"));
     const { offsetMinutes: _dropped, ...plain } = withOffset ?? {};
     expect(plain).toEqual({ year: 2025, month: 12, day: 1, hour: 9, minute: 30, second: 0 });
   });
 
   it("returns a frozen object", () => {
-    const obj = toObject(parseDtm("19880705"));
+    const obj = toDateParts(parseDtm("19880705"));
 
     expect(Object.isFrozen(obj)).toBe(true);
   });
 
   it("recovers the stated precision from the key set alone, with nothing zero-filled", () => {
-    expect(Object.keys(toObject(parseDtm("1970")) ?? {})).toEqual(["year"]);
-    expect(Object.keys(toObject(parseDtm("197007")) ?? {})).toEqual(["year", "month"]);
-    expect(Object.keys(toObject(parseDtm("19700705")) ?? {})).toEqual(["year", "month", "day"]);
-    expect(Object.keys(toObject(parseDtm("1970070509")) ?? {})).toEqual([
+    expect(Object.keys(toDateParts(parseDtm("1970")) ?? {})).toEqual(["year"]);
+    expect(Object.keys(toDateParts(parseDtm("197007")) ?? {})).toEqual(["year", "month"]);
+    expect(Object.keys(toDateParts(parseDtm("19700705")) ?? {})).toEqual(["year", "month", "day"]);
+    expect(Object.keys(toDateParts(parseDtm("1970070509")) ?? {})).toEqual([
       "year",
       "month",
       "day",
       "hour",
     ]);
-    expect(Object.keys(toObject(parseDtm("197007050930")) ?? {})).toEqual([
-      "year",
-      "month",
-      "day",
-      "hour",
-      "minute",
-    ]);
-    expect(Object.keys(toObject(parseDtm("19700705093045")) ?? {})).toEqual([
+    expect(Object.keys(toDateParts(parseDtm("197007050930")) ?? {})).toEqual([
       "year",
       "month",
       "day",
       "hour",
       "minute",
-      "second",
     ]);
-    expect(Object.keys(toObject(parseDtm("19700705093045.5")) ?? {})).toEqual([
+    expect(Object.keys(toDateParts(parseDtm("19700705093045")) ?? {})).toEqual([
       "year",
       "month",
       "day",
       "hour",
       "minute",
       "second",
-      "millisecond",
+    ]);
+    expect(Object.keys(toDateParts(parseDtm("19700705093045.5")) ?? {})).toEqual([
+      "year",
+      "month",
+      "day",
+      "hour",
+      "minute",
+      "second",
+      "fraction",
     ]);
   });
 
   it("returns undefined for a value stating no components at all", () => {
-    expect(toObject(HAND_BUILT_EMPTY)).toBeUndefined();
+    expect(toDateParts(HAND_BUILT_EMPTY)).toBeUndefined();
   });
 
   it("reports the components a yearless value states", () => {
-    expect(toObject(HAND_BUILT_YEARLESS)).toEqual({ hour: 9, minute: 30, second: 45 });
+    expect(toDateParts(HAND_BUILT_YEARLESS)).toBeUndefined();
   });
 });
 
@@ -357,11 +359,11 @@ describe("conversion surface: toDate", () => {
 
   it("leaves the value's stated precision untouched: toObject and toISO are unchanged", () => {
     const parts = parseDtm("19880705");
-    const before = { object: toObject(parts), iso: toISO(parts) };
+    const before = { object: toDateParts(parts), iso: toISO(parts) };
 
     toDate(parts, { assumeOffsetMinutes: -300 });
 
-    expect(toObject(parts)).toEqual(before.object);
+    expect(toDateParts(parts)).toEqual(before.object);
     expect(toISO(parts)).toBe(before.iso);
     expect(parts.precision).toBe("day");
   });
@@ -492,11 +494,11 @@ describe("conversion surface: component bounds", () => {
     for (const raw of IMPOSSIBLE) {
       const parts = parseDtm(raw);
 
-      expect(() => toObject(parts)).not.toThrow();
+      expect(() => toDateParts(parts)).not.toThrow();
       expect(() => toISO(parts)).not.toThrow();
       expect(() => toDate(parts, { assumeOffsetMinutes: 0 })).not.toThrow();
 
-      expect(toObject(parts)).toBeUndefined();
+      expect(toDateParts(parts)).toBeUndefined();
       expect(toISO(parts)).toBeUndefined();
       expect(toDate(parts)).toBeUndefined();
       expect(toDate(parts, { assumeOffsetMinutes: 0 })).toBeUndefined();
@@ -507,7 +509,7 @@ describe("conversion surface: component bounds", () => {
     for (const [raw, iso] of REAL) {
       const parts = parseDtm(raw);
 
-      expect(toObject(parts)).toEqual({
+      expect(toDateParts(parts)).toEqual({
         year: Number(raw.slice(0, 4)),
         month: Number(raw.slice(4, 6)),
         day: Number(raw.slice(6, 8)),
@@ -523,7 +525,7 @@ describe("conversion surface: component bounds", () => {
     const parts = parseDtm("20240230153045-0500");
 
     expect(parts.valid).toBe(true);
-    expect(toObject(parts)).toBeUndefined();
+    expect(toDateParts(parts)).toBeUndefined();
     expect(toISO(parts)).toBeUndefined();
     expect(toDate(parts)).toBeUndefined();
   });
@@ -550,7 +552,7 @@ describe("conversion surface: component bounds", () => {
     for (const stated of outOfRange) {
       const parts = handBuilt(stated);
 
-      expect(toObject(parts)).toBeUndefined();
+      expect(toDateParts(parts)).toBeUndefined();
       expect(toISO(parts)).toBeUndefined();
       expect(toDate(parts, { assumeOffsetMinutes: 0 })).toBeUndefined();
     }
@@ -560,26 +562,22 @@ describe("conversion surface: component bounds", () => {
     const impossible = handBuilt({ raw: "20240230", year: 2024, month: 2, day: 30 });
     const real = handBuilt({ raw: "20240229", year: 2024, month: 2, day: 29 });
 
-    expect(toObject(impossible)).toBeUndefined();
+    expect(toDateParts(impossible)).toBeUndefined();
     expect(toISO(impossible)).toBeUndefined();
     expect(toDate(impossible, { assumeOffsetMinutes: 0 })).toBeUndefined();
 
-    expect(toObject(real)).toEqual({ year: 2024, month: 2, day: 29 });
+    expect(toDateParts(real)).toEqual({ year: 2024, month: 2, day: 29 });
     expect(toISO(real)).toBe("2024-02-29");
     expect(toDate(real, { assumeOffsetMinutes: 0 })?.toISOString()).toBe(
       "2024-02-29T00:00:00.000Z",
     );
   });
 
-  it("bounds an unstated year's February at 29, the most permissive real bound", () => {
-    // With no year there is no leap rule to apply, so 29 February is allowed
-    // and 30 February still is not. HL7 DTM cannot state this shape (the
-    // four-digit year is mandatory), so it arrives only by hand.
-    expect(toObject(handBuilt({ precision: "day", month: 2, day: 29 }))).toEqual({
-      month: 2,
-      day: 29,
-    });
-    expect(toObject(handBuilt({ precision: "day", month: 2, day: 30 }))).toBeUndefined();
+  it("refuses a value with no year, which the shared shape cannot hold", () => {
+    // HL7 DTM cannot state this shape (the four-digit year is mandatory), so it
+    // arrives only by hand, and the shared DateParts requires a year.
+    expect(toDateParts(handBuilt({ precision: "day", month: 2, day: 29 }))).toBeUndefined();
+    expect(toDateParts(handBuilt({ precision: "day", month: 2, day: 30 }))).toBeUndefined();
   });
 
   it("never converts a date of birth off a real message into a confident wrong instant", () => {
@@ -591,7 +589,7 @@ describe("conversion surface: component bounds", () => {
     ).patient?.dateOfBirth;
 
     expect(impossibleDob?.raw).toBe("20240230");
-    expect(toObject(impossibleDob)).toBeUndefined();
+    expect(toDateParts(impossibleDob)).toBeUndefined();
     expect(toISO(impossibleDob)).toBeUndefined();
     expect(toDate(impossibleDob, { assumeOffsetMinutes: 0 })).toBeUndefined();
 
@@ -600,7 +598,7 @@ describe("conversion surface: component bounds", () => {
         "PID|1||LAB124^^^FAC^MR||Roe^John||19880705|M\r",
     ).patient?.dateOfBirth;
 
-    expect(toObject(realDob)).toEqual({ year: 1988, month: 7, day: 5 });
+    expect(toDateParts(realDob)).toEqual({ year: 1988, month: 7, day: 5 });
     expect(toISO(realDob)).toBe("1988-07-05");
     expect(toDate(realDob, { assumeOffsetMinutes: 0 })?.toISOString()).toBe(
       "1988-07-05T00:00:00.000Z",
@@ -856,7 +854,7 @@ describe("conversion surface: the offset the value states", () => {
 
   it("never throws, whatever the value states as its offset", () => {
     for (const [label, off] of NOT_A_ZONE) {
-      expect(() => toObject(stating(off)), label).not.toThrow();
+      expect(() => toDateParts(stating(off)), label).not.toThrow();
       expect(() => toISO(stating(off)), label).not.toThrow();
       expect(() => toDate(stating(off)), label).not.toThrow();
       expect(() => toDate(stating(off), { assumeOffsetMinutes: 0 }), label).not.toThrow();
@@ -865,7 +863,7 @@ describe("conversion surface: the offset the value states", () => {
 
   it("reports no offset it cannot report as a number of minutes east of UTC", () => {
     for (const [label, off] of NOT_A_ZONE) {
-      expect(toObject(stating(off)), label).toBeUndefined();
+      expect(toDateParts(stating(off)), label).toBeUndefined();
     }
   });
 
@@ -897,7 +895,7 @@ describe("conversion surface: the offset the value states", () => {
 
       // `0 + off` normalises the negative zero exactly as R6 requires, and
       // `toBe` compares with `Object.is`, which would otherwise separate them.
-      expect(toObject(stating(off))?.offsetMinutes, label).toBe(0 + off);
+      expect(toDateParts(stating(off))?.offsetMinutes, label).toBe(0 + off);
       expect(toISO(stating(off)), label).toBe(iso);
       expect(toDate(stating(off))?.toISOString(), label).toBe(instant);
       expect(toDate(stating(off), { assumeOffsetMinutes: 600 })?.toISOString(), label).toBe(
@@ -924,7 +922,7 @@ describe("conversion surface: the offset the value states", () => {
       offsetMinutes: "nonsense",
     } as unknown as DtmParts;
 
-    expect(toObject(unclaimed)).toEqual({ year: 2024, month: 2, day: 29 });
+    expect(toDateParts(unclaimed)).toEqual({ year: 2024, month: 2, day: 29 });
     expect(toISO(unclaimed)).toBe("2024-02-29");
     expect(toDate(unclaimed)).toBeUndefined();
     expect(toDate(unclaimed, { assumeOffsetMinutes: 0 })?.toISOString()).toBe(
@@ -943,7 +941,7 @@ describe("conversion surface: the offset the value states", () => {
 
     expect(impossible?.matchedFormat).toBe("ISO-8601");
     expect(impossible?.offsetMinutes).toBe(6039);
-    expect(toObject(impossible)).toBeUndefined();
+    expect(toDateParts(impossible)).toBeUndefined();
     expect(toISO(impossible)).toBeUndefined();
     expect(toDate(impossible)).toBeUndefined();
 
@@ -951,7 +949,7 @@ describe("conversion surface: the offset the value states", () => {
       "MSH|^~\\&|SENDER|FAC|RECV|FAC|2024-02-29T12:00:00-05:00||ADT^A01|MSG2|P|2.5\r",
     ).meta.timestamp;
 
-    expect(toObject(real)?.offsetMinutes).toBe(-300);
+    expect(toDateParts(real)?.offsetMinutes).toBe(-300);
     expect(toISO(real)).toBe("2024-02-29T12:00:00-05:00");
     expect(toDate(real)?.toISOString()).toBe("2024-02-29T17:00:00.000Z");
   });
@@ -969,15 +967,38 @@ describe("conversion surface: the offset the value states", () => {
     expect(formatDtm(pastTheEnd)).toBe("20250102153045+2400");
     expect(dtmToDate(pastTheEnd)?.toISOString()).toBe("2025-01-01T15:30:45.000Z");
 
-    expect(toObject(pastTheEnd)).toBeUndefined();
+    expect(toDateParts(pastTheEnd)).toBeUndefined();
     expect(toISO(pastTheEnd)).toBeUndefined();
     expect(toDate(pastTheEnd)).toBeUndefined();
 
     // ...and one minute inside the end still converts, from the same route.
     const atTheEnd = parseDtm("20250102153045+2359");
 
-    expect(toObject(atTheEnd)?.offsetMinutes).toBe(1439);
+    expect(toDateParts(atTheEnd)?.offsetMinutes).toBe(1439);
     expect(toISO(atTheEnd)).toBe("2025-01-02T15:30:45+23:59");
     expect(toDate(atTheEnd)?.toISOString()).toBe("2025-01-01T15:31:45.000Z");
+  });
+});
+
+describe("conversion surface: the shared DateParts contract", () => {
+  it("keeps toObject one release as an alias of toDateParts", () => {
+    expect(toObject).toBe(toDateParts);
+  });
+
+  it("refuses a year outside 1000 to 9999", () => {
+    expect(toDateParts(parseDtm("0999"))).toBeUndefined();
+    expect(toDateParts(parseDtm("1000"))).toEqual({ year: 1000 });
+  });
+
+  it("carries no offset on a value that states no time of day", () => {
+    const day = { ...parseDtm("19880705"), hasTimezone: true, offsetMinutes: 60 };
+    expect(toDateParts(day)).toBeUndefined();
+  });
+
+  it("refuses fractional digits finer than a nanosecond", () => {
+    const nine = { ...parseDtm("20250102153045.1"), fractionalSeconds: "123456789" };
+    expect(toDateParts(nine)?.fraction).toBe(0.123456789);
+    const finer = { ...parseDtm("20250102153045.1"), fractionalSeconds: "1234567891" };
+    expect(toDateParts(finer)).toBeUndefined();
   });
 });

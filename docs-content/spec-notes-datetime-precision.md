@@ -84,16 +84,20 @@ fallback" (`valid: true` + `matchedFormat`).
 
 ### Conversion surface: `src/parser/date-conversion.ts`
 
-A read layer over `DtmParts`, carrying the three names every `@cosyte` parser exposes. It converts;
-it never re-parses, and it changes nothing about how a value was parsed.
+A read layer over `DtmParts`. It never re-parses, and it changes nothing about how a value was
+parsed. `toDateParts` is the bridge to `@cosyte/dates`; `toObject`, `toISO` and `toDate` are
+deprecated and are removed in the next minor release.
 
-- `interface DateParts { year?; month?(1 to 12, spec-native); day?; hour?; minute?; second?;
-millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Frozen. Names singular.
-- `toObject(value): DateParts | undefined`: only the stated components, so `Object.keys()` recovers
-  the precision. A component the value did not state is **absent**, not present-with-undefined. No
-  `raw`, `valid`, `precision`, `hasTimezone`, or `matchedFormat` key. `millisecond` is the first three
-  fractional digits **verbatim**, right-padded (`.5`=500, `.0500`=50), never a float multiplication.
-  `-0000` surfaces as `offsetMinutes: 0`. `!valid` or no stated component at all -> undefined.
+- `interface DateParts { year?(1000 to 9999); month?(1 to 12, spec-native); day?; hour?; minute?;
+second?; fraction?(0 <= f < 1); offsetMinutes?(signed, iff an explicit offset was stated) }`, field
+  for field the `DateParts` of `@cosyte/dates`. Frozen. Names singular.
+- `toDateParts(value): DateParts | undefined`: only the stated components, so `Object.keys()`
+  recovers the precision. A component the value did not state is **absent**, not
+  present-with-undefined. No `raw`, `valid`, `precision`, `hasTimezone`, or `matchedFormat` key.
+  `fraction` is the fractional digits read as a decimal fraction (`.5`=0.5, `.0500`=0.05).
+  `-0000` surfaces as `offsetMinutes: 0`. `!valid`, no year, a year outside 1000 to 9999, an offset
+  with no time of day, or more than nine fractional digits -> undefined. `toObject` is the same
+  function under its old name.
 - `toISO(value): string | undefined`: ISO-8601 **truncated to the stated precision**, fractional
   digits verbatim. Offset appended as `Z` when exactly zero (`-0000` included), else `+HH:MM`/
   `-HH:MM`; **nothing** appended when no offset was stated. So `toISO` is a rendering and
@@ -125,7 +129,7 @@ millisecond?; offsetMinutes?(signed, iff an explicit offset was stated) }`. Froz
   helper does it, so a string, a boolean, an array, `NaN`, and a fractional minute are refused with
   it. Two routes reach that field without a cast: a hand-built `DtmParts`, and `msg.meta.timestamp`,
   whose fallback read range-checks the calendar components and not the offset, so a wire MSH-7 of
-  `2024-02-29T12:00:00+99:99` states 6039 minutes east. Unbounded, `toObject` reports a non-number
+  `2024-02-29T12:00:00+99:99` states 6039 minutes east. Unbounded, `toDateParts` reports a non-number
   in a `number` slot, `toISO` renders `+NaN:NaN` or a three-digit hour, and `toDate` multiplies a
   `null` or a `"0"` to zero and answers a confident UTC instant. `parseDtm` (up to `+2400`),
   `formatDtm` and `dtmToDate` are untouched, exactly as for the calendar bound above. An

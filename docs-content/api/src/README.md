@@ -5647,29 +5647,24 @@ const mrn: CX = {
 
 ### DateParts
 
-The calendar components a datetime actually STATED, as a frozen plain
-object. A component the value did not state is ABSENT: the key is not
-present at all rather than present with `undefined`, so `Object.keys()` is
-exactly the set of stated components and the value's precision is
-recoverable from it. There is no `raw`, `valid` or `precision` key here:
-that fidelity metadata stays on [DtmParts](#dtmparts).
+The date-parts value every `@cosyte` parser hands back, field for field the
+`DateParts` that `@cosyte/dates` defines, so a value from
+[toDateParts](#todateparts) is accepted by `@cosyte/dates` as it is. It is declared
+here rather than imported so this package keeps no runtime or type
+dependency.
 
-`month` is SPEC-NATIVE 1 to 12, never the JS `Date` 0 to 11. Delete
-`offsetMinutes` and what is left is accepted as-is by
-`Temporal.PlainDateTime.from` and luxon's `DateTime.fromObject`, with no key
-rename and no value adjustment. That compatibility is the reason for the
-shape; neither library is a dependency here, and neither needs to be.
+Components are present from the most significant downward with no gaps,
+and the least significant present component is the value's precision.
+`month` is spec-native 1 to 12. An absent `offsetMinutes` means the offset is
+unknown, which is not UTC.
 
 #### Example
 
 ```ts
-import { parseDtm, toObject } from "@cosyte/hl7";
+import { parseDtm, toDateParts } from "@cosyte/hl7";
 
-toObject(parseDtm("19880705"));
+toDateParts(parseDtm("19880705"));
 // { year: 1988, month: 7, day: 5 }: three keys, no zero-fill
-
-Object.keys(toObject(parseDtm("1970")) ?? {});
-// ["year"]: a year-precision value states one component
 ```
 
 #### Properties
@@ -5678,55 +5673,50 @@ Object.keys(toObject(parseDtm("1970")) ?? {});
 
 > `readonly` `optional` **day?**: `number`
 
-Day of month, 1 to 31.
+1 to 31, and a day that exists in the given month of the given year.
+
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second precision as a fraction of one second: `0 <= fraction < 1`.
 
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
 
-Hour, 0 to 23.
-
-##### millisecond?
-
-> `readonly` `optional` **millisecond?**: `number`
-
-Milliseconds, derived from the stated fractional second by taking its
-first three digits VERBATIM and right-padding with zeroes (`"5"` is 500,
-`"0500"` is 50, `"123456"` is 123). Never computed by multiplying a
-floating-point fraction by 1000, which loses the last digit on values such
-as 0.123. Absent when the value stated no fraction.
+0 to 23.
 
 ##### minute?
 
 > `readonly` `optional` **minute?**: `number`
 
-Minute, 0 to 59.
+0 to 59.
 
 ##### month?
 
 > `readonly` `optional` **month?**: `number`
 
-Month, 1 to 12 (spec-native, NOT the JS `Date` 0 to 11).
+1 to 12, spec-native. January is 1.
 
 ##### offsetMinutes?
 
 > `readonly` `optional` **offsetMinutes?**: `number`
 
-Signed minutes east of UTC, present IF AND ONLY IF the value carried an
-explicit offset. A stated zero offset (including HL7's `-0000`) is present
-as `0`. Never synthesized from the host machine's zone.
+Signed minutes from UTC, -1439 to 1439. Absent means the offset is unknown.
+It never means zero, and it is never filled in from the host zone.
 
 ##### second?
 
 > `readonly` `optional` **second?**: `number`
 
-Second, 0 to 59.
+0 to 59. Leap seconds are not representable.
 
 ##### year?
 
 > `readonly` `optional` **year?**: `number`
 
-Four-digit year, exactly as stated. A year below 100 stays below 100.
+Four digits, 1000 to 9999. Two-digit years are never interpreted.
 
 ***
 
@@ -6391,7 +6381,7 @@ Four-digit year.
 
 ***
 
-### DtmToDateOptions
+### ~~DtmToDateOptions~~
 
 Options controlling how [dtmToDate](#dtmtodate) resolves a missing timezone.
 
@@ -6405,9 +6395,14 @@ dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 });
 dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: -300 });
 ```
 
+#### Deprecated
+
+Use the `ZoneOptions` of `@cosyte/dates`. This type is removed in the
+next minor release.
+
 #### Properties
 
-##### assumeOffsetMinutes?
+##### ~~assumeOffsetMinutes?~~
 
 > `readonly` `optional` **assumeOffsetMinutes?**: `number`
 
@@ -16427,7 +16422,7 @@ const reason: StructureNotValidatedReason = "RETAINED_TRANSCRIPTION";
 
 ***
 
-### ToDateOptions
+### ~~ToDateOptions~~
 
 > **ToDateOptions** = [`DtmToDateOptions`](#dtmtodateoptions)
 
@@ -16451,6 +16446,11 @@ const assumeUtc: ToDateOptions = { assumeOffsetMinutes: 0 };
 toDate(parseDtm("20250102"), assumeUtc)?.toISOString();
 // "2025-01-02T00:00:00.000Z"
 ```
+
+#### Deprecated
+
+Pass `toDateParts(value)` to `toInstant` from `@cosyte/dates`, with its
+`ZoneOptions`. This alias is removed in the next minor release.
 
 ***
 
@@ -18047,6 +18047,28 @@ for (const m of SUPPORTED_OVERLAY_MESSAGES) console.log(m.key, m.requiredSegment
 
 ***
 
+### ~~toObject~~
+
+> `const` **toObject**: *typeof* [`toDateParts`](#todateparts) = `toDateParts`
+
+[toDateParts](#todateparts) under its name from before the shared `DateParts` shape.
+It returns the new shape: `fraction` in place of `millisecond`, and
+`undefined` for a year below 1000.
+
+#### Deprecated
+
+Use [toDateParts](#todateparts). This alias is removed in the next minor
+release.
+
+#### Example
+
+```ts
+import { parseDtm, toDateParts } from "@cosyte/hl7";
+toDateParts(parseDtm("1970")); // { year: 1970 }
+```
+
+***
+
 ### TYPED\_BUILDER\_COVERAGE
 
 > `const` **TYPED\_BUILDER\_COVERAGE**: readonly [`TypedBuilderCoverage`](#typedbuildercoverage)[]
@@ -19388,7 +19410,7 @@ downgradePositiveAck("AR"); // "AR" (unchanged)
 
 ***
 
-### dtmToDate()
+### ~~dtmToDate()~~
 
 > **dtmToDate**(`parts`, `options?`): `Date` \| `undefined`
 
@@ -19431,6 +19453,11 @@ dtmToDate(parseDtm("20250102"));                       // undefined: refuses to 
 dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 })?.toISOString();
 // "2025-01-02T00:00:00.000Z": caller explicitly assumed UTC
 ```
+
+#### Deprecated
+
+Use `toInstant(toDateParts(parts), { offsetMinutes })` from
+`@cosyte/dates`. This function is removed in the next minor release.
 
 ***
 
@@ -23310,7 +23337,7 @@ const w = timestampFallbackFormat(
 
 ***
 
-### toDate()
+### ~~toDate()~~
 
 > **toDate**(`value`, `options?`): `Date` \| `undefined`
 
@@ -23343,7 +23370,7 @@ the confident instant this function exists to refuse.
 
 Components below the stated precision fill to their lowest legal value
 (month to 1, day to 1, time to 0) FOR INSTANT CONSTRUCTION ONLY; the value's
-stated precision is unchanged, and a later `toObject` or `toISO` on the same
+stated precision is unchanged, and a later `toDateParts` or `toISO` on the same
 value returns exactly what it returned before. A four-digit year below 100
 stays that year: `0050` is year 50, never 1950.
 
@@ -23380,6 +23407,58 @@ toDate(parseDtm("20250102153045-0500"))?.toISOString();
 // "2025-01-02T20:30:45.000Z": exact, offset-derived
 toDate(parseDtm("20240230"), { assumeOffsetMinutes: 0 });
 // undefined: February has no 30th, and 1 March is not what was written
+```
+
+#### Deprecated
+
+Use `toInstant(toDateParts(value), { offsetMinutes })` from
+`@cosyte/dates`. This function is removed in the next minor release.
+
+***
+
+### toDateParts()
+
+> **toDateParts**(`value`): [`DateParts`](#dateparts) \| `undefined`
+
+Project a parsed HL7 datetime onto the shared [DateParts](#dateparts) shape: a
+frozen plain object carrying ONLY the calendar components the value stated,
+with the fractional-second digits as `fraction`.
+
+Returns `undefined` for a value the parser marked invalid, for a value
+stating no components at all, for a value whose stated components do not
+name a real calendar date (`20240230` names no day: February has no 30th)
+or a real zone, and for a value the shape cannot hold: a year outside 1000
+to 9999, an offset on a value that states no time of day, or more than nine
+fractional digits. Never throws.
+
+This is a projection, not a conversion: hand the result to `@cosyte/dates`
+(`toISO`, `toInstant`, `toTemporal`) to convert it.
+
+#### Parameters
+
+##### value
+
+[`DtmParts`](#dtmparts) \| `null` \| `undefined`
+
+#### Returns
+
+[`DateParts`](#dateparts) \| `undefined`
+
+#### Example
+
+```ts
+import { parseDtm, toDateParts } from "@cosyte/hl7";
+
+toDateParts(parseDtm("19880705"));
+// { year: 1988, month: 7, day: 5 }
+
+toDateParts(parseDtm("20250102153045.0500-0430"));
+// { year: 2025, month: 1, day: 2, hour: 15, minute: 30, second: 45,
+//   fraction: 0.05, offsetMinutes: -270 }
+
+toDateParts(parseDtm("not-a-date")); // undefined
+toDateParts(parseDtm("20240230"));   // undefined: February has no 30th
+toDateParts(parseDtm("0050"));       // undefined: not a four-digit year from 1000
 ```
 
 ***
@@ -23452,7 +23531,7 @@ toHl7Xml(msg, {
 
 ***
 
-### toISO()
+### ~~toISO()~~
 
 > **toISO**(`value`): `string` \| `undefined`
 
@@ -23500,52 +23579,10 @@ toISO(parseDtm("20230229"));                    // undefined: 2023 is not a leap
 toISO(parseDtm("20250102153045+2400"));         // undefined: no zone is 24 hours east
 ```
 
-***
+#### Deprecated
 
-### toObject()
-
-> **toObject**(`value`): [`DateParts`](#dateparts) \| `undefined`
-
-Project a parsed HL7 datetime onto the shared [DateParts](#dateparts) shape: a
-frozen plain object carrying ONLY the calendar components the value stated.
-
-Returns `undefined` for a value the parser marked invalid, for a value
-stating no components at all, for a value whose stated components do not
-name a real calendar date (`20240230` names no day: February has no 30th)
-or a real zone (an offset has to be a whole number of minutes within a day
-of UTC), and for `undefined` / `null`. Never throws. Every value in the
-object it returns is therefore a finite number, which is what makes
-`offsetMinutes` safe to read as minutes east of UTC.
-
-The value's own stated precision is untouched by the call: this is a
-projection, not a conversion of the parsed value.
-
-#### Parameters
-
-##### value
-
-[`DtmParts`](#dtmparts) \| `null` \| `undefined`
-
-#### Returns
-
-[`DateParts`](#dateparts) \| `undefined`
-
-#### Example
-
-```ts
-import { parseDtm, toObject } from "@cosyte/hl7";
-
-toObject(parseDtm("19880705"));
-// { year: 1988, month: 7, day: 5 }
-
-toObject(parseDtm("20250102153045.0500-0430"));
-// { year: 2025, month: 1, day: 2, hour: 15, minute: 30, second: 45,
-//   millisecond: 50, offsetMinutes: -270 }
-
-toObject(parseDtm("not-a-date")); // undefined
-toObject(parseDtm("20240230"));   // undefined: February has no 30th
-toObject(parseDtm("20240229"));   // { year: 2024, month: 2, day: 29 }: 2024 is a leap year
-```
+Use `toISO(toDateParts(value))` from `@cosyte/dates`. This function is
+removed in the next minor release.
 
 ***
 

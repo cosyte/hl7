@@ -426,6 +426,9 @@ export function formatDtm(parts: DtmParts): string {
  * // ...or as US Eastern standard time (UTC-05:00):
  * dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: -300 });
  * ```
+ *
+ * @deprecated Use the `ZoneOptions` of `@cosyte/dates`. This type is removed in the
+ * next minor release.
  */
 export interface DtmToDateOptions {
   /**
@@ -462,6 +465,9 @@ export interface DtmToDateOptions {
  * dtmToDate(parseDtm("20250102"), { assumeOffsetMinutes: 0 })?.toISOString();
  * // "2025-01-02T00:00:00.000Z": caller explicitly assumed UTC
  * ```
+ *
+ * @deprecated Use `toInstant(toDateParts(parts), { offsetMinutes })` from
+ * `@cosyte/dates`. This function is removed in the next minor release.
  */
 export function dtmToDate(parts: DtmParts, options: DtmToDateOptions = {}): Date | undefined {
   if (!parts.valid || parts.year === undefined) return undefined;

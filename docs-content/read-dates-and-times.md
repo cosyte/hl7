@@ -38,29 +38,30 @@ sent?.offsetMinutes; // => -300
 `month` is 1 to 12, as the standard writes it. A value with no offset says so with
 `hasTimezone: false`; it is never assumed to be UTC.
 
-## Convert to an object, an ISO string or a Date
+## Hand a value to `@cosyte/dates`
 
-Three functions convert a fidelity `TS`. Every Cosyte parser that reads dates exports the same three
-names with the same meaning.
-
-| Function                  | Returns                            | What you get                                |
-| ------------------------- | ---------------------------------- | ------------------------------------------- |
-| `toObject(value)`         | frozen `DateParts`, or `undefined` | the stated calendar parts as a plain object |
-| `toISO(value)`            | `string`, or `undefined`           | ISO 8601, cut to the stated precision       |
-| `toDate(value, options?)` | `Date`, or `undefined`             | an instant, only when the timezone is known |
+`toDateParts(value)` projects a fidelity `TS` onto the `DateParts` shape that
+[`@cosyte/dates`](https://docs.cosyte.com/dates) defines and every Cosyte parser hands back. The
+conversions (ISO 8601 text, an instant, a Temporal value) live in `@cosyte/dates`, which takes that
+shape as it is.
 
 ```ts runnable
-import { parseDtm, toISO, toObject } from "@cosyte/hl7";
+import { parseDtm, toDateParts } from "@cosyte/hl7";
 
-toObject(parseDtm("19880705")); // => { year: 1988, month: 7, day: 5 } /* synthetic */
-toISO(parseDtm("19880705")); // => "1988-07-05" /* synthetic */
-toISO(parseDtm("20250102153045.5-0500")); // => "2025-01-02T15:30:45.5-05:00"
+toDateParts(parseDtm("19880705")); // => { year: 1988, month: 7, day: 5 } /* synthetic */
+toDateParts(parseDtm("20250102153045.5-0500")); // => { year: 2025, month: 1, day: 2, hour: 15, minute: 30, second: 45, fraction: 0.5, offsetMinutes: -300 }
 ```
 
-`toObject` carries only the parts the value stated, so its keys show the precision. Its shape is
-what `Temporal.PlainDateTime.from()` and Luxon's `DateTime.fromObject()` accept once you delete
-`offsetMinutes`. `millisecond` is the first three fractional digits read as written, so `.5` is 500
-and `.0500` is 50. `offsetMinutes` is present only when the value stated an offset.
+`toDateParts` carries only the parts the value stated, so its keys show the precision.
+`fraction` is the fractional-second digits as a fraction of one second, so `.5` is 0.5 and `.0500`
+is 0.05. `offsetMinutes` is present only when the value stated an offset. A value the shape cannot
+hold answers `undefined`: an impossible day, a year outside 1000 to 9999, or an offset on a value
+with no time of day.
+
+`toObject`, `toISO` and `toDate` are deprecated and are removed in the next minor release.
+`toObject` is `toDateParts` under its old name, and returns the new shape (`fraction` in place of
+`millisecond`). `toISO` and `toDate` still convert as described below; their replacements are
+`toISO` and `toInstant` from `@cosyte/dates`, called with `toDateParts(value)`.
 
 ### `toDate` never guesses a timezone
 
@@ -96,17 +97,18 @@ toDate(dob, { assumeOffsetMinutes: 0 }); // => new Date("2024-02-29T00:00:00.000
 ```
 
 An offset large enough to leave the range a `Date` can hold is refused the same way, so no answer
-is an `Invalid Date`. A four-digit year below 100 stays that year: `00500101` is the year 50.
+is an `Invalid Date`. A four-digit year below 100 stays that year for `toDate`: `00500101` is the
+year 50. `toDateParts` refuses it, since the shared shape holds years 1000 to 9999 only.
 
 ### An impossible date converts to nothing
 
-A value naming a day its month does not have is refused by all three functions, rather than rolled
+A value naming a day its month does not have is refused by each of them, rather than rolled
 into the next month. February has 29 days only in a leap year, under the full 4, 100 and 400 rule.
 
 ```ts runnable
-import { parseDtm, toDate, toISO, toObject } from "@cosyte/hl7";
+import { parseDtm, toDate, toDateParts, toISO } from "@cosyte/hl7";
 
-toObject(parseDtm("20240230")); // => undefined
+toDateParts(parseDtm("20240230")); // => undefined
 toISO(parseDtm("20230229")); // => undefined
 toDate(parseDtm("21000229"), { assumeOffsetMinutes: 0 }); // => undefined
 toISO(parseDtm("20240229")); // => "2024-02-29"
@@ -146,22 +148,16 @@ toISO(ts); // => "2025-01-02T15:30:45Z"
 formatDtm(ts); // => "20250102153045-0000"
 ```
 
-All three conversions return `undefined` rather than throwing for a value the parser marked
-invalid, for `undefined` and for `null`. `dtmToDate` is the older form of `toDate` with the same
-rule: no offset and no `assumeOffsetMinutes` gives `undefined`.
+Each of them returns `undefined` rather than throwing for a value the parser marked invalid, for
+`undefined` and for `null`. `dtmToDate` is the older form of `toDate` with the same rule, and is
+deprecated with it.
 
 ### Two Cosyte parsers in one file
 
-The three names are the same in each Cosyte parser that reads dates, so importing two packages in
-one file collides. Alias the import or use a namespace import:
-
-```ts no-run imports @cosyte/x12, which this package does not depend on
-import { parseDtm, toISO as hl7ToISO } from "@cosyte/hl7";
-import { toISO as x12ToISO } from "@cosyte/x12";
-
-hl7ToISO(parseDtm("19880705")); // "1988-07-05" /* synthetic */
-// x12ToISO does the same for an X12 date value.
-```
+Every Cosyte parser that reads dates hands back the same `DateParts`, so one call to
+`@cosyte/dates` converts a value from any of them. The deprecated `toISO` and `toDate` names are the
+same in each parser, so a file that still imports them from two packages aliases one:
+`import { toISO as hl7ToISO } from "@cosyte/hl7"`.
 
 ## Declare a sender's date formats
 
@@ -245,7 +241,7 @@ reports no timestamp and no ambiguity.
 - [`TS`](./api/src/README.md#ts), [`DateParts`](./api/src/README.md#dateparts),
   [`DtmAmbiguity`](./api/src/README.md#dtmambiguity)
 - [`parseDtm`](./api/src/README.md#parsedtm), [`formatDtm`](./api/src/README.md#formatdtm),
-  [`toObject`](./api/src/README.md#toobject), [`toISO`](./api/src/README.md#toiso),
+  [`toDateParts`](./api/src/README.md#todateparts), [`toISO`](./api/src/README.md#toiso),
   [`toDate`](./api/src/README.md#todate), [`dtmToDate`](./api/src/README.md#dtmtodate)
 - [`BUILTIN_DATE_FALLBACKS`](./api/src/README.md#builtin_date_fallbacks),
   [`HL7_AMBIGUOUS_DATE_ORDER`](./api/src/README.md#ambiguous_date_order),
