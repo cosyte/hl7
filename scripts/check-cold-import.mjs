@@ -56,7 +56,10 @@ export const RUNS = 20;
  * rather than a copy keeps this gate's number the number `pnpm bench:reading` reports: what the
  * child loads before its clock starts moves an empty import by milliseconds.
  */
-const CHILD = fileURLToPath(new URL("./import-entry.mjs", import.meta.resolve("@cosyte/bench")));
+function childProgram() {
+  // Resolved on the first reading rather than at load, so a test can import the verdict alone.
+  return fileURLToPath(new URL("./import-entry.mjs", import.meta.resolve("@cosyte/bench")));
+}
 
 /** One cold import of `file` in a new process, in milliseconds. */
 function oneImport(file, dir) {
@@ -65,7 +68,7 @@ function oneImport(file, dir) {
   delete env.NODE_OPTIONS;
   const out = path.join(dir, "reading.json");
   rmSync(out, { force: true });
-  execFileSync(process.execPath, [CHILD, "time", file, out], { env, stdio: "inherit" });
+  execFileSync(process.execPath, [childProgram(), "time", file, out], { env, stdio: "inherit" });
   const { ms } = JSON.parse(readFileSync(out, "utf8"));
   if (typeof ms !== "number" || !Number.isFinite(ms)) {
     throw new Error(`cold import: no reading from ${file}`);
