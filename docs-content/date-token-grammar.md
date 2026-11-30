@@ -212,7 +212,7 @@ import { parseHL7 } from "@cosyte/hl7";
 
 const raw =
   "MSH|^~\\&|LAB|MAIN|EHR|REF|05-JUL-1988||ORU^R01|1|P|2.5\r" +
-  "PID|1||MRN001^^^HOSP^MR||Testpatient^Casey||19880705|F";
+  "PID|1||MRN001^^^HOSP^MR||Doe^Jane||19880705|F";
 
 const msg = parseHL7(raw, { dateFormats: ["DD-MMM-YYYY"] });
 msg.meta.timestamp?.year; // => 1988
