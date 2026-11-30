@@ -165,10 +165,32 @@ function scan(name: string, content: string): RunResult {
  * it already named AND that the value is absent: the expected outcome flipped,
  * and the assertion count did not drop.
  */
-function expectPositionNotValue(stderr: string, locator: string, values: readonly string[]): void {
-  expect(stderr).toContain(locator);
+function expectPositionNotValue(
+  stderr: string,
+  locator: string | RegExp,
+  values: readonly string[],
+): void {
+  if (typeof locator === "string") expect(stderr).toContain(locator);
+  else expect(stderr).toMatch(locator);
   for (const v of values) expect(stderr).not.toContain(v);
 }
+
+/**
+ * THE CLEAN LINE, ON THE PUBLISHED ENGINE AND ON THE NEXT ONE. A newer
+ * `@cosyte/script-utils` engine says how many files it read, as
+ * `[phi-scan] OK: no hits (4 file(s) scanned)`, where an older one prints the
+ * bare line. Both are accepted and nothing else is: the pattern is anchored at
+ * both ends, so a run that skipped a file, which says so inside the same
+ * parentheses, still fails it.
+ */
+const CLEAN_LINE = /^\[phi-scan\] OK: no hits( \(\d+ file\(s\) scanned\))?\n$/;
+
+/**
+ * A FLOOR HIT'S LOCATOR, ON EITHER ENGINE. The newer engine also names the line
+ * a floor hit is on, as `segment=(ssn) line 3 (dashed SSN pattern)`.
+ */
+const SSN_LOCATOR = /segment=\(ssn\)( line \d+)? \(dashed SSN pattern\)/;
+const EMAIL_LOCATOR = /segment=\(email\)( line \d+)? \(email with non-test domain\)/;
 
 beforeAll(() => {
   // Resolved, because the scanner refuses a path that is or passes through a symbolic link, and
@@ -208,10 +230,10 @@ describe("phi-scan: synthetic / allow-listed content passes (exit 0)", () => {
     () => {
       const r = runScanner([]);
       expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-      // Exact, not a substring: the clean line carries a "(N ... skipped)" tail
+      // Anchored, not a substring: the clean line carries a "skipped" tail
       // whenever the sweep did not observe everything it enumerated, and a clean
       // sweep of the committed corpus must never print that tail.
-      expect(r.stdout).toBe("[phi-scan] OK: no hits\n");
+      expect(r.stdout).toMatch(CLEAN_LINE);
     },
     WHOLE_REPO,
   );
@@ -763,7 +785,10 @@ describe("phi-scan: enumeration TOCTOU", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     // The clean line on STDOUT is qualified, so a reader watching stdout alone
     // cannot take an unqualified OK from a sweep that skipped a file.
-    expect(r.stdout).toMatch(/OK: no hits \(1 untracked file\(s\) skipped, see stderr\)/);
+    // A newer engine puts the count of files read first, inside the same parentheses.
+    expect(r.stdout).toMatch(
+      /OK: no hits \((\d+ file\(s\) scanned, )?1 untracked file\(s\) skipped, see stderr\)/,
+    );
     // Never silent: the skip is named, with the file that went away.
     expect(r.stderr).toMatch(/skipped 1 untracked file\(s\) gone between enumeration and read/);
     expect(r.stderr).toContain("tsup.config.bundled_1a2b3c4d.mjs");
@@ -784,14 +809,16 @@ describe("phi-scan: enumeration TOCTOU", () => {
 
   it("still REFUSES a non-ENOENT read failure on an untracked file", () => {
     // Replaced by a directory rather than deleted: EISDIR is a scan that failed,
-    // not a file that went away, so the tolerance must not swallow it.
+    // not a file that went away, so the tolerance must not swallow it. A newer
+    // engine checks the file it opens against the one it listed, and refuses the
+    // swap at that check instead, before any read can raise EISDIR.
     const repo = makeScanRepo({ git: true });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, "export default {};\n");
     const r = runScannerIn(repo, gitShim([{ remove: decoy }, { makeDir: decoy }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/could not read/);
-    expect(r.stderr).toMatch(/EISDIR/);
+    expect(r.stderr).toMatch(/EISDIR|changed between the check and the read/);
   });
 
   it("REFUSES outright when git cannot say what it carries", () => {
@@ -934,6 +961,44 @@ function expectNoPhi(stderr: string): void {
   for (const t of SYMLINK_PHI_TOKENS) expect(stderr).not.toContain(t);
 }
 
+/**
+ * WHETHER THE INSTALLED ENGINE IS THE NEWER ONE, for the few cases where the
+ * engine's behaviour changed and not only its wording. The engine release that
+ * added the file count to the clean line also reads Markdown on every route by
+ * default, refuses a staged symbolic link wherever it sits, and names a tracked
+ * file outside every scan root by its bare path when the copy on disk carries
+ * the hit. So the count is the marker, read once from a clean scratch repo, and
+ * each case that branches on it holds each engine to that engine's own exact
+ * outcome rather than accepting either.
+ */
+let newerEngine: boolean | undefined;
+function engineIsNewer(): boolean {
+  if (newerEngine === undefined) {
+    const r = runScannerIn(makeScanRepo({ git: true }), null);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expect(r.stdout).toMatch(CLEAN_LINE);
+    newerEngine = r.stdout.includes("file(s) scanned");
+  }
+  return newerEngine;
+}
+
+/**
+ * A staged link the route's own scope declines: left alone by the older engine,
+ * refused by the newer one, which refuses a staged link wherever it sits. Either
+ * way the target is never echoed.
+ */
+function expectStagedLinkOutsideScope(r: RunResult, rel: string): void {
+  if (engineIsNewer()) {
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain(`${rel} (a symbolic link)`);
+    expect(r.stdout).not.toContain("OK: no hits");
+  } else {
+    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expect(r.stdout).toMatch(CLEAN_LINE);
+  }
+  expectNoPhi(r.stderr);
+}
+
 /** `git` in a throwaway repo with a committer identity that is not the box's. */
 function gitCommit(cwd: string, message: string): void {
   gitIn(cwd, ["-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", message]);
@@ -998,10 +1063,8 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     // Settled: a hit names its position, not the value (script-utils 0.1.0 CHANGELOG; P4).
-    expectPositionNotValue(r.stderr, "segment=(ssn) (dashed SSN pattern)", [SYMLINK_SSN]);
-    expectPositionNotValue(r.stderr, "segment=(email) (email with non-test domain)", [
-      SYMLINK_EMAIL,
-    ]);
+    expectPositionNotValue(r.stderr, SSN_LOCATOR, [SYMLINK_SSN]);
+    expectPositionNotValue(r.stderr, EMAIL_LOCATOR, [SYMLINK_EMAIL]);
   });
 
   it("a repo with no link and no violator scans clean (exit 0)", () => {
@@ -1191,7 +1254,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test/fixtures/violator.hl7");
     // Settled: a hit names its position, not the value (script-utils 0.1.0 CHANGELOG; P4).
-    expectPositionNotValue(r.stderr, "segment=(ssn) (dashed SSN pattern)", SYMLINK_PHI_TOKENS);
+    expectPositionNotValue(r.stderr, SSN_LOCATOR, SYMLINK_PHI_TOKENS);
   });
 
   it("passes a staged ordinary clean file (exit 0)", () => {
@@ -1213,7 +1276,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     gitIn(repo, ["add", "docs-link.md"]);
 
     const r = runScannerArgsIn(repo, ["--staged"]);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expectStagedLinkOutsideScope(r, "docs-link.md");
   });
 
   it("a staged src/ link that is not a .ts file is out of scope too", () => {
@@ -1224,7 +1287,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     gitIn(repo, ["add", "src/notes.txt"]);
 
     const r = runScannerArgsIn(repo, ["--staged"]);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expectStagedLinkOutsideScope(r, "src/notes.txt");
   });
 });
 
@@ -1758,7 +1821,7 @@ describe("phi-scan: the --staged route covers a scan root's own path", () => {
     gitIn(repo, ["add", "src-notes"]);
 
     const r = runScannerArgsIn(repo, ["--staged"]);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expectStagedLinkOutsideScope(r, "src-notes");
   });
 
   it("a sibling of the fixture root under `test/` IS in scope now", () => {
@@ -2459,10 +2522,11 @@ describe("phi-scan: what the per-root rule does NOT cover", () => {
   it("LIMIT: it is a floor of ONE, whatever the root used to hold", () => {
     // `makeScanRepo` seeds exactly one fixture, so this repo IS the floor case:
     // a root of one file is indistinguishable, on stdout, from a root of a
-    // hundred. This reporter prints no denominator at all.
+    // hundred. The older engine prints no denominator at all; the newer one
+    // counts the files the whole run read, which says nothing per root.
     const r = runScannerIn(makeScanRepo({ git: true }), null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/^\[phi-scan] OK: no hits\n$/);
+    expect(r.stdout).toMatch(CLEAN_LINE);
   });
 });
 
@@ -2552,7 +2616,14 @@ describe("phi-scan: the index corpus", () => {
 
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("examples/data/sample.hl7 (git index)");
+    // The older engine read such a file from the index only, and labels it so.
+    // The newer one reads the copy on disk too, and names that copy's hit by
+    // its bare path, as it does a hit under a root.
+    expect(r.stderr).toContain(
+      engineIsNewer()
+        ? "HIT: examples/data/sample.hl7\n"
+        : "HIT: examples/data/sample.hl7 (git index)\n",
+    );
     // Settled: a hit names its position, not the value (script-utils 0.1.0 CHANGELOG; P4).
     expectPositionNotValue(r.stderr, "segment=PID-7", [V.tFam, V.tGiv, V.tDob, V.tMrn, V.tStreet]);
   });
@@ -2654,18 +2725,31 @@ describe("phi-scan: the index corpus", () => {
     expect(r.stderr).toContain("another repository's commit id");
   });
 
-  it("does NOT read markdown out of the index, the one exclusion", () => {
-    // Copied from `walk()` rather than invented: a README or an override log
-    // legitimately describes a violator value. Stated as a case rather than a
-    // sentence, because it is the only reason an index entry goes unread and a
-    // silent widening of it would be a behaviour change nobody measured.
+  it("reads markdown out of the index on the newer engine, and not on the older one", () => {
+    // The older engine left every Markdown file out of both sweeping routes by
+    // default, the only reason an index entry went unread. The newer one reads
+    // Markdown by default, since a README or a changelog ships to users. Stated
+    // as a case rather than a sentence, so the widening is a measured fact on
+    // each engine and not a behaviour change nobody measured.
     const repo = makeScanRepo({ git: true });
     writeFileSync(join(repo, "NOTES.md"), `A sample message:\n\n    ${INDEX_PHI}\n`);
     gitIn(repo, ["add", "NOTES.md"]);
 
     const r = runScannerIn(repo, null);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/OK: no hits/);
+    if (engineIsNewer()) {
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(r.stderr).toContain("HIT: NOTES.md");
+      expectPositionNotValue(r.stderr, "segment=PID-5", [
+        V.tFam,
+        V.tGiv,
+        V.tDob,
+        V.tMrn,
+        V.tStreet,
+      ]);
+    } else {
+      expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+      expect(r.stdout).toMatch(CLEAN_LINE);
+    }
   });
 
   it("does NOT widen `--staged`, which is what a commit is blocked on", () => {
@@ -2689,7 +2773,7 @@ describe("phi-scan: the index corpus", () => {
     // still passes here, but the next control catches that one.
     const r = runScannerIn(makeScanRepo({ git: true }), null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/^\[phi-scan] OK: no hits\n$/);
+    expect(r.stdout).toMatch(CLEAN_LINE);
   });
 
   it("CONTROL: a clean file that DIFFERS from the index is not a hit", () => {
@@ -2959,7 +3043,7 @@ describe("phi-scan: the exit codes and scan roots are hl7's own, and unchanged",
     // 0: a clean repo shaped like this one.
     const clean = runScannerIn(makeScanRepo({ git: true }), null);
     expect(clean.code, `stderr: ${clean.stderr}`).toBe(0);
-    expect(clean.stdout).toBe("[phi-scan] OK: no hits\n");
+    expect(clean.stdout).toMatch(CLEAN_LINE);
 
     // 1: the same floor-shaped payload, UNTRACKED, under each root and under a
     // directory outside every root. Untracked means the index route cannot reach
