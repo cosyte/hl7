@@ -8,8 +8,9 @@
  * `performance.now()`, the same reading `pnpm bench:reading` reports as the cold import. Runs of
  * an empty module are interleaved with them, so a slow machine shows up as a slow empty import
  * rather than as a mystery. The gate fails when the median of the package's runs is over the
- * budget. CI runs it on a GitHub-hosted runner after the build; on a loaded developer machine the
- * reading is context, not a verdict.
+ * budget, judged as `BUDGET_MS` below describes: a near miss is measured again. CI runs it on a
+ * GitHub-hosted runner after the build; on a loaded developer machine the reading is context, not
+ * a verdict.
  *
  * It also fails when `dist/index.mjs` holds a character outside ASCII. One such character, even in
  * a comment, makes Node decode the whole file on its slower UTF-8 path and makes V8 keep the source
@@ -33,8 +34,19 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The most a cold import of the package may take, in milliseconds: the median of the runs. */
+/**
+ * The most a cold import of the package may take, in milliseconds: the median of the runs.
+ *
+ * A reading over the budget by no more than `NEAR_MISS_RATIO` of it is a near miss: the gate
+ * measures again with the same method and judges on the second reading, and it logs both. A
+ * reading further over fails at once. We adopted this rule on 2026-11-30, after the same build
+ * read from about 14.6 ms to 15.3 ms on GitHub's slowest runners and failed about one run in ten
+ * with no change in its cost. The budget itself stays 15 ms.
+ */
 export const BUDGET_MS = 15;
+
+/** How far over the budget a reading may be, as a fraction of it, and still be measured again. */
+export const NEAR_MISS_RATIO = 0.05;
 
 /** Fresh processes per module, as many as `@cosyte/bench` takes for its reading. */
 export const RUNS = 20;
@@ -95,6 +107,45 @@ export function readColdImport(target, runs = RUNS) {
   }
 }
 
+/** One line of the log for a reading, with what the gate makes of it. */
+function describeReading(reading, budgetMs, verdict) {
+  const { medianMs, emptyMedianMs, runs } = reading;
+  return (
+    `cold import of dist/index.mjs: median ${medianMs.toFixed(2)} ms over ${String(runs)} runs ` +
+    `(an empty module: ${emptyMedianMs.toFixed(2)} ms); budget ${String(budgetMs)} ms: ${verdict}`
+  );
+}
+
+/**
+ * Judge the cold import against the budget. `read` takes one reading, as `readColdImport` does; it
+ * is called once, or twice when the first reading is a near miss. Returns whether the import is
+ * over the budget, the readings taken, and one log line per reading.
+ */
+export function judgeColdImport(read, budgetMs = BUDGET_MS) {
+  const first = read();
+  if (first.medianMs <= budgetMs) {
+    return { over: false, readings: [first], lines: [describeReading(first, budgetMs, "within")] };
+  }
+  const nearMissMs = budgetMs * (1 + NEAR_MISS_RATIO);
+  if (first.medianMs > nearMissMs) {
+    return { over: true, readings: [first], lines: [describeReading(first, budgetMs, "over")] };
+  }
+  const second = read();
+  const over = second.medianMs > budgetMs;
+  return {
+    over,
+    readings: [first, second],
+    lines: [
+      describeReading(
+        first,
+        budgetMs,
+        `over, a near miss (within ${String(NEAR_MISS_RATIO * 100)}%), measuring again`,
+      ),
+      describeReading(second, budgetMs, `${over ? "over" : "within"} on the second reading`),
+    ],
+  };
+}
+
 /** Run the gate; returns the exit code. */
 function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -112,15 +163,11 @@ function main() {
     );
     return 1;
   }
-  const { medianMs, emptyMedianMs, runs } = readColdImport(target);
-  const over = medianMs > BUDGET_MS;
-  const line =
-    `cold import of dist/index.mjs: median ${medianMs.toFixed(2)} ms over ${String(runs)} runs ` +
-    `(an empty module: ${emptyMedianMs.toFixed(2)} ms); budget ${String(BUDGET_MS)} ms: ` +
-    `${over ? "over" : "within"}`;
-  process.stdout.write(`${line}\n`);
+  const { over, lines } = judgeColdImport(() => readColdImport(target));
+  const text = lines.map((line) => `${line}\n`).join("");
+  process.stdout.write(text);
   const summary = process.env.GITHUB_STEP_SUMMARY;
-  if (summary !== undefined && summary !== "") appendFileSync(summary, `${line}\n`);
+  if (summary !== undefined && summary !== "") appendFileSync(summary, text);
   return over ? 1 : 0;
 }
 
