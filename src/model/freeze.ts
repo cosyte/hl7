@@ -9,7 +9,7 @@
  * through the API changes a node a reader holds.
  */
 
-import type { RawField, RawSegment } from "../parser/types.js";
+import { type RawField, type RawSegment } from "../parser/types.js";
 
 /**
  * A frozen copy of a segment list.

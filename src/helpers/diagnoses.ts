@@ -16,8 +16,8 @@
  *   - `type`        ← DG1-6 (IS: "A"=admit, "W"=working, "F"=final)
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { Diagnosis } from "./types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Diagnosis } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {

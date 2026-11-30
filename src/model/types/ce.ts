@@ -14,7 +14,7 @@
  * Zero runtime deps: pure function over the raw positional tree + `unescape`.
  */
 
-import type { EncodingCharacters, RawRepetition } from "../../parser/types.js";
+import { type EncodingCharacters, type RawRepetition } from "../../parser/types.js";
 
 import { readComponent, readExtraComponents } from "./_shared.js";
 

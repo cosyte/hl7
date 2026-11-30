@@ -7,7 +7,7 @@
  * Zero runtime deps: pure function over the raw positional tree.
  */
 
-import type { EncodingCharacters, RawRepetition } from "../../parser/types.js";
+import { type EncodingCharacters, type RawRepetition } from "../../parser/types.js";
 
 import { readComponent, readExtraComponents, readNestedComposite } from "./_shared.js";
 import { parseCwe, type CWE } from "./cwe.js";

@@ -22,7 +22,7 @@
 
 import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { canonicalSegmentName } from "../parser/known-segments.js";
-import type { EncodingCharacters, RawSegment } from "../parser/types.js";
+import { type EncodingCharacters, type RawSegment } from "../parser/types.js";
 
 /**
  * Parsed representation of a dot-path string. Produced by `parsePath`,

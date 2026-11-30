@@ -42,7 +42,7 @@
  *   anything else (garbage, unterminated)
  */
 
-import type { EncodingCharacters, Hl7Position } from "./types.js";
+import { type EncodingCharacters, type Hl7Position } from "./types.js";
 import {
   unknownEscapeSequence,
   unterminatedEscapeSequence,

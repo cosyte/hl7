@@ -51,12 +51,11 @@ import { Buffer } from "node:buffer";
 import { parseBytesRead, parseHL7 } from "./index.js";
 import { isBlankLine } from "./blank-line.js";
 import { Hl7ParseError, HL7_USAGE_ERROR_CODES, Hl7UsageError } from "./errors.js";
-import type { Hl7Position, Hl7ParseOptions, Profile } from "./types.js";
-import { unterminatedStreamMessage } from "./warnings.js";
-import type { Hl7ParseWarning } from "./warnings.js";
+import { type Hl7Position, type Hl7ParseOptions, type Profile } from "./types.js";
+import { unterminatedStreamMessage, type Hl7ParseWarning } from "./warnings.js";
 
-import type { Hl7Message } from "../model/message.js";
-import type { ProfiledMessage } from "../profiles/typed-fields.js";
+import { type Hl7Message } from "../model/message.js";
+import { type ProfiledMessage } from "../profiles/typed-fields.js";
 
 /**
  * A chunked source `parseStream` can consume: a Node `Readable`, any

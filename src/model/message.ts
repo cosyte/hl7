@@ -12,28 +12,26 @@ import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { parsePath, resolvePath } from "./dot-path.js";
 import { copyField, deepFreezeView, freezeSegments } from "./freeze.js";
 import { Segment } from "./segment.js";
-import { matchesOverlayKey } from "./typed-overlays.js";
-import type { OverlayKey, TypedMessage } from "./typed-overlays.js";
-import type {
-  CustomSegmentDefinition,
-  EncodingCharacters,
-  RawComponent,
-  RawField,
-  RawRepetition,
-  RawSegment,
+import { matchesOverlayKey, type OverlayKey, type TypedMessage } from "./typed-overlays.js";
+import {
+  type CustomSegmentDefinition,
+  type EncodingCharacters,
+  type RawComponent,
+  type RawField,
+  type RawRepetition,
+  type RawSegment,
 } from "../parser/types.js";
 import { canonicalSegmentName } from "../parser/known-segments.js";
 import { PendingSegment, resolveSegment } from "../parser/segment-source.js";
 import { boundedIdentifier } from "../parser/tokens.js";
 import { INSPECT, ownValue } from "./segment.js";
-import type { Hl7ParseWarning } from "../parser/warnings.js";
+import { type Hl7ParseWarning } from "../parser/warnings.js";
 import { allergies as walkAllergies } from "../helpers/allergies.js";
 import { appointments as walkAppointments } from "../helpers/appointments.js";
 import { charges as walkCharges } from "../helpers/charges.js";
 import { diagnoses as walkDiagnoses } from "../helpers/diagnoses.js";
 import { documents as walkDocuments } from "../helpers/documents.js";
-import type { IdentityEvent } from "../helpers/identity.js";
-import { identityEvents as walkIdentityEvents } from "../helpers/identity.js";
+import { identityEvents as walkIdentityEvents, type IdentityEvent } from "../helpers/identity.js";
 import { immunizations as walkImmunizations } from "../helpers/immunizations.js";
 import { insurance as walkInsurance } from "../helpers/insurance.js";
 import { medications as walkMedications } from "../helpers/medications.js";
@@ -44,23 +42,23 @@ import { observations as walkObservations } from "../helpers/observations.js";
 import { orders as walkOrders } from "../helpers/orders.js";
 import { buildPatient } from "../helpers/patient.js";
 import { buildStructure } from "../helpers/structure.js";
-import type {
-  Allergy,
-  Appointment,
-  Charge,
-  ClinicalDocument,
-  Diagnosis,
-  Immunization,
-  Insurance,
-  Medication,
-  Meta,
-  NextOfKin,
-  Observation,
-  Order,
-  Patient,
-  Visit,
+import {
+  type Allergy,
+  type Appointment,
+  type Charge,
+  type ClinicalDocument,
+  type Diagnosis,
+  type Immunization,
+  type Insurance,
+  type Medication,
+  type Meta,
+  type NextOfKin,
+  type Observation,
+  type Order,
+  type Patient,
+  type Visit,
 } from "../helpers/types.js";
-import type { MessageStructure } from "../parser/message-structure.js";
+import { type MessageStructure } from "../parser/message-structure.js";
 import { buildVisit } from "../helpers/visit.js";
 import { emitPrettyPrint } from "../serialize/pretty-print.js";
 import { emitJson, type SerializedMessage } from "../serialize/to-json.js";

@@ -19,13 +19,14 @@ import {
   ambiguousAdjacency,
   isBareAlphanumericLiteral,
   tokenizeDateFormat,
+  type DateFormatPart,
+  type DateFormatToken,
 } from "../parser/date-tokens.js";
 import { HL7_PROFILE_DEFINITION_ERROR_CODES, Hl7ProfileDefinitionError } from "../parser/errors.js";
 import { KNOWN_SEGMENTS, canonicalSegmentName } from "../parser/known-segments.js";
-import type { DateFormatPart, DateFormatToken } from "../parser/date-tokens.js";
-import type { CustomSegmentDefinition } from "../parser/types.js";
+import { type CustomSegmentDefinition } from "../parser/types.js";
 
-import type { DefineHl7ProfileOptions } from "./define.js";
+import { type DefineHl7ProfileOptions } from "./define.js";
 
 /**
  * Z-segment shape: `Z` + 2 uppercase alphanumerics. Mirrors the

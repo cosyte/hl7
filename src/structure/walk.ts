@@ -71,9 +71,9 @@
  * that could not be placed.
  */
 
-import type {
-  PublishedStructureSchema,
-  StructureExpectationNode,
+import {
+  type PublishedStructureSchema,
+  type StructureExpectationNode,
 } from "../parser/structure-types.js";
 import { HL7_STRUCTURE_FINDING_CODES, type StructureFinding } from "./types.js";
 

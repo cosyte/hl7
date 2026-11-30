@@ -33,7 +33,7 @@
 import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import type { RawField, RawSegment } from "../parser/types.js";
+import { type RawField, type RawSegment } from "../parser/types.js";
 
 import { generateControlId } from "./control-id.js";
 import { formatHl7Timestamp } from "./format-timestamp.js";

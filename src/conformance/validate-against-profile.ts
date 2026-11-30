@@ -22,12 +22,12 @@
  * 4. **Read-only.** Validation never mutates the message.
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { RawRepetition } from "../parser/types.js";
+import { type Hl7Message } from "../model/message.js";
+import { type RawRepetition } from "../parser/types.js";
 
 import { codingSystem } from "../model/coding-system.js";
-import type { Field } from "../model/field.js";
-import type { Segment } from "../model/segment.js";
+import { type Field } from "../model/field.js";
+import { type Segment } from "../model/segment.js";
 import * as F from "./findings.js";
 import { levelInForce } from "./level.js";
 import { describeLocation, evaluatePredicate, type PredicateEvaluation } from "./predicate.js";

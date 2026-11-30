@@ -14,7 +14,7 @@
  */
 
 import { HL7_FATAL_CODES, Hl7ParseError } from "./errors.js";
-import type { EncodingCharacters } from "./types.js";
+import { type EncodingCharacters } from "./types.js";
 
 /**
  * The HL7 default 5-tuple of encoding characters used when a message does

@@ -20,7 +20,7 @@ export type {
 export type { DefinedProfile, ProfileFieldName, ProfiledMessage } from "./typed-fields.js";
 export { setDefaultProfile, getDefaultProfile } from "./default.js";
 
-import type { Profile } from "../parser/types.js";
+import { type Profile } from "../parser/types.js";
 
 import { athena } from "./athena.js";
 import { cerner } from "./cerner.js";

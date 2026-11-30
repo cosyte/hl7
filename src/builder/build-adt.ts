@@ -32,15 +32,15 @@
 import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import type { RawField, RawSegment } from "../parser/types.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { CX } from "../model/types/cx.js";
-import type { PL } from "../model/types/pl.js";
-import type { TS } from "../model/types/ts.js";
-import type { XAD } from "../model/types/xad.js";
-import type { XCN } from "../model/types/xcn.js";
-import type { XPN } from "../model/types/xpn.js";
-import type { XTN } from "../model/types/xtn.js";
+import { type RawField, type RawSegment } from "../parser/types.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type CX } from "../model/types/cx.js";
+import { type PL } from "../model/types/pl.js";
+import { type TS } from "../model/types/ts.js";
+import { type XAD } from "../model/types/xad.js";
+import { type XCN } from "../model/types/xcn.js";
+import { type XPN } from "../model/types/xpn.js";
+import { type XTN } from "../model/types/xtn.js";
 
 import { encodeComposite } from "./encode-composite.js";
 import { evnSegment, pidSegment, pv1Segment } from "./segment-bodies.js";

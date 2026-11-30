@@ -26,11 +26,11 @@
  * no allergy store, so any of those would be a guess about the receiver's state.
  */
 
-import type { Field } from "../model/field.js";
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
-import type { EncodingCharacters, RawComponent } from "../parser/types.js";
-import type { Allergy, AllergySource, AllergyUniqueIdentifier } from "./types.js";
+import { type Field } from "../model/field.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
+import { type EncodingCharacters, type RawComponent } from "../parser/types.js";
+import { type Allergy, type AllergySource, type AllergyUniqueIdentifier } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {
