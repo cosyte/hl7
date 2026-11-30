@@ -39,7 +39,7 @@
 
 const DERIVED_TOKEN_SHAPES = {
   /**
-   * HL7 v2 Ch. 2 §2.5 segment identifier: three characters, the first
+   * HL7 v2 Ch. 2 section 2.5 segment identifier: three characters, the first
    * alphabetic.
    *
    * Two deliberate tightenings, each measured rather than assumed. The first

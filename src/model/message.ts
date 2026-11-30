@@ -315,15 +315,15 @@ export class Hl7Message {
   /**
    * Lazily built `Patient | undefined` view (memoized). Uses
    * a null-sentinel cache because `undefined` means "not yet computed" while
-   * `null` means "computed, absent". No PID → public value `undefined`.
+   * `null` means "computed, absent". With no PID, the public value is `undefined`.
    * @internal
    */
   private _patient: Patient | null | undefined;
 
   /**
    * Lazily built `Visit | undefined` view (memoized). Same
-   * null-sentinel convention as `_patient`. No PV1 → public
-   * value `undefined`.
+   * null-sentinel convention as `_patient`. With no PV1, the
+   * public value is `undefined`.
    * @internal
    */
   private _visit: Visit | null | undefined;
@@ -677,7 +677,7 @@ export class Hl7Message {
    *
    * @example
    * ```ts
-   * console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, …
+   * console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, ...
    * console.log(msg.structure.missingGroups); // e.g. ["result"] if no OBR/OBX
    * ```
    */
@@ -1122,7 +1122,7 @@ export class Hl7Message {
    *
    * @example
    * ```ts
-   * msg.setField("PID.8", "F");           // patient sex → F
+   * msg.setField("PID.8", "F");           // patient sex is F
    * msg.setField("PID.5.1", "Jones");     // family name
    * msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
    * ```
@@ -1254,8 +1254,8 @@ export class Hl7Message {
   /**
    * Set a **typed composite** at a field (or field-repetition) dot-path:
    * the conservative-emit mirror of the typed read accessors
-   * (`asXpn`/`asCx`/…). The caller passes a structured value (an XPN name, a CX
-   * identifier, a TS timestamp, …) by its {@link CompositeKind}, and the setter
+   * (`asXpn`/`asCx`/...). The caller passes a structured value (an XPN name, a CX
+   * identifier, a TS timestamp, ...) by its {@link CompositeKind}, and the setter
    * encodes it into a spec-clean field using the encode-safe path: any
    * delimiter embedded in a component value is **escaped, never injected**, so
    * a `familyName` of `"Smith^Jr"` re-parses to exactly that string rather than

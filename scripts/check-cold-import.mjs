@@ -11,6 +11,11 @@
  * budget. CI runs it on a GitHub-hosted runner after the build; on a loaded developer machine the
  * reading is context, not a verdict.
  *
+ * It also fails when `dist/index.mjs` holds a character outside ASCII. One such character, even in
+ * a comment, makes Node decode the whole file on its slower UTF-8 path and makes V8 keep the source
+ * as a two-byte string, and both slow every import. The bundler escapes non-ASCII text in strings
+ * and regular expressions, so what reaches the file is a comment.
+ *
  * Plain JavaScript run by plain `node`, so nothing but Node.js itself sits between the clock and
  * the import.
  */
@@ -56,6 +61,15 @@ function oneImport(file, dir) {
   return ms;
 }
 
+/** The 1-based numbers of the lines of `text` that hold a character outside ASCII. */
+export function nonAsciiLines(text) {
+  const lines = [];
+  text.split("\n").forEach((line, i) => {
+    if (/[^\x00-\x7f]/u.test(line)) lines.push(i + 1);
+  });
+  return lines;
+}
+
 /** The median of a non-empty list of numbers. */
 export function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -88,6 +102,15 @@ function main() {
   if (!existsSync(target)) {
     process.stderr.write("check:cold-import: dist/index.mjs is missing; run pnpm build first\n");
     return 2;
+  }
+  const wide = nonAsciiLines(readFileSync(target, "utf8"));
+  if (wide.length > 0) {
+    process.stderr.write(
+      `check:cold-import: dist/index.mjs holds characters outside ASCII on ` +
+        `${String(wide.length)} line(s), first at line ${String(wide[0])}; write the source ` +
+        `comment that reached the bundle in ASCII\n`,
+    );
+    return 1;
   }
   const { medianMs, emptyMedianMs, runs } = readColdImport(target);
   const over = medianMs > BUDGET_MS;

@@ -66,11 +66,11 @@ const options = {
   description:
     "Philips Vue PACS (IS Link) imaging: ZDS/ZLK/ZAO/ZEB/ZAP/ZAV order/patient/visit-filler Z-segments",
   customSegments: {
-    // §5.11 ZDS: Order Filler: DICOM Study Instance UID (RP, comp 1).
+    // Section 5.11 ZDS: Order Filler: DICOM Study Instance UID (RP, comp 1).
     ZDS: { fields: { studyInstanceUid: 1 } },
-    // §5.12 ZLK: Order Filler: study/order linking ids.
+    // Section 5.12 ZLK: Order Filler: study/order linking ids.
     ZLK: { fields: { externalWorkitemId: 1, orderLinkId: 2 } },
-    // §5.13 ZAO: Order Filler: order additional details (note: no field 7).
+    // Section 5.13 ZAO: Order Filler: order additional details (note: no field 7).
     ZAO: {
       fields: {
         orderAdditionalDetails: 1,
@@ -106,9 +106,9 @@ const options = {
         acquisitionStatus: 32,
       },
     },
-    // §5.14 ZEB: Patient Filler: encrypted patient-info blob (PHI-bearing).
+    // Section 5.14 ZEB: Patient Filler: encrypted patient-info blob (PHI-bearing).
     ZEB: { fields: { encryptedPatientInfo: 1 } },
-    // §5.15 ZAP: Patient Filler: patient additional details (note: no field 2).
+    // Section 5.15 ZAP: Patient Filler: patient additional details (note: no field 2).
     ZAP: {
       fields: {
         patientAdditionalDetails: 1,
@@ -126,7 +126,7 @@ const options = {
         patientCustomDate3: 14,
       },
     },
-    // §5.16 ZAV: Visit Filler: visit additional details.
+    // Section 5.16 ZAV: Visit Filler: visit additional details.
     ZAV: { fields: { visitAdditionalDetails: 1 } },
   },
 };
