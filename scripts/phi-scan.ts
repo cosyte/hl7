@@ -994,8 +994,10 @@ function scanHl7(text: string, declared: Declared, out: PhiFinding[]): void {
  * a walk root is no evidence at all about what is on the other side of it.
  *
  * `test/**` EXCEPT MARKDOWN is purely additive: `test/fixtures/**` keeps its own
- * unconditional clause, so the markdown the walk skips under the fixture root is
- * still enumerated here exactly as it was (there are seven such files). What it
+ * unconditional clause, so Markdown under the fixture root is still enumerated
+ * here exactly as it was (there are seven such files). The whole-repository walk
+ * is the engine's: an older engine leaves Markdown out of it by default, and a
+ * newer one reads Markdown there too. What it
  * changed is a TRACKED file directly under `test/`: 115 of them, previously
  * enumerated by neither route, measured at exit 0 on `--staged` over a live
  * `PID-3`/`PID-5`/`PID-7`/`PID-11`/`PID-13`.
