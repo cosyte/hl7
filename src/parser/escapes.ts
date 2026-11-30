@@ -29,7 +29,7 @@
  *   \X..\  → hex decode (2 hex digits per byte; 0x00..0xFF code points)
  *
  * Recognized but preserved verbatim (no decoding, no warning):
- *   \H\, \N\                          highlight start / normal text (§2.7.1)
+ *   \H\, \N\                          highlight start / normal text (section 2.7.1)
  *   \.sp\, \.in\, \.ti\, \.fi\,       formatting commands (§2.7.6, kept as
  *   \.nf\, \.ce\                       semantic sentinels for a renderer)
  *   \Cxxyy\, \Mxxyyzz\                single- / multi-byte charset switch
@@ -42,7 +42,7 @@
  *   anything else (garbage, unterminated)
  */
 
-import type { EncodingCharacters, Hl7Position } from "./types.js";
+import { type EncodingCharacters, type Hl7Position } from "./types.js";
 import {
   unknownEscapeSequence,
   unterminatedEscapeSequence,
@@ -125,9 +125,9 @@ const DEFAULT_TRUNCATION_CHAR = "#";
 
 /** Highlight and formatting escapes that we recognize-but-preserve. */
 const RECOGNIZED_PRESERVED_SET: ReadonlySet<string> = new Set([
-  "H", // begin highlighting (§2.7.1)
-  "N", // normal text: end highlighting (§2.7.1)
-  ".sp", // vertical skip (§2.7.6)
+  "H", // begin highlighting (section 2.7.1)
+  "N", // normal text: end highlighting (section 2.7.1)
+  ".sp", // vertical skip (section 2.7.6)
   ".in", // indent
   ".ti", // temporary indent
   ".fi", // begin word wrap

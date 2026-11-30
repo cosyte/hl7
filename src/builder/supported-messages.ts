@@ -28,7 +28,7 @@ import {
   MESSAGE_STRUCTURE_DEFINITIONS,
   findMessageStructureDefinition,
 } from "../parser/message-structure.js";
-import type { MessageStructureDefinition } from "../parser/structure-types.js";
+import { type MessageStructureDefinition } from "../parser/structure-types.js";
 
 /**
  * One typed builder's emit capability: the message code it authors and the

@@ -31,12 +31,12 @@
 
 import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { reescape } from "../parser/escapes.js";
-import type {
-  EncodingCharacters,
-  RawComponent,
-  RawField,
-  RawRepetition,
-  RawSegment,
+import {
+  type EncodingCharacters,
+  type RawComponent,
+  type RawField,
+  type RawRepetition,
+  type RawSegment,
 } from "../parser/types.js";
 
 /**

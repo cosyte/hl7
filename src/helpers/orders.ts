@@ -30,17 +30,17 @@
  * is implicitly dropped (never promoted).
  */
 
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { EI } from "../model/types/ei.js";
-import type { XCN } from "../model/types/xcn.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type EI } from "../model/types/ei.js";
+import { type XCN } from "../model/types/xcn.js";
 
 import { groupNotes, type NoteGrouping } from "./notes.js";
 import { buildObservation } from "./observations.js";
 import { classifyOrderStatus } from "./result-status.js";
 import { buildLegacyTiming, buildTq1Timing } from "./timing.js";
-import type { Observation, Order, OrderTiming } from "./types.js";
+import { type Observation, type Order, type OrderTiming } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {

@@ -20,9 +20,8 @@
  */
 
 import { unescape } from "./escapes.js";
-import { fieldWhitespaceTrimmed } from "./warnings.js";
-import type { Hl7ParseWarning } from "./warnings.js";
-import type { EncodingCharacters } from "./types.js";
+import { fieldWhitespaceTrimmed, type Hl7ParseWarning } from "./warnings.js";
+import { type EncodingCharacters } from "./types.js";
 
 /**
  * Where the scanner reports what it finds.

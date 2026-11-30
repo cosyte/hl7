@@ -20,7 +20,12 @@ import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
 import { emitField } from "../serialize/emit-field.js";
 import { denseRepetitions } from "./dense-raw.js";
 import { renderText, type RenderedText, type RenderTextOptions } from "../text/render.js";
-import type { EncodingCharacters, Hl7Position, RawField, RawRepetition } from "../parser/types.js";
+import {
+  type EncodingCharacters,
+  type Hl7Position,
+  type RawField,
+  type RawRepetition,
+} from "../parser/types.js";
 import { parseCe, type CE } from "./types/ce.js";
 import { parseCne, type CNE } from "./types/cne.js";
 import { parseCp, type CP } from "./types/cp.js";
@@ -129,7 +134,7 @@ export class Field {
    * @example
    * ```ts
    * const pid5 = msg.segments("PID")[0]?.field(5);
-   * // wire "Smith\F\Jr" was decoded at parse → the field separator escape:
+   * // wire "Smith\F\Jr": the parse decoded the field separator escape:
    * const name = pid5?.value; // "Smith|Jr", synthetic
    * ```
    */
@@ -190,7 +195,7 @@ export class Field {
   }
 
   /**
-   * Render this field's formatted text (HL7 v2 §2.7 highlight + formatting
+   * Render this field's formatted text (HL7 v2 section 2.7 highlight + formatting
    * escapes) into a normalized {@link RenderedText} display model: plain text
    * plus highlight-aware runs. A **read projection** over the field's
    * byte-verbatim wire {@link text}: it never mutates the raw value, and it
@@ -415,7 +420,7 @@ export class Field {
    * Coerce this field's first repetition to a typed `XCN` (Extended Composite
    * ID Number and Name for Persons). `assigningAuthority` is a nested `HD`.
    * Common on OBR-16 (ordering provider), PV1-7 (attending doctor), PV1-8
-   * (referring doctor). Empty field → `{}` (never throws).
+   * (referring doctor). An empty field gives `{}` (never throws).
    *
    * @example
    * ```ts

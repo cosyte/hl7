@@ -175,7 +175,7 @@ empty or HL7 null. Equivalent to `msg.get('SEG.N')` for a top-level access.
 
 ```ts
 const pid5 = msg.segments("PID")[0]?.field(5);
-// wire "Smith\F\Jr" was decoded at parse → the field separator escape:
+// wire "Smith\F\Jr": the parse decoded the field separator escape:
 const name = pid5?.value; // "Smith|Jr", synthetic
 ```
 
@@ -576,7 +576,7 @@ const city = addr?.city;     // "Boston", synthetic
 Coerce this field's first repetition to a typed `XCN` (Extended Composite
 ID Number and Name for Persons). `assigningAuthority` is a nested `HD`.
 Common on OBR-16 (ordering provider), PV1-7 (attending doctor), PV1-8
-(referring doctor). Empty field → `{}` (never throws).
+(referring doctor). An empty field gives `{}` (never throws).
 
 ###### Returns
 
@@ -634,7 +634,7 @@ const number = phone?.telephoneNumber; // "555-0134", synthetic
 
 > **render**(`opts?`): [`RenderedText`](#renderedtext)
 
-Render this field's formatted text (HL7 v2 §2.7 highlight + formatting
+Render this field's formatted text (HL7 v2 section 2.7 highlight + formatting
 escapes) into a normalized [RenderedText](#renderedtext) display model: plain text
 plus highlight-aware runs. A **read projection** over the field's
 byte-verbatim wire [text](#text): it never mutates the raw value, and it
@@ -964,7 +964,7 @@ is `false` and `missingGroups` is empty. Memoized.
 ###### Example
 
 ```ts
-console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, …
+console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, ...
 console.log(msg.structure.missingGroups); // e.g. ["result"] if no OBR/OBX
 ```
 
@@ -1678,8 +1678,8 @@ const name = pid?.field(5).value; // "Smith^Jane", synthetic
 
 Set a **typed composite** at a field (or field-repetition) dot-path:
 the conservative-emit mirror of the typed read accessors
-(`asXpn`/`asCx`/…). The caller passes a structured value (an XPN name, a CX
-identifier, a TS timestamp, …) by its [CompositeKind](#compositekind), and the setter
+(`asXpn`/`asCx`/...). The caller passes a structured value (an XPN name, a CX
+identifier, a TS timestamp, ...) by its [CompositeKind](#compositekind), and the setter
 encodes it into a spec-clean field using the encode-safe path: any
 delimiter embedded in a component value is **escaped, never injected**, so
 a `familyName` of `"Smith^Jr"` re-parses to exactly that string rather than
@@ -1772,7 +1772,7 @@ The frozen `warnings` array is never touched.
 ###### Example
 
 ```ts
-msg.setField("PID.8", "F");           // patient sex → F
+msg.setField("PID.8", "F");           // patient sex is F
 msg.setField("PID.5.1", "Jones");     // family name
 msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
@@ -10764,7 +10764,7 @@ is `false` and `missingGroups` is empty. Memoized.
 ###### Example
 
 ```ts
-console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, …
+console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, ...
 console.log(msg.structure.missingGroups); // e.g. ["result"] if no OBR/OBX
 ```
 
@@ -11552,8 +11552,8 @@ readonly [`Segment`](#segment)\<[`ProfileFieldName`](#profilefieldname)\<`P`, `S
 
 Set a **typed composite** at a field (or field-repetition) dot-path:
 the conservative-emit mirror of the typed read accessors
-(`asXpn`/`asCx`/…). The caller passes a structured value (an XPN name, a CX
-identifier, a TS timestamp, …) by its [CompositeKind](#compositekind), and the setter
+(`asXpn`/`asCx`/...). The caller passes a structured value (an XPN name, a CX
+identifier, a TS timestamp, ...) by its [CompositeKind](#compositekind), and the setter
 encodes it into a spec-clean field using the encode-safe path: any
 delimiter embedded in a component value is **escaped, never injected**, so
 a `familyName` of `"Smith^Jr"` re-parses to exactly that string rather than
@@ -11650,7 +11650,7 @@ The frozen `warnings` array is never touched.
 ###### Example
 
 ```ts
-msg.setField("PID.8", "F");           // patient sex → F
+msg.setField("PID.8", "F");           // patient sex is F
 msg.setField("PID.5.1", "Jones");     // family name
 msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```
@@ -13512,7 +13512,7 @@ is `false` and `missingGroups` is empty. Memoized.
 ###### Example
 
 ```ts
-console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, …
+console.log(msg.structure.recognized);    // true for ORU^R01, ADT^A01, ...
 console.log(msg.structure.missingGroups); // e.g. ["result"] if no OBR/OBX
 ```
 
@@ -14301,8 +14301,8 @@ const name = pid?.field(5).value; // "Smith^Jane", synthetic
 
 Set a **typed composite** at a field (or field-repetition) dot-path:
 the conservative-emit mirror of the typed read accessors
-(`asXpn`/`asCx`/…). The caller passes a structured value (an XPN name, a CX
-identifier, a TS timestamp, …) by its [CompositeKind](#compositekind), and the setter
+(`asXpn`/`asCx`/...). The caller passes a structured value (an XPN name, a CX
+identifier, a TS timestamp, ...) by its [CompositeKind](#compositekind), and the setter
 encodes it into a spec-clean field using the encode-safe path: any
 delimiter embedded in a component value is **escaped, never injected**, so
 a `familyName` of `"Smith^Jr"` re-parses to exactly that string rather than
@@ -14399,7 +14399,7 @@ The frozen `warnings` array is never touched.
 ###### Example
 
 ```ts
-msg.setField("PID.8", "F");           // patient sex → F
+msg.setField("PID.8", "F");           // patient sex is F
 msg.setField("PID.5.1", "Jones");     // family name
 msg.setField("PID.4[3].1", "MRN2");   // create the third repetition of PID-4
 ```

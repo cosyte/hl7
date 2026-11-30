@@ -10,8 +10,8 @@
  * lives in one module.
  */
 
-import type { Hl7Position } from "./types.js";
-import type { Hl7WarningCode } from "./warnings.js";
+import { type Hl7Position } from "./types.js";
+import { type Hl7WarningCode } from "./warnings.js";
 
 /**
  * Stable string codes for every Tier-3 fatal the parser may throw. Locked

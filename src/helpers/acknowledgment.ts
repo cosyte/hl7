@@ -14,8 +14,8 @@
  */
 
 import { isErrorAck, isPositiveAck, isRejectAck } from "../builder/ack-tables.js";
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
 
 /**
  * One ERR segment interpreted from an ACK. All fields are surfaced verbatim

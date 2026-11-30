@@ -20,7 +20,7 @@ import { HL7_USAGE_ERROR_CODES, Hl7UsageError } from "../parser/errors.js";
 import { denseField } from "../model/dense-raw.js";
 import { Hl7Message } from "../model/message.js";
 import { DEFAULT_ENCODING_CHARACTERS } from "../parser/delimiters.js";
-import type { EncodingCharacters, RawField, RawSegment } from "../parser/types.js";
+import { type EncodingCharacters, type RawField, type RawSegment } from "../parser/types.js";
 import { ackNoCorrelationId } from "../parser/warnings.js";
 
 import {

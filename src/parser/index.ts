@@ -15,7 +15,7 @@
  * Hl7Message construct.
  */
 
-import type { Buffer } from "node:buffer";
+import { type Buffer } from "node:buffer";
 
 import { DEFAULT_ENCODING_CHARACTERS, readDelimiters } from "./delimiters.js";
 import { HL7_FATAL_CODES, HL7_USAGE_ERROR_CODES, Hl7ParseError, Hl7UsageError } from "./errors.js";
@@ -35,19 +35,19 @@ import {
   safeCharsetLabel,
   segmentCase,
   unknownSegment,
+  type Hl7ParseWarning,
 } from "./warnings.js";
-import type { Hl7ParseWarning } from "./warnings.js";
-import type {
-  CustomSegmentDefinition,
-  Hl7ParseOptions,
-  Profile,
-  RawField,
-  RawSegment,
+import {
+  type CustomSegmentDefinition,
+  type Hl7ParseOptions,
+  type Profile,
+  type RawField,
+  type RawSegment,
 } from "./types.js";
 
 import { Hl7Message } from "../model/message.js";
 import { getDefaultProfile } from "../profiles/default.js";
-import type { ProfiledMessage } from "../profiles/typed-fields.js";
+import { type ProfiledMessage } from "../profiles/typed-fields.js";
 
 /** No fields by segment: what a message no framing byte was stripped from records. @internal */
 const NO_FIELDS: readonly (readonly number[] | undefined)[] = Object.freeze([]);

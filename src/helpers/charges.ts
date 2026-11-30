@@ -34,12 +34,12 @@
  * amount arithmetic. See KNOWN-LIMITATIONS.md.
  */
 
-import type { Field } from "../model/field.js";
-import type { Hl7Message } from "../model/message.js";
-import type { Segment } from "../model/segment.js";
+import { type Field } from "../model/field.js";
+import { type Hl7Message } from "../model/message.js";
+import { type Segment } from "../model/segment.js";
 import { parseCwe, type CWE } from "../model/types/cwe.js";
 
-import type { Charge } from "./types.js";
+import { type Charge } from "./types.js";
 
 /** Normalize HL7 empty-string to `undefined` for the helper layer. @internal */
 function stringOrUndefined(v: string): string | undefined {

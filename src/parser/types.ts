@@ -12,7 +12,7 @@
 // Forward reference to the warning shape owned by `./warnings.ts`. Declared
 // with `import type` so it contributes zero runtime cost and `./warnings.ts`
 // remains the single source of truth for `Hl7ParseWarning`.
-import type { Hl7ParseWarning } from "./warnings.js";
+import { type Hl7ParseWarning } from "./warnings.js";
 
 /**
  * Positional context attached to every warning and fatal error.

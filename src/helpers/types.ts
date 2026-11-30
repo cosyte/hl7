@@ -14,18 +14,18 @@
  * `Order`, `NextOfKin`, `Allergy`, `Diagnosis`, `Insurance`.
  */
 
-import type { CE } from "../model/types/ce.js";
-import type { CWE } from "../model/types/cwe.js";
-import type { CX } from "../model/types/cx.js";
-import type { EI } from "../model/types/ei.js";
-import type { PL } from "../model/types/pl.js";
-import type { SN } from "../model/types/sn.js";
-import type { TS } from "../model/types/ts.js";
-import type { XAD } from "../model/types/xad.js";
-import type { XCN } from "../model/types/xcn.js";
-import type { XPN } from "../model/types/xpn.js";
-import type { XTN } from "../model/types/xtn.js";
-import type { Hl7ParseWarning } from "../parser/warnings.js";
+import { type CE } from "../model/types/ce.js";
+import { type CWE } from "../model/types/cwe.js";
+import { type CX } from "../model/types/cx.js";
+import { type EI } from "../model/types/ei.js";
+import { type PL } from "../model/types/pl.js";
+import { type SN } from "../model/types/sn.js";
+import { type TS } from "../model/types/ts.js";
+import { type XAD } from "../model/types/xad.js";
+import { type XCN } from "../model/types/xcn.js";
+import { type XPN } from "../model/types/xpn.js";
+import { type XTN } from "../model/types/xtn.js";
+import { type Hl7ParseWarning } from "../parser/warnings.js";
 
 /**
  * MSH-derived message metadata. Always defined on
