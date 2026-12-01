@@ -300,6 +300,11 @@ short-lived process: a command-line tool, a serverless function, a test worker.
 is over 15 ms. CI runs it on a GitHub-hosted runner after every build, interleaved with imports of
 an empty module so a slow runner shows as a slow empty import.
 
+A median over 15 ms by no more than 5% (up to 15.75 ms) is a near miss: the check measures again
+with the same method, judges on the second median, and logs both. A median more than 5% over fails
+at once. We adopted this rule on 2026-11-30, because the same build failed about one run in ten on
+GitHub's slowest runners with no change in its cost. The budget itself stays 15 ms.
+
 These keep the import inside the budget:
 
 - **Nothing collates at load.** The lists sorted while the package loads (the overlay keys, the
