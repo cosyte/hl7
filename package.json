@@ -158,7 +158,7 @@
     "@changesets/cli": "2.31.1",
     "@cosyte/bench": "^0.1.5",
     "@cosyte/eslint-config": "^0.1.4",
-    "@cosyte/mllp": "^0.1.7",
+    "@cosyte/mllp": "^0.2.0",
     "@cosyte/prettier-config": "^0.1",
     "@cosyte/process": "^0.1.8",
     "@cosyte/script-utils": "^0.1.17",
@@ -169,12 +169,12 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^22.0.0",
-    "fast-check": "4.10.3",
+    "fast-check": "4.11.0",
     "prettier": "3.9.10",
     "simple-git-hooks": "2.14.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vite": "8.3.8",
+    "vite": "8.4.1",
     "vitest": "5.1.0"
   },
   "peerDependencies": {
