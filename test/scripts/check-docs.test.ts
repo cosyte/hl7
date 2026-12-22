@@ -35,6 +35,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -158,6 +159,47 @@ describe("check:docs on the delivered tree", () => {
     const r = run(newTree());
     expect(r.output).toContain("check-docs: OK");
     expect(r.code).toBe(0);
+  });
+});
+
+// Each start below names no file in `process.argv[1]`, so the script has to run: not running would
+// exit 0 with nothing printed. Standard input is not here, since the script finds its repository from
+// its own path and fails at once without one.
+describe("the command, started without naming the script's file", () => {
+  /** Start tsx with `args` in `cwd`. */
+  function start(cwd: string, ...args: string[]): CommandResult {
+    const r = spawnSync(process.execPath, [TSX_CLI, ...args], { cwd, encoding: "utf8" });
+    return { code: r.status, stdout: r.stdout, stderr: r.stderr };
+  }
+
+  // Skipped on Deno, which does not load the module: it ignores `--import` beside `-e`, and it has no
+  // `import()` in the inline script it runs for tsx.
+  it.skipIf(ON_DENO)("runs by --import, ahead of an inline script", () => {
+    const r = start(REPO_ROOT, "--import", "./scripts/check-docs.ts", "-e", "0");
+    expect(r).toEqual(predicted());
+  });
+
+  it.skipIf(ON_DENO)("runs by an import() in an inline script", () => {
+    const r = start(REPO_ROOT, "-e", 'import("./scripts/check-docs.ts")');
+    expect(r).toEqual(predicted());
+  });
+
+  // Skipped on Deno, which will not start a folder's name.
+  it.skipIf(ON_DENO)("runs by its name without the extension, beside a folder of that name", () => {
+    const root = join(newTree(), "..");
+    mkdirSync(join(root, "scripts", "check-docs"), { recursive: true });
+    cpSync(CHECKER_PATH, join(root, "scripts", "check-docs.ts"));
+    writeFileSync(join(root, "package.json"), '{ "type": "module" }\n');
+    const r = start(root, "scripts/check-docs");
+    // This tree has no `src/`, so a run says it cannot read the registries there.
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("check-docs: cannot read");
+  });
+
+  it("does not run when another script file imports it", () => {
+    const importer = join(newTree(), "..", "importer.mts");
+    writeFileSync(importer, `await import(${JSON.stringify(pathToFileURL(CHECKER_PATH).href)});\n`);
+    expect(start(REPO_ROOT, importer)).toEqual({ code: 0, stdout: "", stderr: "" });
   });
 });
 

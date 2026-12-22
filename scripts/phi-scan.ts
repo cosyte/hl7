@@ -92,7 +92,7 @@
  * ---------------------------------------------------------------------------
  */
 
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // Types only, erased at run time. The engine itself is loaded by the dynamic
@@ -1116,14 +1116,16 @@ export function scan(
 }
 
 /**
- * Whether Node was pointed at this file, rather than a test importing it. When
- * the two paths cannot be compared the answer is yes: a scan nobody asked for is
- * seen, and one that did not run would exit 0, which is this gate's "clean".
+ * Whether this script is the command, rather than a module that a test or another script imports.
+ * The answer is no only when `process.argv[1]` is a file other than this one, as it is in a test
+ * runner's worker. A start that names no file, such as standard input or `node --import`, runs it:
+ * a scan nobody asked for is seen, and one that did not run would exit 0, which reads as clean.
  */
 function invokedAsCommand(): boolean {
   const entry = process.argv[1];
-  if (entry === undefined) return false;
+  if (entry === undefined) return true;
   try {
+    if (!statSync(entry).isFile()) return true;
     return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
   } catch {
     return true;
