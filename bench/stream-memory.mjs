@@ -429,7 +429,9 @@ async function child(target, reader, total) {
   };
   const hl7 = await import(pathToFileURL(resolve(target)).href);
   const row = await measureReader(hl7, reader, total, held);
-  process.stdout.write(`${JSON.stringify({ ...row, pid: process.pid })}\n`);
+  // The start time beside the id, because Windows can give a finished process's id to a later one.
+  const startedAt = performance.timeOrigin;
+  process.stdout.write(`${JSON.stringify({ ...row, pid: process.pid, startedAt })}\n`);
 }
 
 /**
