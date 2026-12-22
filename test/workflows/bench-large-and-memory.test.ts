@@ -173,6 +173,7 @@ interface Row {
   peak: number;
   largestItemBytes: number;
   pid?: number;
+  startedAt?: number;
 }
 interface Verdict {
   exitCode: 0 | 1 | 2;
@@ -583,7 +584,12 @@ describe("the streaming memory gate", () => {
         for (const reader of ["readMessages", "parseStream", "readSegments"]) {
           expect(document.readers.filter((r) => r.reader === reader)).toHaveLength(5);
         }
-        expect(pids.size).toBe(15);
+        // A process is its id and its start time: Windows can reuse the id of one that has ended.
+        for (const r of document.readers) expect(r.startedAt).toBeTypeOf("number");
+        const processes = new Set(
+          document.readers.map((r) => `${String(r.pid)}@${String(r.startedAt)}`),
+        );
+        expect(processes.size).toBe(15);
         expect(pids.has(process.pid)).toBe(false);
       } finally {
         rmSync(out, { recursive: true, force: true });
