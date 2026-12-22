@@ -92,6 +92,9 @@
  * ---------------------------------------------------------------------------
  */
 
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 // Types only, erased at run time. The engine itself is loaded by the dynamic
 // import at the bottom of this file, inside the backstop, and nowhere else.
 import type {
@@ -100,6 +103,7 @@ import type {
   PhiDetectorInput,
   PhiFinding,
   PhiRule,
+  PhiScanConfig,
 } from "@cosyte/script-utils/phi-scan";
 
 // ---------------------------------------------------------------------------
@@ -1075,9 +1079,29 @@ function refuseOnFailure(err: unknown): number {
   return 2;
 }
 
-void import("@cosyte/script-utils/phi-scan")
-  .then(({ runPhiScan }) =>
-    runPhiScan({
+/** The engine's entry point, handed in so this file never loads it outside the backstop. */
+type Engine = (config: PhiScanConfig) => number;
+
+/**
+ * One whole scan with hl7's axes: the engine prints its report and this returns
+ * the exit code, the refusal code included when the engine throws. It keeps
+ * nothing between calls, so the gate's own test can run many scans in one
+ * process. The command passes no options; a test names the repository to scan
+ * and the arguments, which otherwise come from the process.
+ *
+ * @param runPhiScan - The engine's entry point.
+ * @param options - The repository root and arguments, when not the process's own.
+ * @returns 0 clean, 1 hits found, 2 refusal or invocation error.
+ * @example
+ * scan(runPhiScan, { repoRoot: "/tmp/scratch", argv: ["--staged"] });
+ */
+export function scan(
+  runPhiScan: Engine,
+  options: Pick<PhiScanConfig, "repoRoot" | "argv"> = {},
+): number {
+  try {
+    return runPhiScan({
+      ...options,
       // hl7's own exit contract: 0 clean, 1 hits found, 2 refusal or invocation
       // error. Supplied rather than defaulted because THE SIBLINGS DO NOT AGREE
       // ON THESE NUMBERS.
@@ -1085,7 +1109,30 @@ void import("@cosyte/script-utils/phi-scan")
       scanRoots: SCAN_ROOTS,
       isStagedReadable,
       detectors: [hl7FieldDetector()],
-    }),
-  )
-  .catch(refuseOnFailure)
-  .then((exitCode) => process.exit(exitCode));
+    });
+  } catch (err) {
+    return refuseOnFailure(err);
+  }
+}
+
+/**
+ * Whether Node was pointed at this file, rather than a test importing it. When
+ * the two paths cannot be compared the answer is yes: a scan nobody asked for is
+ * seen, and one that did not run would exit 0, which is this gate's "clean".
+ */
+function invokedAsCommand(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return true;
+  }
+}
+
+if (invokedAsCommand()) {
+  void import("@cosyte/script-utils/phi-scan")
+    .then(({ runPhiScan }) => scan(runPhiScan))
+    .catch(refuseOnFailure)
+    .then((exitCode) => process.exit(exitCode));
+}
