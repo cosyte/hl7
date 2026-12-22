@@ -61,6 +61,17 @@ describe("a profile name that cannot be printed", () => {
   });
 });
 
+describe("a profile name made only of spaces", () => {
+  it("is refused with a message that shows the name", () => {
+    const error = refusal({ name: "  " });
+    expect(error.message).toBe(
+      "defineHl7Profile: 'name' is required and must be a non-empty string. Received: \"  \".",
+    );
+    expect(error.code).toBe("HL7_PROFILE_INVALID_NAME");
+    expect(error.profileName).toBe("  ");
+  });
+});
+
 describe("any other option that cannot be printed", () => {
   it.each(UNPRINTABLE)("refuses a field position that is %s", (_label, value, shown) => {
     const error = refusal({ name: "site", customSegments: { ZXX: { fields: { sample: value } } } });
