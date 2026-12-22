@@ -23,4 +23,4 @@ jobs:
   pr-title:
     permissions:
       contents: read
-    uses: cosyte/.github/.github/workflows/pr-title.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2 # workflows-2026-12-22-ec048e77f54e
+    uses: cosyte/.github/.github/workflows/pr-title.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee # workflows-2026-12-22-593de61064ec
