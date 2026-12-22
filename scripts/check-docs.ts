@@ -50,6 +50,7 @@ import {
   openSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   statSync,
 } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -91,10 +92,10 @@ interface Violation {
   readonly detail: string;
 }
 
-const violations: Violation[] = [];
-
-function fail(rule: string, where: string, detail: string): void {
-  violations.push({ rule, where, detail });
+interface CheckOptions {
+  readonly docsDir: string;
+  readonly warningsFile: string;
+  readonly errorsFile: string;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -112,11 +113,7 @@ function optionValue(argv: readonly string[], name: string, fallback: string): s
   return resolve(value);
 }
 
-function parseOptions(argv: readonly string[]): {
-  docsDir: string;
-  warningsFile: string;
-  errorsFile: string;
-} {
+function parseOptions(argv: readonly string[]): CheckOptions {
   const known = new Set(["--docs", "--warnings", "--errors"]);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -583,21 +580,40 @@ function referencePage(docsDir: string, path: string): Set<string> | null {
   try {
     return fstatSync(fd).isFile() ? anchorsIn(readFileSync(fd, "utf8")) : null;
   } finally {
-    // The one line no test can see: a descriptor left open changes no output of this short-lived
-    // process, so a mutant that drops this close survives as an equivalent.
+    // The one line no test can see: a descriptor left open changes no output of a run, so a mutant
+    // that drops this close survives as an equivalent.
     closeSync(fd);
   }
+}
+
+/** The anchors of the reference page at a path under the reference folder, or null for no page. */
+type ReferencePages = (path: string) => Set<string> | null;
+
+/**
+ * The reference pages of one docs directory, each read at most once. One reference page is the
+ * target of over a hundred links, and reading its headings again for each was nearly all of a run's
+ * time. The memory belongs to the run that asks, so a later run reads the pages again.
+ */
+function referencePagesOf(docsDir: string): ReferencePages {
+  const read = new Map<string, Set<string> | null>();
+  return (path) => {
+    const known = read.get(path);
+    if (known !== undefined) return known;
+    const anchors = referencePage(docsDir, path);
+    read.set(path, anchors);
+    return anchors;
+  };
 }
 
 /** What is wrong with an internal link target, or null when nothing is. */
 function linkFault(
   target: string,
   pages: ReadonlyMap<string, string>,
-  docsDir: string,
+  referencePages: ReferencePages,
 ): string | null {
   const reference = REFERENCE_LINK.exec(target);
   if (reference !== null) {
-    const anchors = referencePage(docsDir, reference[1] ?? "");
+    const anchors = referencePages(reference[1] ?? "");
     if (anchors === null) return `resolves to no page in docs-content/${REFERENCE_DIR}/`;
     const anchor = reference[2];
     if (anchor !== undefined && !anchors.has(anchor)) {
@@ -725,11 +741,18 @@ function proseFor(text: string, code: string): number {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Main.
+// The check.
 // ---------------------------------------------------------------------------------------------
 
-function main(): void {
-  const { docsDir, warningsFile, errorsFile } = parseOptions(process.argv.slice(2));
+/**
+ * Every violation in one docs directory, in the order the rules run. The list belongs to this call,
+ * so one process can check many trees and no finding carries from one to the next.
+ */
+function violationsIn({ docsDir, warningsFile, errorsFile }: CheckOptions): readonly Violation[] {
+  const violations: Violation[] = [];
+  const fail = (rule: string, where: string, detail: string): void => {
+    violations.push({ rule, where, detail });
+  };
 
   // --- 1. Preflight -------------------------------------------------------------------------
   let entries: string[];
@@ -740,8 +763,7 @@ function main(): void {
     entries = readdirSync(docsDir);
   } catch (err) {
     fail("preflight", docsDir, `docs directory cannot be enumerated: ${String(err)}`);
-    report(docsDir);
-    return;
+    return violations;
   }
 
   const pages = entries.filter((name) => name.endsWith(".md")).sort();
@@ -761,8 +783,7 @@ function main(): void {
   }
 
   if (pages.length === 0 || sidebarIds === null) {
-    report(docsDir);
-    return;
+    return violations;
   }
 
   // --- 2. Readability -----------------------------------------------------------------------
@@ -858,13 +879,14 @@ function main(): void {
   }
 
   // --- 5. Links -----------------------------------------------------------------------------
+  const referencePages = referencePagesOf(docsDir);
   for (const [page, text] of contents) {
     const full = join(docsDir, page);
     const { defs } = definitionsIn(text);
     const used = new Set<string>();
 
     for (const link of internalLinks(text, defs, used)) {
-      const fault = linkFault(link.target, contents, docsDir);
+      const fault = linkFault(link.target, contents, referencePages);
       if (fault !== null) {
         fail("link", `${full}:${String(link.line)}`, `${describeLink(link)} ${fault}`);
       }
@@ -876,7 +898,7 @@ function main(): void {
     // broken target past the gate on its own.
     for (const [key, definition] of defs) {
       if (used.has(key) || isExternal(definition.target)) continue;
-      const fault = linkFault(definition.target, contents, docsDir);
+      const fault = linkFault(definition.target, contents, referencePages);
       if (fault !== null) {
         fail(
           "link",
@@ -1001,24 +1023,68 @@ function main(): void {
     }
   }
 
-  report(docsDir);
+  return violations;
 }
 
-function report(docsDir: string): void {
-  if (violations.length === 0) {
-    console.log(`check-docs: OK (${docsDir})`);
-    return;
-  }
-  for (const violation of violations) {
-    console.error(`check-docs: [${violation.rule}] ${violation.where}: ${violation.detail}`);
-  }
-  console.error(`check-docs: FAILED with ${String(violations.length)} violation(s)`);
-  process.exitCode = 1;
+/** What one run prints, line by line, and the code it exits with. */
+export interface CheckDocsRun {
+  readonly exitCode: 0 | 1;
+  readonly stdout: readonly string[];
+  readonly stderr: readonly string[];
 }
 
-try {
-  main();
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exitCode = 1;
+/**
+ * One whole run of the gate: `argv` as the command line gives it, back to what is printed and the
+ * exit code. It prints nothing, reads no `process.argv` and keeps nothing between calls, so the
+ * gate's own test can run its cases without starting a process for each.
+ *
+ * @param argv - The arguments after the script's own path.
+ * @returns The lines for each stream, and 0 for a clean bundle or 1 for any refusal.
+ * @example
+ * checkDocs(["--docs", "docs-content"]).exitCode;
+ */
+export function checkDocs(argv: readonly string[]): CheckDocsRun {
+  try {
+    const options = parseOptions(argv);
+    const violations = violationsIn(options);
+    if (violations.length === 0) {
+      return { exitCode: 0, stdout: [`check-docs: OK (${options.docsDir})`], stderr: [] };
+    }
+    return {
+      exitCode: 1,
+      stdout: [],
+      stderr: [
+        ...violations.map((v) => `check-docs: [${v.rule}] ${v.where}: ${v.detail}`),
+        `check-docs: FAILED with ${String(violations.length)} violation(s)`,
+      ],
+    };
+  } catch (err) {
+    return {
+      exitCode: 1,
+      stdout: [],
+      stderr: [err instanceof Error ? err.message : String(err)],
+    };
+  }
+}
+
+/**
+ * Whether Node was pointed at this file, rather than a test importing it. When the two paths cannot
+ * be compared the answer is yes: a gate that ran without being asked is seen, and one that did not
+ * run would exit 0.
+ */
+function invokedAsCommand(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return realpathSync(entry) === realpathSync(import.meta.filename);
+  } catch {
+    return true;
+  }
+}
+
+if (invokedAsCommand()) {
+  const { exitCode, stdout, stderr } = checkDocs(process.argv.slice(2));
+  for (const line of stdout) console.log(line);
+  for (const line of stderr) console.error(line);
+  process.exitCode = exitCode;
 }
