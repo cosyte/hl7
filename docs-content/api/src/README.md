@@ -1925,7 +1925,7 @@ Delimiters in a component value are escaped, never injected.
 
 ###### Throws
 
-When `path` is malformed, names a component, or names a segment the
+`Hl7UsageError` When `path` is malformed, names a component, or names a segment the
 message lacks.
 
 ###### Example
@@ -1966,7 +1966,7 @@ The new message shares every segment the edit does not touch with this one; both
 
 ###### Throws
 
-When `path` is malformed or names a segment the message lacks.
+`Hl7UsageError` When `path` is malformed or names a segment the message lacks.
 
 ###### Example
 
@@ -2002,7 +2002,7 @@ An absent segment type or occurrence removes nothing.
 
 ###### Throws
 
-When `segmentType` is not a segment name, or is `MSH`.
+`Hl7UsageError` When `segmentType` is not a segment name, or is `MSH`.
 
 ###### Example
 
@@ -2038,7 +2038,7 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 
 ###### Throws
 
-When `name` is not a segment name.
+`Hl7UsageError` When `name` is not a segment name.
 
 ###### Example
 
@@ -11819,7 +11819,7 @@ Delimiters in a component value are escaped, never injected.
 
 ###### Throws
 
-When `path` is malformed, names a component, or names a segment the
+`Hl7UsageError` When `path` is malformed, names a component, or names a segment the
 message lacks.
 
 ###### Example
@@ -11864,7 +11864,7 @@ The new message shares every segment the edit does not touch with this one; both
 
 ###### Throws
 
-When `path` is malformed or names a segment the message lacks.
+`Hl7UsageError` When `path` is malformed or names a segment the message lacks.
 
 ###### Example
 
@@ -11904,7 +11904,7 @@ An absent segment type or occurrence removes nothing.
 
 ###### Throws
 
-When `segmentType` is not a segment name, or is `MSH`.
+`Hl7UsageError` When `segmentType` is not a segment name, or is `MSH`.
 
 ###### Example
 
@@ -11944,7 +11944,7 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 
 ###### Throws
 
-When `name` is not a segment name.
+`Hl7UsageError` When `name` is not a segment name.
 
 ###### Example
 
@@ -14568,7 +14568,7 @@ Delimiters in a component value are escaped, never injected.
 
 ###### Throws
 
-When `path` is malformed, names a component, or names a segment the
+`Hl7UsageError` When `path` is malformed, names a component, or names a segment the
 message lacks.
 
 ###### Example
@@ -14613,7 +14613,7 @@ The new message shares every segment the edit does not touch with this one; both
 
 ###### Throws
 
-When `path` is malformed or names a segment the message lacks.
+`Hl7UsageError` When `path` is malformed or names a segment the message lacks.
 
 ###### Example
 
@@ -14653,7 +14653,7 @@ An absent segment type or occurrence removes nothing.
 
 ###### Throws
 
-When `segmentType` is not a segment name, or is `MSH`.
+`Hl7UsageError` When `segmentType` is not a segment name, or is `MSH`.
 
 ###### Example
 
@@ -14693,7 +14693,7 @@ readonly (`string` \| [`RawField`](#rawfield))[]
 
 ###### Throws
 
-When `name` is not a segment name.
+`Hl7UsageError` When `name` is not a segment name.
 
 ###### Example
 
@@ -19208,7 +19208,7 @@ the MSH envelope + typed PID/PV1/EVN content (`patient`
 
 #### Throws
 
-When `event` is empty, when `init.patient` is absent, or
+`Hl7UsageError` When `event` is empty, when `init.patient` is absent, or
   when the requested trigger event's published structure requires MRG and no
   prior identity carrying a merge key was supplied.
 
@@ -19280,7 +19280,7 @@ the MSH envelope + typed PID/FT1 content. `patient` and a
 
 #### Throws
 
-When `event` is empty, when `init` is not an object, when
+`Hl7UsageError` When `event` is empty, when `init` is not an object, when
   `patient` is absent, or when `charges` is absent or empty.
 
 #### Example
@@ -19344,7 +19344,7 @@ the MSH envelope + typed PID/PV1/TXA content. `patient` and
 
 #### Throws
 
-When `event` is empty, when `init` is not an object, when
+`Hl7UsageError` When `event` is empty, when `init` is not an object, when
   `patient` or `document` is absent, or when a content event is asked for
   with no body.
 
@@ -19459,7 +19459,7 @@ the MSH envelope + typed PID/ORC/OBR content. `patient` and a
 
 #### Throws
 
-When `init` is not an object, when `patient` is absent, or
+`Hl7UsageError` When `init` is not an object, when `patient` is absent, or
   when `orders` is absent or empty.
 
 #### Example
@@ -19513,7 +19513,7 @@ the MSH envelope + typed PID/OBR/OBX content. `patient` and a
 
 #### Throws
 
-When `patient` is absent or `observations` is empty.
+`Hl7UsageError` When `patient` is absent or `observations` is empty.
 
 #### Example
 
@@ -19573,7 +19573,7 @@ the MSH envelope + typed SCH/RGS/AI* content. `appointment` and
 
 #### Throws
 
-When `event` is empty, when `init` is not an object, when
+`Hl7UsageError` When `event` is empty, when `init` is not an object, when
   `appointment` is absent, or when `resourceGroups` is absent or empty.
 
 #### Example
@@ -19634,7 +19634,7 @@ the MSH envelope + typed PID/RXA content. `patient` and a
 
 #### Throws
 
-When `init` is not an object, when `patient` is absent, or
+`Hl7UsageError` When `init` is not an object, when `patient` is absent, or
   when `immunizations` is absent or empty.
 
 #### Example
@@ -19833,7 +19833,7 @@ is written rather than when it is run.
 
 #### Throws
 
-when the profile is structurally malformed.
+`Hl7ProfileDefinitionError` when the profile is structurally malformed.
 
 #### Example
 
@@ -22081,7 +22081,7 @@ The parsed message.
 
 #### Throws
 
-When the document is refused.
+`Hl7XmlError` When the document is refused.
 
 #### Example
 
@@ -24089,7 +24089,7 @@ The document, with an XML declaration, UTF-8, and a trailing line break.
 
 #### Throws
 
-When the message cannot be written without guessing.
+`Hl7XmlError` When the message cannot be written without guessing.
 
 #### Example
 
@@ -24690,7 +24690,7 @@ The data type map.
 
 #### Throws
 
-When the document is refused, as `parseHL7Xml` refuses it.
+`Hl7XmlError` When the document is refused, as `parseHL7Xml` refuses it.
 
 #### Example
 

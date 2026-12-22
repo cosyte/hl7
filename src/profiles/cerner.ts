@@ -36,5 +36,9 @@ const options = {
   },
 };
 
-/** Build the profile above; `hl7Profiles.cerner` calls it on its first read. @internal */
+/**
+ * Build the profile above; `hl7Profiles.cerner` calls it on its first read.
+ *
+ * @internal
+ */
 export const cerner = () => defineHl7Profile(options);

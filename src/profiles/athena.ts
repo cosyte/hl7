@@ -37,5 +37,9 @@ const options = {
   },
 };
 
-/** Build the profile above; `hl7Profiles.athena` calls it on its first read. @internal */
+/**
+ * Build the profile above; `hl7Profiles.athena` calls it on its first read.
+ *
+ * @internal
+ */
 export const athena = () => defineHl7Profile(options);

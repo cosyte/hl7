@@ -39,5 +39,9 @@ const options = {
   },
 };
 
-/** Build the profile above; `hl7Profiles.epic` calls it on its first read. @internal */
+/**
+ * Build the profile above; `hl7Profiles.epic` calls it on its first read.
+ *
+ * @internal
+ */
 export const epic = () => defineHl7Profile(options);

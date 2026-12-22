@@ -46,5 +46,9 @@ const options = {
   },
 };
 
-/** Build the profile above; `hl7Profiles.visage` calls it on its first read. @internal */
+/**
+ * Build the profile above; `hl7Profiles.visage` calls it on its first read.
+ *
+ * @internal
+ */
 export const visage = () => defineHl7Profile(options);

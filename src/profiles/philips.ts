@@ -131,5 +131,9 @@ const options = {
   },
 };
 
-/** Build the profile above; `hl7Profiles.philips` calls it on its first read. @internal */
+/**
+ * Build the profile above; `hl7Profiles.philips` calls it on its first read.
+ *
+ * @internal
+ */
 export const philips = () => defineHl7Profile(options);
