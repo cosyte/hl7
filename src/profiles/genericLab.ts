@@ -38,5 +38,9 @@ const options = {
   },
 };
 
-/** Build the profile above; `hl7Profiles.genericLab` calls it on its first read. @internal */
+/**
+ * Build the profile above; `hl7Profiles.genericLab` calls it on its first read.
+ *
+ * @internal
+ */
 export const genericLab = () => defineHl7Profile(options);

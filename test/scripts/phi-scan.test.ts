@@ -867,14 +867,15 @@ describe("phi-scan: enumeration TOCTOU", () => {
     // Replaced by a directory rather than deleted: EISDIR is a scan that failed,
     // not a file that went away, so the tolerance must not swallow it. A newer
     // engine checks the file it opens against the one it listed, and refuses the
-    // swap at that check instead, before any read can raise EISDIR.
+    // swap at that check instead, before any read can raise EISDIR. Deno words
+    // that error "Is a directory (os error 21)", with the code off the message.
     const repo = makeScanRepo({ git: true });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, "export default {};\n");
     const r = runScannerIn(repo, gitShim([{ remove: decoy }, { makeDir: decoy }]));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/could not read/);
-    expect(r.stderr).toMatch(/EISDIR|changed between the check and the read/);
+    expect(r.stderr).toMatch(/EISDIR|Is a directory|changed between the check and the read/);
   });
 
   it("REFUSES outright when git cannot say what it carries", () => {
