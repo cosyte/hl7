@@ -34,7 +34,7 @@ jobs:
   # A skipped job satisfies a required check, so require each of the first three only while its
   # input below stays on.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee # workflows-2026-12-22-593de61064ec
+    uses: cosyte/.github/.github/workflows/ci.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2 # workflows-2026-12-22-ec048e77f54e
     with:
       # `verify` runs on Node 22, 24, and 26 on each of these systems.
       os: '["ubuntu-latest", "windows-latest", "macos-latest"]'

@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   nightly:
-    uses: cosyte/.github/.github/workflows/nightly-properties.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee # workflows-2026-12-22-593de61064ec
+    uses: cosyte/.github/.github/workflows/nightly-properties.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2 # workflows-2026-12-22-ec048e77f54e
     with:
       # The property suites only: nothing else reads the depth, so the rest of the suite would add
       # time and no cases. Three properties sit beside the unit tests of what they check; the

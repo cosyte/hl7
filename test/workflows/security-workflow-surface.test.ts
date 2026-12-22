@@ -70,14 +70,14 @@ const MUTATIONS: readonly Mutation[] = [
   {
     file: "codeql.yml",
     name: "a moved uses target",
-    from: "uses: cosyte/.github/.github/workflows/codeql.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee",
+    from: "uses: cosyte/.github/.github/workflows/codeql.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2",
     to: "uses: cosyte/.github/.github/workflows/codeql.yml@v1",
     element: "jobs.codeql.uses",
   },
   {
     file: "codeql.yml",
     name: "a uses target back on @main",
-    from: "uses: cosyte/.github/.github/workflows/codeql.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee",
+    from: "uses: cosyte/.github/.github/workflows/codeql.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2",
     to: "uses: cosyte/.github/.github/workflows/codeql.yml@main",
     element: "jobs.codeql.uses",
   },
@@ -112,14 +112,14 @@ const MUTATIONS: readonly Mutation[] = [
   {
     file: "scorecard.yml",
     name: "a moved uses target",
-    from: "uses: cosyte/.github/.github/workflows/scorecard.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee",
+    from: "uses: cosyte/.github/.github/workflows/scorecard.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2",
     to: "uses: cosyte/.github/.github/workflows/scorecard.yml@v2",
     element: "jobs.scorecard.uses",
   },
   {
     file: "scorecard.yml",
     name: "a uses target back on @main",
-    from: "uses: cosyte/.github/.github/workflows/scorecard.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee",
+    from: "uses: cosyte/.github/.github/workflows/scorecard.yml@ec048e77f54eb96bb56abd4227c8823ad731eca2",
     to: "uses: cosyte/.github/.github/workflows/scorecard.yml@main",
     element: "jobs.scorecard.uses",
   },
