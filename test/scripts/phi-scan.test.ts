@@ -151,13 +151,37 @@ interface RunResult {
 
 /** Run the scanner's command in `cwd`, as `pnpm phi-scan` and the pre-commit hook do. */
 function spawnScanner(cwd: string, args: string[], env?: NodeJS.ProcessEnv): RunResult {
-  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER_PATH, ...args], {
+  return spawnScannerAt(SCANNER_PATH, cwd, args, env);
+}
+
+/** Run the scanner's command by another path that leads to it. */
+function spawnScannerAt(
+  script: string,
+  cwd: string,
+  args: string[],
+  env?: NodeJS.ProcessEnv,
+): RunResult {
+  const r = spawnSync(process.execPath, [TSX_CLI, script, ...args], {
     cwd,
     encoding: "utf8",
     shell: false,
     ...(env === undefined ? {} : { env }),
   });
   return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+/**
+ * Link `link` to the script, or skip the calling case where Windows refuses this account a symbolic
+ * link (EPERM). Any other failure is a failure.
+ */
+function linkOrSkip(link: string, skip: (note: string) => never): void {
+  try {
+    symlinkSync(SCANNER_PATH, link);
+  } catch (err) {
+    const refused = err instanceof Error && "code" in err && err.code === "EPERM";
+    if (process.platform !== "win32" || !refused) throw err;
+    skip("this Windows account may not create symbolic links");
+  }
 }
 
 /** Run the same scan over `repoRoot` in this process, and take what it prints to each stream. */
@@ -1095,6 +1119,30 @@ describe("phi-scan: the command and `scan` agree", () => {
     const spawned = spawnScanner(repo, args);
     expect(spawned.code, `stderr: ${spawned.stderr}`).toBe(code);
     expect(spawned).toEqual(scanInProcess(repo, args));
+  });
+
+  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
+  // scan nothing and exit 0, which is "clean", so each other way to name it runs over a violator.
+  it("still scans when it is started through a symbolic link (skipped where Windows refuses one)", ({
+    skip,
+  }) => {
+    const repo = makeScanRepo({ git: true });
+    writeFileSync(join(repo, "test", "fixtures", "violator.hl7"), SYMLINK_PHI);
+    const link = join(tempDir("hl7-phi-link-"), "linked-phi-scan.ts");
+    linkOrSkip(link, skip);
+    const r = spawnScannerAt(link, repo, []);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(r.stderr).toContain("HIT: test/fixtures/violator.hl7");
+    expect(r).toEqual(scanInProcess(repo, []));
+  });
+
+  it("still scans when it is started by its path without the extension", () => {
+    const repo = makeScanRepo({ git: true });
+    writeFileSync(join(repo, "test", "fixtures", "violator.hl7"), SYMLINK_PHI);
+    const r = spawnScannerAt(SCANNER_PATH.replace(/\.ts$/, ""), repo, []);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(r.stderr).toContain("HIT: test/fixtures/violator.hl7");
+    expect(r).toEqual(scanInProcess(repo, []));
   });
 
   it("carries nothing from one scan into the next in the same process", () => {
