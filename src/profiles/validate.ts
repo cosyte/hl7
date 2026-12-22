@@ -83,6 +83,21 @@ function levenshtein(a: string, b: string): number {
 }
 
 /**
+ * How a refusal shows a value it was given: as JSON, or as its type alone when it has no JSON form.
+ * `JSON.stringify` throws on a BigInt, on an object that contains itself, and on one whose own
+ * conversion throws, and that error would replace the refusal being written.
+ *
+ * @internal
+ */
+function shown(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return `[unprintable ${typeof value}]`;
+  }
+}
+
+/**
  * Validate the profile NAME (fail-fast). Throws on null/undefined
  * opts, non-string name, empty name, whitespace-only name. Separate from
  * the full options validator so callers can trust `opts.name` by the time
@@ -102,14 +117,14 @@ export function validateProfileName(opts: DefineHl7ProfileOptions): void {
     throw new Hl7ProfileDefinitionError(
       HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME,
       "defineHl7Profile: 'name' is required and must be a non-empty string. " +
-        `Received: ${JSON.stringify((opts as { name?: unknown }).name)}.`,
+        `Received: ${shown((opts as { name?: unknown }).name)}.`,
     );
   }
   if (opts.name.trim().length === 0) {
     throw new Hl7ProfileDefinitionError(
       HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_NAME,
       "defineHl7Profile: 'name' is required and must be a non-empty string. " +
-        `Received: ${JSON.stringify(opts.name)}.`,
+        `Received: ${shown(opts.name)}.`,
       opts.name,
     );
   }
@@ -253,7 +268,7 @@ function validateFieldMap(
       throw new Hl7ProfileDefinitionError(
         HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_FIELDS,
         `Profile '${profileName}' ${optionKey}['${segmentName}'].fields['${fieldName}'] ` +
-          `must be a positive integer (1-indexed). Received: ${JSON.stringify(pos)}.`,
+          `must be a positive integer (1-indexed). Received: ${shown(pos)}.`,
         profileName,
       );
     }
@@ -402,7 +417,7 @@ export function validateDateFormats(formats: readonly string[], profileName: str
     if (problem !== undefined) {
       throw new Hl7ProfileDefinitionError(
         HL7_PROFILE_DEFINITION_ERROR_CODES.HL7_PROFILE_INVALID_DATE_FORMAT,
-        `Profile '${profileName}' dateFormats[${String(i)}] = ${JSON.stringify(f)} is ` +
+        `Profile '${profileName}' dateFormats[${String(i)}] = ${shown(f)} is ` +
           `malformed: ${problem}`,
         profileName,
       );
