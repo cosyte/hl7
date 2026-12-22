@@ -3,9 +3,16 @@
  *
  * Every acceptance rule of that script is a REFUSAL, and a refusal nobody exercises is a comment.
  * So each case here copies the real `docs-content/` into a temp tree, breaks exactly one thing,
- * runs the real script through its real CLI, and asserts BOTH a non-zero exit AND the identifying
- * token the contract says it must print (the path, the id, the code, or the line number). The
- * clean copy is asserted to pass first, so a case that reds for an unrelated reason is visible.
+ * runs the real check, and asserts BOTH a non-zero exit AND the identifying token the contract says
+ * it must print (the path, the id, the code, or the line number). The clean copy is asserted to
+ * pass first, so a case that reds for an unrelated reason is visible.
+ *
+ * Most cases call `checkDocs`, the function the command prints and exits with, in this process:
+ * that saves starting Node and compiling the script for each case, which was the smaller part of this
+ * suite's time (the larger was the script reading one reference page again for every link into it).
+ * "The command" below spawns the script for what only a process shows: the exit code, which stream a line goes
+ * to, the default paths, and that the script runs at all when Node is pointed at it. The two cases
+ * that put a FIFO in the tree are spawned too, because a regression there hangs whoever opens it.
  *
  * SECURITY: every subprocess call here uses spawnSync with array args. No shell.
  *
@@ -23,6 +30,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,6 +38,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { checkDocs } from "../../scripts/check-docs.js";
 import { requireBinScript } from "../_helpers/bin-script.js";
 
 const REPO_ROOT = process.cwd();
@@ -77,13 +86,55 @@ function newTreeFrom(prepared: string): string {
   return docs;
 }
 
+/** Check one docs tree in this process: the exit code and every line the command would print. */
 function run(docs: string): RunResult {
-  const r = spawnSync(process.execPath, [TSX_CLI, CHECKER_PATH, "--docs", docs], {
+  const r = checkDocs(["--docs", docs]);
+  return { code: r.exitCode, output: [...r.stdout, ...r.stderr].join("\n") };
+}
+
+interface CommandResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** Run the script itself, the way `pnpm check:docs` does. */
+function command(...args: string[]): CommandResult {
+  return commandAt(CHECKER_PATH, ...args);
+}
+
+/** Run the script by another path that leads to it. */
+function commandAt(script: string, ...args: string[]): CommandResult {
+  const r = spawnSync(process.execPath, [TSX_CLI, script, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,
   });
-  return { code: r.status ?? -1, output: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+  return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+/** Whether the suite runs under Deno, as one CI job does. */
+const ON_DENO = "Deno" in globalThis;
+
+/**
+ * Link `link` to the script, or skip the calling case where Windows refuses this account a symbolic
+ * link (EPERM). Any other failure is a failure.
+ */
+function linkOrSkip(link: string, skip: (note: string) => never): void {
+  try {
+    symlinkSync(CHECKER_PATH, link);
+  } catch (err) {
+    const refused = err instanceof Error && "code" in err && err.code === "EPERM";
+    if (process.platform !== "win32" || !refused) throw err;
+    skip("this Windows account may not create symbolic links");
+  }
+}
+
+/** What `checkDocs` says the command prints and exits with, as a process shows it. */
+function predicted(...args: string[]): CommandResult {
+  const r = checkDocs(args);
+  const text = (lines: readonly string[]): string => lines.map((line) => `${line}\n`).join("");
+  return { code: r.exitCode, stdout: text(r.stdout), stderr: text(r.stderr) };
 }
 
 function page(docs: string, name: string): string {
@@ -107,6 +158,96 @@ describe("check:docs on the delivered tree", () => {
     const r = run(newTree());
     expect(r.output).toContain("check-docs: OK");
     expect(r.code).toBe(0);
+  });
+});
+
+describe("the command", () => {
+  it("exits 0 over the default paths, with the one OK line on stdout", () => {
+    const r = command();
+    expect(r).toEqual({ code: 0, stdout: `check-docs: OK (${REAL_DOCS})\n`, stderr: "" });
+    expect(r).toEqual(predicted());
+  });
+
+  it("exits 1 on violations, every line on stderr and nothing on stdout", () => {
+    const docs = newTree();
+    rewrite(docs, "quickstart.md", "sidebar_label: Quickstart\n", "");
+    rewrite(docs, "intro.md", "id: intro", "id: introduction");
+    const r = command("--docs", docs);
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toContain('frontmatter omits "sidebar_label"');
+    expect(r.stderr).toContain("check-docs: FAILED with 2 violation(s)\n");
+    expect(r).toEqual(predicted("--docs", docs));
+  });
+
+  it("exits 1 on a docs directory that does not exist", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hl7-check-docs-"));
+    scratch.push(dir);
+    const r = command("--docs", join(dir, "absent"));
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toContain("cannot be enumerated");
+    expect(r).toEqual(predicted("--docs", join(dir, "absent")));
+  });
+
+  it("exits 1 with one line, not a stack, when a source registry cannot be read", () => {
+    const missing = join(REPO_ROOT, "no-such-registry.ts");
+    const r = command("--errors", missing);
+    expect(r).toEqual({ code: 1, stdout: "", stderr: `check-docs: cannot read ${missing}\n` });
+    expect(r).toEqual(predicted("--errors", missing));
+  });
+
+  it("exits 1 on an unknown option", () => {
+    const r = command("--doc", REAL_DOCS);
+    expect(r).toEqual({ code: 1, stdout: "", stderr: "check-docs: unknown option --doc\n" });
+    expect(r).toEqual(predicted("--doc", REAL_DOCS));
+  });
+
+  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
+  // check nothing and exit 0, so each other way to name it runs over a tree with a violation.
+  //
+  // Skipped on Deno, where neither way reaches the comparison these cases are for: Deno names a linked
+  // script by the link on both sides of it, and will not start a file named without its extension.
+  it.skipIf(ON_DENO)(
+    "still checks when it is started through a symbolic link (skipped where Windows refuses one)",
+    ({ skip }) => {
+      const docs = newTree();
+      rewrite(docs, "intro.md", "id: intro", "id: introduction");
+      const link = join(docs, "..", "linked-check-docs.ts");
+      linkOrSkip(link, skip);
+      const r = commandAt(link, "--docs", docs);
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain('id is "introduction" but the basename is "intro"');
+      expect(r).toEqual(predicted("--docs", docs));
+    },
+  );
+
+  it.skipIf(ON_DENO)("still checks when it is started by its path without the extension", () => {
+    const docs = newTree();
+    rewrite(docs, "intro.md", "id: intro", "id: introduction");
+    const r = commandAt(CHECKER_PATH.replace(/\.ts$/, ""), "--docs", docs);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('id is "introduction" but the basename is "intro"');
+    expect(r).toEqual(predicted("--docs", docs));
+  });
+});
+
+describe("two checks in one process", () => {
+  it("carries no violation from one tree into the next", () => {
+    const broken = newTree();
+    rewrite(broken, "intro.md", "id: intro", "id: introduction");
+    const first = run(broken);
+    expect(first.code).toBe(1);
+    expect(run(newTree())).toMatchObject({ code: 0 });
+    expect(run(broken)).toEqual(first);
+  });
+
+  it("refuses an option with no path after it", () => {
+    expect(checkDocs(["--docs"])).toEqual({
+      exitCode: 1,
+      stdout: [],
+      stderr: ["check-docs: --docs requires a path argument"],
+    });
   });
 });
 
