@@ -8,8 +8,9 @@
  * pass first, so a case that reds for an unrelated reason is visible.
  *
  * Most cases call `checkDocs`, the function the command prints and exits with, in this process:
- * starting Node and compiling the script for each case was most of this suite's time. "The command"
- * below spawns the script for what only a process shows: the exit code, which stream a line goes
+ * that saves starting Node and compiling the script for each case, which was the smaller part of this
+ * suite's time (the larger was the script reading one reference page again for every link into it).
+ * "The command" below spawns the script for what only a process shows: the exit code, which stream a line goes
  * to, the default paths, and that the script runs at all when Node is pointed at it. The two cases
  * that put a FIFO in the tree are spawned too, because a regression there hangs whoever opens it.
  *
@@ -29,6 +30,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -98,12 +100,31 @@ interface CommandResult {
 
 /** Run the script itself, the way `pnpm check:docs` does. */
 function command(...args: string[]): CommandResult {
-  const r = spawnSync(process.execPath, [TSX_CLI, CHECKER_PATH, ...args], {
+  return commandAt(CHECKER_PATH, ...args);
+}
+
+/** Run the script by another path that leads to it. */
+function commandAt(script: string, ...args: string[]): CommandResult {
+  const r = spawnSync(process.execPath, [TSX_CLI, script, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,
   });
   return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+/**
+ * Link `link` to the script, or skip the calling case where Windows refuses this account a symbolic
+ * link (EPERM). Any other failure is a failure.
+ */
+function linkOrSkip(link: string, skip: (note: string) => never): void {
+  try {
+    symlinkSync(CHECKER_PATH, link);
+  } catch (err) {
+    const refused = err instanceof Error && "code" in err && err.code === "EPERM";
+    if (process.platform !== "win32" || !refused) throw err;
+    skip("this Windows account may not create symbolic links");
+  }
 }
 
 /** What `checkDocs` says the command prints and exits with, as a process shows it. */
@@ -177,6 +198,30 @@ describe("the command", () => {
     const r = command("--doc", REAL_DOCS);
     expect(r).toEqual({ code: 1, stdout: "", stderr: "check-docs: unknown option --doc\n" });
     expect(r).toEqual(predicted("--doc", REAL_DOCS));
+  });
+
+  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
+  // check nothing and exit 0, so each other way to name it runs over a tree with a violation.
+  it("still checks when it is started through a symbolic link (skipped where Windows refuses one)", ({
+    skip,
+  }) => {
+    const docs = newTree();
+    rewrite(docs, "intro.md", "id: intro", "id: introduction");
+    const link = join(docs, "..", "linked-check-docs.ts");
+    linkOrSkip(link, skip);
+    const r = commandAt(link, "--docs", docs);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('id is "introduction" but the basename is "intro"');
+    expect(r).toEqual(predicted("--docs", docs));
+  });
+
+  it("still checks when it is started by its path without the extension", () => {
+    const docs = newTree();
+    rewrite(docs, "intro.md", "id: intro", "id: introduction");
+    const r = commandAt(CHECKER_PATH.replace(/\.ts$/, ""), "--docs", docs);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('id is "introduction" but the basename is "intro"');
+    expect(r).toEqual(predicted("--docs", docs));
   });
 });
 
