@@ -26,7 +26,7 @@ jobs:
       contents: write # create tags / the GitHub release
       id-token: write # npm provenance
       pull-requests: write # open the "Version Packages" PR
-    uses: cosyte/.github/.github/workflows/release.yml@8c4385954cad27276f39241deb085b397e9cf837 # workflows-2026-11-29-8c4385954cad
+    uses: cosyte/.github/.github/workflows/release.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee # workflows-2026-12-22-593de61064ec
     with:
       package-name: "@cosyte/hl7"
       # Before the publish, the version job packs the package and checks the tarball: every file

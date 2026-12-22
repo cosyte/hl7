@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   weekly:
-    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@8c4385954cad27276f39241deb085b397e9cf837 # workflows-2026-11-29-8c4385954cad
+    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@593de61064ec8290abe5fe4d4b45ad78d880a6ee # workflows-2026-12-22-593de61064ec
     with:
       mutate-cmd: "pnpm mutate:full"
       # 120 source files, a file to one shard by the hash of its path. Measured on 2026-11-11, a
