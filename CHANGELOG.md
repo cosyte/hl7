@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+### Patch Changes
+
+- 5d8ad63: The type declarations now write `@internal` on a line of its own in the comments of the eight built-in profile builders, so an editor or a documentation tool reads it as a tag. It used to sit at the end of the sentence before it. The builders are still not exported, and `hl7Profiles` works as before.
+- 0079cbb: `defineHl7Profile` now throws its own `Hl7ProfileDefinitionError` when a profile's `name` is a value that cannot be printed, such as a BigInt or an object that contains itself.
+
+  Before this, writing the refusal's message threw a plain `TypeError`, or whatever the value's own conversion threw, so a caller checking for `Hl7ProfileDefinitionError` missed it. The message now shows such a value as its type, for example `[unprintable bigint]`. The same holds for the other options a refusal shows: a field position and a date format. What is accepted and every other message are unchanged.
+
 ## 0.2.1
 
 ### Patch Changes
