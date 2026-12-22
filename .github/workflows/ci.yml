@@ -97,24 +97,12 @@ jobs:
           pnpm test
           pnpm build
       # The kit's workflows are linted by the same actionlint the shared CI's `actionlint` job runs
-      # over this repository's own, installed by that job's steps: rhysd/actionlint's release
-      # binary at the version and SHA-256 below, checked before it is unpacked. Never
-      # reviewdog/action-actionlint, which from v1.75.0 installs actionlint by piping a fork's
-      # script to bash. A new version changes both values together, with the shared job's.
-      - name: Install actionlint at the pinned version and checksum
-        env:
-          ACTIONLINT_VERSION: "1.7.12"
-          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
-        shell: bash
-        run: |
-          set -euo pipefail
-          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/${tarball}" \
-            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${tarball}"
-          echo "${ACTIONLINT_SHA256}  ${RUNNER_TEMP}/${tarball}" | sha256sum -c -
-          tar -xzf "${RUNNER_TEMP}/${tarball}" -C "${RUNNER_TEMP}" actionlint
-          "${RUNNER_TEMP}/actionlint" --version
-          shellcheck --version
+      # over this repository's own. The shared action installs it: rhysd/actionlint's release binary
+      # at one version, checked against one SHA-256 before it is unpacked. Both live in that action
+      # alone. It fails when shellcheck is missing. Never reviewdog/action-actionlint, which from
+      # v1.75.0 installs actionlint by piping a fork's script to bash.
+      - name: Install actionlint
+        uses: cosyte/.github/.github/actions/actionlint-install@bbba45503066df18858864486768487090259342 # workflows-2026-12-21-bbba45503066
       # Every workflow file the kit tracks, so a new one is linted without an edit here. The step
       # fails on actionlint's own exit status, and on finding no file at all.
       - name: Validate kit workflows (actionlint)
