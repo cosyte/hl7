@@ -84,6 +84,20 @@ function messageWithForgedSegment(marker: string, repeats: number): string {
   ].join("\r");
 }
 
+/** Parse a message with `token` in its forged segment, and expect no forged type to carry it. */
+function expectNoForgedContent(token: string, repeats: number): void {
+  const types = parseHL7(messageWithForgedSegment(token, repeats))
+    .allSegments()
+    .map((s) => s.type);
+  for (const type of types) expectIdentifierShaped(type, "Segment.type");
+  // The fixture's own three segments come first and keep their names. A token can equal one of
+  // those names, so only what follows them is searched for it.
+  expect(types.slice(0, 3)).toEqual(["MSH", "PID", "OBX"]);
+  const forged = types.slice(3);
+  expect(forged.length, "fixture forged no segment").toBeGreaterThan(0);
+  for (const type of forged) expect(type.includes(token.trim().slice(0, 6))).toBe(false);
+}
+
 describe("model invariant: an identifier field carries a bounded identifier", () => {
   it("Segment.type never carries narrative prose from a forged segment", () => {
     const msg = parseHL7(messageWithForgedSegment("ZZMARKERZZ", 200));
@@ -123,16 +137,16 @@ describe("model invariant: an identifier field carries a bounded identifier", ()
       .string({ unit: markerChar, minLength: 3, maxLength: 40 })
       .filter((t) => t.trim().length >= 3);
 
-    checkProperty(
-      fc.property(tokenArb, fc.integer({ min: 1, max: 50 }), (token, repeats) => {
-        const msg = parseHL7(messageWithForgedSegment(token, repeats));
-        for (const seg of msg.allSegments()) {
-          expectIdentifierShaped(seg.type, "Segment.type");
-          expect(seg.type.includes(token.trim().slice(0, 6))).toBe(false);
-        }
-      }),
-    );
+    checkProperty(fc.property(tokenArb, fc.integer({ min: 1, max: 50 }), expectNoForgedContent));
   });
+
+  // A token equal to one of the fixture's own segment names, which the property draws only rarely.
+  it.each(["MSH", "PID", "OBX"])(
+    "a forged line starting with %s forges no such segment",
+    (name) => {
+      expectNoForgedContent(name, 1);
+    },
+  );
 
   it("real segment identifiers, including Z-segments and lowercase, are untouched", () => {
     const msg = parseHL7(
