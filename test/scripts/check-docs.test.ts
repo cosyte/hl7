@@ -113,6 +113,9 @@ function commandAt(script: string, ...args: string[]): CommandResult {
   return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
+/** Whether the suite runs under Deno, as one CI job does. */
+const ON_DENO = "Deno" in globalThis;
+
 /**
  * Link `link` to the script, or skip the calling case where Windows refuses this account a symbolic
  * link (EPERM). Any other failure is a failure.
@@ -202,20 +205,24 @@ describe("the command", () => {
 
   // The script decides whether it is the command by comparing paths. If it decided wrongly it would
   // check nothing and exit 0, so each other way to name it runs over a tree with a violation.
-  it("still checks when it is started through a symbolic link (skipped where Windows refuses one)", ({
-    skip,
-  }) => {
-    const docs = newTree();
-    rewrite(docs, "intro.md", "id: intro", "id: introduction");
-    const link = join(docs, "..", "linked-check-docs.ts");
-    linkOrSkip(link, skip);
-    const r = commandAt(link, "--docs", docs);
-    expect(r.code).toBe(1);
-    expect(r.stderr).toContain('id is "introduction" but the basename is "intro"');
-    expect(r).toEqual(predicted("--docs", docs));
-  });
+  //
+  // Skipped on Deno, where neither way reaches the comparison these cases are for: Deno names a linked
+  // script by the link on both sides of it, and will not start a file named without its extension.
+  it.skipIf(ON_DENO)(
+    "still checks when it is started through a symbolic link (skipped where Windows refuses one)",
+    ({ skip }) => {
+      const docs = newTree();
+      rewrite(docs, "intro.md", "id: intro", "id: introduction");
+      const link = join(docs, "..", "linked-check-docs.ts");
+      linkOrSkip(link, skip);
+      const r = commandAt(link, "--docs", docs);
+      expect(r.code).toBe(1);
+      expect(r.stderr).toContain('id is "introduction" but the basename is "intro"');
+      expect(r).toEqual(predicted("--docs", docs));
+    },
+  );
 
-  it("still checks when it is started by its path without the extension", () => {
+  it.skipIf(ON_DENO)("still checks when it is started by its path without the extension", () => {
     const docs = newTree();
     rewrite(docs, "intro.md", "id: intro", "id: introduction");
     const r = commandAt(CHECKER_PATH.replace(/\.ts$/, ""), "--docs", docs);
