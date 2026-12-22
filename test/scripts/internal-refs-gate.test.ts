@@ -61,6 +61,13 @@
  * corpus that pinned the prose would have to be rewritten by the swap it exists to grade. Each
  * case therefore asserts the verdict, the stream, the rule name, and the file or field named.
  *
+ * WHERE THE GATE RUNS. While the command of record is the package's own bin
+ * (`cosyte-internal-refs`), a case over a fixture tree calls the function that bin is a wrapper
+ * around, in this process: starting Node and loading the gate for each case was more than half of
+ * a case's time. The exit and stream cases (AC-12) and the workflow cases (AC-13) still spawn the
+ * command, one case holds the two forms to the same bytes and the same code, and any other command
+ * of record is spawned for every case, so a swap of what the gate IS still reaches this corpus.
+ *
  * Every case builds a throwaway git repository in a temp directory and runs the gate there.
  * Nothing here writes into this repository, and every subprocess call uses `spawnSync` with
  * array arguments: no shell form, no interpolation into a command line.
@@ -80,7 +87,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { afterAll, describe, expect, it } from "vitest";
+import { runInternalRefsCli } from "@cosyte/script-utils/internal-refs";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { binScript } from "../_helpers/bin-script.js";
 
@@ -126,13 +134,44 @@ interface GateRun {
   stderr: string;
 }
 
+/** The bin that is a thin wrapper around `runInternalRefsCli`, and nothing else. */
+const PACKAGE_BIN = "cosyte-internal-refs";
+
+/** Run the gate over a tree that is NOT this repository, in this process when that is the same. */
+function runGateOnFixture(root: string): GateRun {
+  const [command, ...rest] = splitInvocation();
+  return command === PACKAGE_BIN ? runGateInProcess(root, rest) : spawnGateOnFixture(root);
+}
+
 /**
- * Run the gate over a tree that is NOT this repository. Repo-relative operands in the
+ * What the package's bin does, without the process around it: the same function, given the same
+ * arguments, reading the fixture as its working directory. It is synchronous, so nothing else in
+ * this process sees the stand-in directory or loses a line of output.
+ */
+function runGateInProcess(root: string, argv: string[]): GateRun {
+  const printed = { stdout: "", stderr: "" };
+  const cwd = vi.spyOn(process, "cwd").mockReturnValue(root);
+  const writes = (["stdout", "stderr"] as const).map((name) =>
+    vi.spyOn(process[name], "write").mockImplementation((chunk) => {
+      printed[name] += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+      return true;
+    }),
+  );
+  try {
+    const status = runInternalRefsCli(argv);
+    return { status, stdout: printed.stdout.trim(), stderr: printed.stderr.trim() };
+  } finally {
+    for (const spy of [cwd, ...writes]) spy.mockRestore();
+  }
+}
+
+/**
+ * Spawn the gate over a tree that is NOT this repository. Repo-relative operands in the
  * invocation are resolved against this checkout, because the scanner lives here while the tree
  * under test lives in a temp directory; the gate itself anchors on the git top level of its
  * working directory, so the tree it reads is the fixture's.
  */
-function runGateOnFixture(root: string): GateRun {
+function spawnGateOnFixture(root: string): GateRun {
   const [command, ...rest] = splitInvocation();
   const argv = rest.map((token) =>
     !token.startsWith("-") && existsSync(join(REPO_ROOT, token)) ? join(REPO_ROOT, token) : token,
@@ -255,6 +294,11 @@ function verdict(overrides: Files = {}): GateRun {
   return runGateOnFixture(makeFixture(overrides));
 }
 
+/** The same, through the command itself, for a case about what only a process shows. */
+function spawnedVerdict(overrides: Files = {}): GateRun {
+  return spawnGateOnFixture(makeFixture(overrides));
+}
+
 /** The local gate's own POSITIVE self-test samples, one per rule, carried across unchanged. */
 const POSITIVE = {
   identifier: "Item HL7-N7 is done, and CCDA-P7 with it.",
@@ -320,7 +364,7 @@ const RULE_NAMES = {
 
 describe("AC-12 the exit and stream discipline", () => {
   it("AC-12 exits 0 on a clean tree with one confirmation line on stdout and nothing on stderr", () => {
-    const run = verdict();
+    const run = spawnedVerdict();
     expect(run.status).toBe(0);
     expect(run.stdout.split("\n")).toHaveLength(1);
     expect(run.stdout).toMatch(OK_LINE);
@@ -328,7 +372,7 @@ describe("AC-12 the exit and stream discipline", () => {
   });
 
   it("AC-12 exits non-zero on a violation with the hits and the guidance on stderr and nothing on stdout", () => {
-    const run = verdict({ "README.md": page(POSITIVE.identifier) });
+    const run = spawnedVerdict({ "README.md": page(POSITIVE.identifier) });
     expect(run.status).not.toBe(0);
     expect(run.stdout).toBe("");
     expect(run.stderr).toContain(RULE_NAMES.identifier);
@@ -337,20 +381,34 @@ describe("AC-12 the exit and stream discipline", () => {
   });
 
   it("AC-12 never prints the confirmation line on a run that found something", () => {
-    const run = verdict({ "README.md": page(POSITIVE.adr) });
+    const run = spawnedVerdict({ "README.md": page(POSITIVE.adr) });
     expect(run.stdout).not.toMatch(OK_LINE);
     expect(run.stderr).not.toMatch(OK_LINE);
   });
 
   it("AC-12 keeps the shared gate's exit vocabulary: 0 for clean, 1 for a hit, 2 for a refusal", () => {
-    const clean = verdict();
-    const hit = verdict({ "README.md": page(POSITIVE.identifier) });
-    const refusal = verdict({
+    const clean = spawnedVerdict();
+    const hit = spawnedVerdict({ "README.md": page(POSITIVE.identifier) });
+    const refusal = spawnedVerdict({
       "package.json": manifestWith({
         files: ["dist", "README.md", "LICENSE", "TRADEMARKS.md", "CHANGELOG.md", "docs-extra"],
       }),
     });
     expect([clean.status, hit.status, refusal.status]).toEqual([0, 1, 2]);
+  });
+
+  it("AC-12 gives the same code and the same bytes from the command and from this process", () => {
+    const manifest = manifestWith({ files: ["dist", "README.md", "docs-extra"] });
+    for (const [code, overrides] of [
+      [0, {}],
+      [1, { "README.md": page(POSITIVE.phase), "src/index.ts": docComment(DOC_WRAPPED.adr) }],
+      [2, { "package.json": manifest }],
+    ] as const) {
+      const root = makeFixture(overrides);
+      const spawned = spawnGateOnFixture(root);
+      expect(spawned.status).toBe(code);
+      expect(runGateOnFixture(root)).toEqual(spawned);
+    }
   });
 });
 
