@@ -170,6 +170,9 @@ function spawnScannerAt(
   return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
+/** Whether the suite runs under Deno, as one CI job does. */
+const ON_DENO = "Deno" in globalThis;
+
 /**
  * Link `link` to the script, or skip the calling case where Windows refuses this account a symbolic
  * link (EPERM). Any other failure is a failure.
@@ -1123,20 +1126,24 @@ describe("phi-scan: the command and `scan` agree", () => {
 
   // The script decides whether it is the command by comparing paths. If it decided wrongly it would
   // scan nothing and exit 0, which is "clean", so each other way to name it runs over a violator.
-  it("still scans when it is started through a symbolic link (skipped where Windows refuses one)", ({
-    skip,
-  }) => {
-    const repo = makeScanRepo({ git: true });
-    writeFileSync(join(repo, "test", "fixtures", "violator.hl7"), SYMLINK_PHI);
-    const link = join(tempDir("hl7-phi-link-"), "linked-phi-scan.ts");
-    linkOrSkip(link, skip);
-    const r = spawnScannerAt(link, repo, []);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("HIT: test/fixtures/violator.hl7");
-    expect(r).toEqual(scanInProcess(repo, []));
-  });
+  //
+  // Skipped on Deno, where neither way reaches the comparison these cases are for: Deno names a linked
+  // script by the link on both sides of it, and will not start a file named without its extension.
+  it.skipIf(ON_DENO)(
+    "still scans when it is started through a symbolic link (skipped where Windows refuses one)",
+    ({ skip }) => {
+      const repo = makeScanRepo({ git: true });
+      writeFileSync(join(repo, "test", "fixtures", "violator.hl7"), SYMLINK_PHI);
+      const link = join(tempDir("hl7-phi-link-"), "linked-phi-scan.ts");
+      linkOrSkip(link, skip);
+      const r = spawnScannerAt(link, repo, []);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(r.stderr).toContain("HIT: test/fixtures/violator.hl7");
+      expect(r).toEqual(scanInProcess(repo, []));
+    },
+  );
 
-  it("still scans when it is started by its path without the extension", () => {
+  it.skipIf(ON_DENO)("still scans when it is started by its path without the extension", () => {
     const repo = makeScanRepo({ git: true });
     writeFileSync(join(repo, "test", "fixtures", "violator.hl7"), SYMLINK_PHI);
     const r = spawnScannerAt(SCANNER_PATH.replace(/\.ts$/, ""), repo, []);
